@@ -32,7 +32,7 @@
 
 ## 6. Wrap up
 
-- [ ] 6.1 `GLOSSARY.md`: no term changes expected; confirm
-- [ ] 6.2 Update README.adoc features if user-visible
-- [ ] 6.3 `./mvnw clean verify` passes
-- [ ] 6.4 Tick tasks, archive the change on the branch, push and open the PR `feat(set): paginate sets, albums and playlists` with `Closes #877`
+- [x] 6.1 `GLOSSARY.md`: no term changes expected; confirm
+- [x] 6.2 Update README.adoc features if user-visible
+- [x] 6.3 `./mvnw clean verify` passes
+- [x] 6.4 Tick tasks, archive the change on the branch, push and open the PR `feat(set): paginate sets, albums and playlists` with `Closes #877`
