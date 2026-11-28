@@ -49,6 +49,23 @@
 		{:else}
 			<p class="px-4 py-2 text-sm text-ink-muted">You have no playlist yet.</p>
 		{/each}
+		{#if playlists.list.hasMore}
+			<button
+				type="button"
+				role="menuitem"
+				data-keep-open
+				class="w-full px-4 py-2 text-left text-sm text-accent-ink hover:bg-canvas focus-visible:bg-canvas"
+				disabled={playlists.list.busy}
+				onclick={() => void playlists.list.loadMore()}
+			>
+				{playlists.list.busy ? 'Loading playlists…' : 'Load more playlists'}
+			</button>
+			{#if playlists.list.status === 'error'}
+				<p role="alert" class="px-4 pb-2 text-xs text-danger">
+					More playlists could not be loaded.
+				</p>
+			{/if}
+		{/if}
 
 		<div class="my-1 border-t border-line"></div>
 		{#if creating}

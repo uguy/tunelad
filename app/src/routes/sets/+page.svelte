@@ -4,26 +4,18 @@
 	import { session } from '#lib/session.svelte.js';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
-	import SetService, { type TuneSet } from './Sets.js';
+	import { PagedList } from '#lib/paging.svelte.js';
+	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
+	import SetService from './Sets.js';
 
 	const service = new SetService();
 
-	let sets = $state.raw<TuneSet[]>([]);
-	let status = $state<'loading' | 'ready' | 'error'>('loading');
+	const list = new PagedList((after) => service.findAll('', after));
 
-	async function load() {
-		try {
-			sets = await service.findAll();
-			status = 'ready';
-		} catch {
-			status = 'error';
-		}
-	}
-
-	onMount(load);
+	onMount(() => void list.reset());
 
 	// Sets created elsewhere, and what was missed while the live connection was down
-	onMount(() => refreshOnLive(live, ['set.changed'], () => void load()));
+	onMount(() => refreshOnLive(live, ['set.changed'], () => void list.reload()));
 </script>
 
 <svelte:head>
@@ -38,15 +30,15 @@
 		{/if}
 	</div>
 
-	{#if status === 'error'}
+	{#if list.status === 'error' && list.items.length === 0}
 		<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
 			The sets could not be loaded.
 		</p>
-	{:else if status === 'ready' && sets.length === 0}
+	{:else if list.status === 'ready' && list.items.length === 0}
 		<p class="card p-6 text-ink-muted">No sets yet.</p>
 	{:else}
 		<ul class="card divide-y divide-line" aria-label="sets">
-			{#each sets as set (set.id)}
+			{#each list.items as set (set.id)}
 				<li class="relative px-4 py-3 hover:bg-surface-muted">
 					<!-- The whole row opens the set; the tune links sit above it, as anchors cannot nest. -->
 					<a
@@ -66,5 +58,6 @@
 				</li>
 			{/each}
 		</ul>
+		<InfiniteScroll {list} label="sets" />
 	{/if}
 </section>

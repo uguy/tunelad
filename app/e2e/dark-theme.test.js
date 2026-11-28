@@ -40,15 +40,18 @@ test.beforeEach(async ({ page }) => {
 	);
 	await page.route('**/api/playlists', (route) =>
 		route.fulfill({
-			json: [
-				{
-					id: 'p1',
-					name: 'Session tunes',
-					description: null,
-					trackCount: 1,
-					updatedAt: '2026-11-27T10:00:00Z'
-				}
-			]
+			json: {
+				items: [
+					{
+						id: 'p1',
+						name: 'Session tunes',
+						description: null,
+						trackCount: 1,
+						updatedAt: '2026-11-27T10:00:00Z'
+					}
+				],
+				nextCursor: null
+			}
 		})
 	);
 	await page.route('**/api/playlists/p1', (route) =>

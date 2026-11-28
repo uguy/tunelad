@@ -76,8 +76,12 @@ async function mockApi(page, context, { account = ALICE, suggestions = [] } = {}
 	await page.route('**/api/tracks/search*', (route) =>
 		route.fulfill({ json: { items: [], nextCursor: null } })
 	);
-	await page.route('**/api/sets?*', (route) => route.fulfill({ json: [] }));
-	await page.route('**/api/albums/search*', (route) => route.fulfill({ json: [ALBUM_ITEM] }));
+	await page.route('**/api/sets?*', (route) =>
+		route.fulfill({ json: { items: [], nextCursor: null } })
+	);
+	await page.route('**/api/albums/search*', (route) =>
+		route.fulfill({ json: { items: [ALBUM_ITEM], nextCursor: null } })
+	);
 	await page.route('**/api/albums/album-1', (route) => route.fulfill({ json: ALBUM }));
 	await page.route('**/api/albums', (route) => {
 		if (route.request().method() !== 'POST') return route.fallback();

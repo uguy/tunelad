@@ -1,4 +1,5 @@
 import * as api from './api.js';
+import { PagedList, type Page } from './paging.svelte.js';
 import { live as liveState, type LiveState } from './live.svelte.js';
 import { refreshOnLive } from './liveRefresh.js';
 import type { Track } from '../routes/tracks/Tracks.js';
@@ -72,13 +73,14 @@ export class AlbumService {
 		return this.#fetch ?? fetch;
 	}
 
-	/** The albums whose title or artist match the words (all of them for an empty query). */
-	async search(query: string): Promise<Album[]> {
-		const res = await api.request(
-			this.#request,
-			'GET',
-			`albums/search?q=${encodeURIComponent(query.trim())}`
-		);
+	/**
+	 * A page of the albums whose title or artist match the words (all of them for an empty query). `after` is the
+	 * `nextCursor` of the previous page of the same query: another query starts over.
+	 */
+	async search(query: string, after: string | null = null): Promise<Page<Album>> {
+		let path = `albums/search?q=${encodeURIComponent(query.trim())}`;
+		if (after) path += `&after=${encodeURIComponent(after)}`;
+		const res = await api.request(this.#request, 'GET', path);
 		if (!res.ok) throw new AlbumError(res.status);
 		return res.json();
 	}
@@ -112,41 +114,31 @@ export class AlbumService {
 	}
 }
 
-/** The albums the Albums page shows, kept fresh by live events. */
+/** The albums the Albums page shows, a page at a time and kept fresh by live events. */
 export class AlbumsState {
-	albums = $state.raw<Album[]>([]);
-	status = $state<'loading' | 'ready' | 'error'>('loading');
+	/** The loaded pages of the albums matching the query. */
+	readonly list: PagedList<Album>;
 	query = '';
 
-	readonly #service: AlbumService;
 	readonly #live: Pick<LiveState, 'on' | 'onReconnect'>;
-	#loads = 0;
 
 	constructor(
 		service = new AlbumService(),
 		live: Pick<LiveState, 'on' | 'onReconnect'> = liveState
 	) {
-		this.#service = service;
+		this.list = new PagedList((after) => service.search(this.query, after));
 		this.#live = live;
 	}
 
-	/** Fetches the albums matching the query, which is kept for the refreshes; the latest fetch wins. */
+	/** Reads the first page of the albums matching the query, which is kept for the next pages and the refreshes. */
 	async load(query = this.query) {
 		this.query = query;
-		const mine = ++this.#loads;
-		try {
-			const found = await this.#service.search(query);
-			if (mine !== this.#loads) return;
-			this.albums = found;
-			this.status = 'ready';
-		} catch {
-			if (mine === this.#loads) this.status = 'error';
-		}
+		await this.list.reset();
 	}
 
-	/** Refetches when an album changes, and when events may have been missed. Returns the function that stops it. */
+	/** Rereads the loaded pages when an album changes, and when events may have been missed. Returns the stop function. */
 	follow(): () => void {
-		return refreshOnLive(this.#live, ['album.changed'], () => void this.load());
+		return refreshOnLive(this.#live, ['album.changed'], () => void this.list.reload());
 	}
 }
 

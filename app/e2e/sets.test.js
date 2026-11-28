@@ -12,7 +12,9 @@ async function mockApi(page, { existing = [] } = {}) {
 	await page.route('**/api/tunes?*', (route) =>
 		route.fulfill({ json: { items: [COOLEYS, KESH], nextCursor: null } })
 	);
-	await page.route('**/api/sets?*', (route) => route.fulfill({ json: state.sets }));
+	await page.route('**/api/sets?*', (route) =>
+		route.fulfill({ json: { items: state.sets, nextCursor: null } })
+	);
 	await page.route('**/api/sets', (route) => {
 		const ids = route.request().postDataJSON().tuneIds;
 		state.created.push(ids);

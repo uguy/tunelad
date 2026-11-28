@@ -24,11 +24,11 @@
 
 ## 5. Frontend (commit: `feat(ui): paginate sets, albums and playlists with infinite scroll`)
 
-- [ ] 5.1 `Sets.ts` returns pages; Sets page uses `PagedList` + `InfiniteScroll` with `refreshOnLive` reload
-- [ ] 5.2 Albums list and search return pages; Albums page uses `PagedList` (new query restarts); `albums.svelte.ts` updated
-- [ ] 5.3 `PlaylistService.list(after)` and `PlaylistState` over a `PagedList`; playlists page and `AddToPlaylist` offer *Load more*
-- [ ] 5.4 Upload page Set and Album choosers, and any other reader of the three lists, read pages with *Load more*
-- [ ] 5.5 Vitest and Playwright (mocks of `/api/sets`, `/api/albums*`, `/api/playlists`): load more, new query restarts, live reload keeps position; run `svelte-autofixer` on changed components; `bun run format`
+- [x] 5.1 `Sets.ts` returns pages; Sets page uses `PagedList` + `InfiniteScroll` with `refreshOnLive` reload
+- [x] 5.2 Albums list and search return pages; Albums page uses `PagedList` (new query restarts); `albums.svelte.ts` updated
+- [x] 5.3 `PlaylistService.list(after)` and `PlaylistState` over a `PagedList`; playlists page and `AddToPlaylist` offer *Load more*
+- [x] 5.4 Upload page Set and Album choosers, and any other reader of the three lists, read pages with *Load more*
+- [x] 5.5 Vitest and Playwright (mocks of `/api/sets`, `/api/albums*`, `/api/playlists`): load more, new query restarts, live reload keeps position; run `svelte-autofixer` on changed components; `bun run format`
 
 ## 6. Wrap up
 
