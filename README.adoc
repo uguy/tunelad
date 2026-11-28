@@ -1,14 +1,10 @@
 = Tune Lad
-//:doctype: book
 :sectnums:
-//:source-highlighter: highlightjs
 :idprefix:
 :idseparator: -
 :sectlinks:
 :sectanchors:
-//:linkcss: false
 :allow-uri-read:
-// :imagesdir: ./doc/images
 
 :icon-party: &#x1F973;
 
@@ -58,7 +54,9 @@ Once tunes are annotated, people can discover, compare and learn tunes and build
 
 == Features
 
-Players browse, search and play recordings; contributors upload and annotate them; the app identifies tunes from the audio. Highlights:
+Players browse, search and play recordings; contributors upload and annotate them; the app identifies tunes from the audio and fetch related information from internet sources.
+
+Highlights:
 
 * Upload recordings and play them in the browser, with waveforms
 * Tunes, sets, artists, albums and thesession.org imports
@@ -66,10 +64,6 @@ Players browse, search and play recordings; contributors upload and annotate the
 * Favourites, playlists, comments, live updates, light and dark themes
 
 The full list is in link:FEATURES.adoc[FEATURES].
-
-== Developing
-
-Prerequisites, building, tests, configuration and conventions are in link:CONTRIBUTING.adoc[CONTRIBUTING].
 
 == Running the application
 
@@ -79,6 +73,10 @@ Local services, logins and observability are described in link:CONTRIBUTING.adoc
 Application is available at http://localhost:8080. page theme follows the operating system unless the switch in the header says otherwise:
 
 image::./docs/images/track-list-dark.png[Track list, dark theme]
+
+== Developing
+
+Prerequisites, building, tests, configuration and conventions are in link:CONTRIBUTING.adoc[CONTRIBUTING].
 
 == Getting Help
 
