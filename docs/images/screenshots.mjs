@@ -51,8 +51,8 @@ const PEAKS = Array.from({ length: 200 }, (_, i) =>
 async function mockApi(page) {
 	const json = (route, body) => route.fulfill({ json: body });
 	await page.route('**/api/me', (r) => json(r, ALICE));
-	await page.route('**/api/me/favourites', (r) => json(r, FAVOURITES));
-	await page.route('**/api/tracks/search*', (r) => json(r, TRACKS));
+	await page.route('**/api/me/favourites*', (r) => json(r, { items: FAVOURITES, nextCursor: null }));
+	await page.route('**/api/tracks/search*', (r) => json(r, { items: TRACKS, nextCursor: null }));
 	await page.route('**/api/tracks/*/comments', (r) => json(r, []));
 	await page.route('**/api/tracks/*/waveform', (r) => json(r, { status: 'READY', peaks: PEAKS }));
 	// The audio is not loaded: the player's clock then stays at zero, so that every run gives the same image
