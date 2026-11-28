@@ -112,14 +112,72 @@ class SetApiTest extends AbstractApiTest {
         create(List.of(cooleys, kesh), UPLOADER_TOKEN).expectStatus().isCreated();
         create(List.of(kesh), UPLOADER_TOKEN).expectStatus().isCreated();
 
-        var all = client.get().uri("/api/sets").exchange().expectStatus().isOk()
-                .expectBodyList(SetDTO.class).returnResult().getResponseBody();
-        var withCooleys = client.get().uri(uri -> uri.path("/api/sets").queryParam("tuneId", cooleys).build()).exchange()
-                .expectStatus().isOk().expectBodyList(SetDTO.class).returnResult().getResponseBody();
+        var all = page("");
+        var withCooleys = page("tuneId=" + cooleys);
 
-        assertThat(all).hasSize(2);
-        assertThat(withCooleys).singleElement().satisfies(set ->
+        assertThat(all.items()).hasSize(2);
+        assertThat(all.nextCursor()).isNull();
+        assertThat(withCooleys.items()).singleElement().satisfies(set ->
                 assertThat(set.tunes()).extracting(SetDTO.Entry::name).containsExactly("Cooley's", "The Kesh"));
+    }
+
+    @Test
+    void first_page_and_following_the_cursor() {
+        var tunes = IntStream.range(0, 5).mapToObj(i -> tune("Tune " + i, "reel")).toList();
+        var created = tunes.stream().map(id -> create(List.of(id), UPLOADER_TOKEN).expectBody(SetDTO.class)
+                .returnResult().getResponseBody().id()).toList();
+
+        var first = page("limit=2");
+        var second = page("limit=2&after=" + first.nextCursor());
+        var third = page("limit=2&after=" + second.nextCursor());
+
+        assertThat(first.items()).hasSize(2);
+        assertThat(second.items()).hasSize(2);
+        assertThat(third.items()).hasSize(1);
+        assertThat(third.nextCursor()).isNull();
+        assertThat(java.util.stream.Stream.of(first, second, third).flatMap(p -> p.items().stream()).map(SetDTO::id))
+                .containsExactlyElementsOf(created);
+    }
+
+    @Test
+    void paging_the_sets_of_a_tune() {
+        var cooleys = tune("Cooley's", "reel");
+        var others = IntStream.range(0, 3).mapToObj(i -> tune("Other " + i, "jig")).toList();
+        for (var other : others) {
+            create(List.of(cooleys, other), UPLOADER_TOKEN).expectStatus().isCreated();
+            create(List.of(other), UPLOADER_TOKEN).expectStatus().isCreated();
+        }
+
+        var first = page("tuneId=" + cooleys + "&limit=2");
+        var second = page("tuneId=" + cooleys + "&limit=2&after=" + first.nextCursor());
+
+        assertThat(first.items()).hasSize(2);
+        assertThat(second.items()).hasSize(1);
+        assertThat(second.nextCursor()).isNull();
+        assertThat(java.util.stream.Stream.of(first, second).flatMap(p -> p.items().stream()))
+                .allSatisfy(set -> assertThat(set.tunes()).extracting(SetDTO.Entry::id).contains(cooleys));
+    }
+
+    @Test
+    void a_set_with_several_tunes_is_never_split() {
+        var tunes = IntStream.range(0, 4).mapToObj(i -> tune("Tune " + i, "reel")).toList();
+        create(tunes, UPLOADER_TOKEN).expectStatus().isCreated();
+        create(tunes.subList(0, 3), UPLOADER_TOKEN).expectStatus().isCreated();
+
+        var first = page("limit=1");
+        var second = page("limit=1&after=" + first.nextCursor());
+
+        assertThat(first.items()).singleElement().satisfies(set -> assertThat(set.tunes()).hasSize(4));
+        assertThat(second.items()).singleElement().satisfies(set -> assertThat(set.tunes()).hasSize(3));
+        assertThat(second.nextCursor()).isNull();
+    }
+
+    @Test
+    void invalid_paging_parameters() {
+        for (var query : List.of("limit=0", "limit=101", "after=garbage",
+                "after=" + java.util.Base64.getUrlEncoder().encodeToString("x".getBytes()))) {
+            client.get().uri("/api/sets?" + query).exchange().expectStatus().isBadRequest();
+        }
     }
 
     @Test
@@ -143,6 +201,11 @@ class SetApiTest extends AbstractApiTest {
         return client.post().uri("/api/tunes").headers(h -> h.setBearerAuth(UPLOADER_TOKEN))
                 .contentType(MediaType.APPLICATION_JSON).bodyValue(Map.of("name", name, "danceType", danceType))
                 .exchange().expectStatus().isCreated().expectBody(TuneDTO.class).returnResult().getResponseBody().id();
+    }
+
+    SetPage page(String query) {
+        return client.get().uri("/api/sets?" + query).exchange().expectStatus().isOk()
+                .expectBody(SetPage.class).returnResult().getResponseBody();
     }
 
     WebTestClient.ResponseSpec create(List<String> tuneIds, String token) {

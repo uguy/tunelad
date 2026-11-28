@@ -5,9 +5,11 @@ import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -61,11 +63,38 @@ class Sets {
 		return ids.isEmpty() ? Flux.empty() : rows("WHERE s.id IN (:ids)", spec -> spec.bind("ids", ids));
 	}
 
-	/** Every Set, or those with the Tune. */
-	Flux<Row> findAll(String tuneId) {
-		return tuneId == null || tuneId.isBlank()
-				? rows("", spec -> spec)
-				: rows("WHERE s.id IN (SELECT set_id FROM set_set_tunes WHERE tune_id = :tune)", spec -> spec.bind("tune", tuneId));
+	/** A Set and when it was created, which is where a page ends. */
+	record Positioned(Row row, Instant createdAt) {}
+
+	/**
+	 * Up to {@code limit} Sets, oldest first (creation time, then id), those after the position when given, and only
+	 * those with the Tune when {@code tuneId} is not blank. The page of ids is chosen first and the Tunes of those Sets
+	 * are read for them, so a Set is never cut in two.
+	 */
+	Flux<Positioned> findPage(String tuneId, Instant afterCreatedAt, String afterId, int limit) {
+		var conditions = new ArrayList<String>();
+		var filtered = tuneId != null && !tuneId.isBlank();
+		if (filtered) {
+			conditions.add("id IN (SELECT set_id FROM set_set_tunes WHERE tune_id = :tune)");
+		}
+		if (afterId != null) {
+			conditions.add("(created_at, id) > (:createdAt, :id)");
+		}
+		var spec = client.sql("SELECT id, created_at FROM set_sets"
+						+ (conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions))
+						+ " ORDER BY created_at, id LIMIT :limit")
+				.bind("limit", limit);
+		if (filtered) {
+			spec = spec.bind("tune", tuneId);
+		}
+		if (afterId != null) {
+			spec = spec.bind("createdAt", afterCreatedAt).bind("id", afterId);
+		}
+		return spec.map(row -> Map.entry(row.get("id", String.class), row.get("created_at", Instant.class))).all()
+				.collectList()
+				.flatMapMany(found -> findAllById(found.stream().map(Map.Entry::getKey).toList()).collectMap(Row::id)
+						.flatMapMany(byId -> Flux.fromIterable(found)
+								.map(entry -> new Positioned(byId.get(entry.getKey()), entry.getValue()))));
 	}
 
 	private Flux<Row> rows(String where, java.util.function.UnaryOperator<DatabaseClient.GenericExecuteSpec> binder) {

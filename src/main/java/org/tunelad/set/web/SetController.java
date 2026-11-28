@@ -1,7 +1,7 @@
 package org.tunelad.set.web;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -20,9 +20,10 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.tunelad.account.AccountRef;
 import org.tunelad.account.CurrentAccount;
+import org.tunelad.infrastructure.BadRequestException;
 import org.tunelad.set.SetDTO;
+import org.tunelad.set.SetPage;
 import org.tunelad.set.internal.SetService;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
@@ -37,6 +38,8 @@ public class SetController {
 	public record CreateRequest(
 			@Schema(description = "One to twenty tune ids, in order; a tune may repeat", requiredMode = Schema.RequiredMode.REQUIRED)
 			List<String> tuneIds) {}
+
+	private static final int MAX_LIMIT = 100;
 
 	private final SetService sets;
 	private final CurrentAccount currentAccount;
@@ -56,11 +59,20 @@ public class SetController {
 	}
 
 	@GetMapping(value = "api/sets", produces = MediaType.APPLICATION_JSON_VALUE)
-	@Operation(summary = "List sets", description = "Sets ordered by the names of their tunes, optionally only those with one tune.")
-	@ApiResponse(responseCode = "200", description = "The sets",
-			content = @Content(array = @ArraySchema(schema = @Schema(implementation = SetDTO.class))))
-	public Flux<SetDTO> list(@RequestParam(required = false) String tuneId) {
-		return sets.list(tuneId);
+	@Operation(summary = "List sets",
+			description = "A page of the sets, oldest first, optionally only those with one tune. BREAKING: the answer is a page "
+					+ "`{items, nextCursor}`, no longer an array. Pass the nextCursor of a page as `after` to get the following one; "
+					+ "nextCursor is null on the last page. A set is never split between two pages.")
+	@ApiResponse(responseCode = "200", description = "The page of sets")
+	@ApiResponse(responseCode = "400", description = "A limit outside 1 to 100, or an after that is not a cursor", content = @Content)
+	public Mono<SetPage> list(
+			@Parameter(description = "Only the sets with this tune") @RequestParam(required = false) String tuneId,
+			@Parameter(description = "Page size, 1 to 100") @RequestParam(defaultValue = "50") int limit,
+			@Parameter(description = "The nextCursor of the previous page; omit for the first page") @RequestParam(required = false) String after) {
+		if (limit < 1 || limit > MAX_LIMIT) {
+			return Mono.error(new BadRequestException("limit must be between 1 and " + MAX_LIMIT));
+		}
+		return sets.list(tuneId, after, limit);
 	}
 
 	@GetMapping(value = "api/sets/{id}", produces = MediaType.APPLICATION_JSON_VALUE)

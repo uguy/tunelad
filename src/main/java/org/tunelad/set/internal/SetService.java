@@ -8,15 +8,16 @@ import org.tunelad.infrastructure.ReactiveTransactional;
 import org.tunelad.infrastructure.TransactionalEvents;
 import org.tunelad.set.SetCatalog;
 import org.tunelad.set.SetDTO;
+import org.tunelad.set.SetPage;
 import org.tunelad.set.event.SetChanged;
 import org.tunelad.tune.TuneCatalog;
 import org.tunelad.tune.TuneDTO;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -85,14 +86,24 @@ public class SetService implements SetCatalog {
 		});
 	}
 
-	/** The Sets, by the names of their Tunes, optionally only those with the Tune. */
-	public Flux<SetDTO> list(String tuneId) {
-		return sets.findAll(tuneId).collectList().flatMapMany(rows -> {
-			var ids = rows.stream().flatMap(row -> row.tuneIds().stream()).distinct().toList();
-			return tunes.findAllById(ids).collect(Collectors.toMap(TuneDTO::id, Function.identity()))
-					.flatMapMany(byId -> Flux.fromIterable(rows.stream().map(row -> dto(row, byId))
-							.sorted(Comparator.comparing(SetService::sortKey)).toList()));
-		});
+	/**
+	 * A page of at most {@code limit} Sets, oldest first (creation time, then id), after the cursor {@code after} (the
+	 * first page when null or blank), optionally only those with the Tune. Fails with {@link BadRequestException} when
+	 * {@code after} is not a cursor issued here.
+	 */
+	public Mono<SetPage> list(String tuneId, String after, int limit) {
+		return Mono.fromSupplier(() -> after == null || after.isBlank() ? Optional.<SetCursor>empty()
+						: Optional.of(SetCursor.decode(after)))
+				.flatMap(cursor -> sets.findPage(tuneId, cursor.map(SetCursor::createdAt).orElse(null),
+						cursor.map(SetCursor::id).orElse(null), limit + 1).collectList())
+				.flatMap(found -> {
+					var page = found.subList(0, Math.min(limit, found.size()));
+					var last = page.isEmpty() ? null : page.get(page.size() - 1);
+					var next = found.size() > limit ? new SetCursor(last.createdAt(), last.row().id()).encode() : null;
+					var ids = page.stream().flatMap(positioned -> positioned.row().tuneIds().stream()).distinct().toList();
+					return tunes.findAllById(ids).collect(Collectors.toMap(TuneDTO::id, Function.identity()))
+							.map(byId -> new SetPage(page.stream().map(positioned -> dto(positioned.row(), byId)).toList(), next));
+				});
 	}
 
 	private Mono<SetDTO> toDto(Sets.Row row) {
@@ -104,9 +115,5 @@ public class SetService implements SetCatalog {
 	private static SetDTO dto(Sets.Row row, Map<String, TuneDTO> byId) {
 		return new SetDTO(row.id(), row.tuneIds().stream().map(byId::get)
 				.map(tune -> new SetDTO.Entry(tune.id(), tune.name(), tune.danceType())).toList());
-	}
-
-	private static String sortKey(SetDTO set) {
-		return set.tunes().stream().map(entry -> entry.name().toLowerCase()).collect(Collectors.joining("\u0000"));
 	}
 }
