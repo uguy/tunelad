@@ -25,5 +25,5 @@
 
 - [x] 5.1 Check `GLOSSARY.md`: no term changes expected; update only if a term turned out to change. Update `README.adoc`/features if user-visible, and `app/README.md` if it documents shared components.
 - [x] 5.2 Run `bun run format` in `app/`, then `./mvnw clean verify` and confirm it is green.
-- [ ] 5.3 Archive the change on the branch with `/openspec-archive-change` so the `tune` spec lands with the code.
+- [x] 5.3 Archive the change on the branch with `/openspec-archive-change` so the `tune` spec lands with the code.
 - [ ] 5.4 Push and open the PR titled `feat(tune): paginate the tunes list with infinite scroll`, body ending with `Closes #875`.
