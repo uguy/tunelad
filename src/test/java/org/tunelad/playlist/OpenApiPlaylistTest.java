@@ -20,6 +20,7 @@ class OpenApiPlaylistTest extends AbstractApiTest {
 
         assertThat(operations(paths, "/api/tracks/{id}/favourite")).containsExactlyInAnyOrder("put", "delete");
         assertThat(operations(paths, "/api/me/favourites")).containsExactly("get");
+        assertThat(operations(paths, "/api/me/favourites/ids")).containsExactly("get");
         assertThat(operations(paths, "/api/playlists")).containsExactlyInAnyOrder("get", "post");
         assertThat(operations(paths, "/api/playlists/{id}")).containsExactlyInAnyOrder("get", "put", "delete");
         assertThat(operations(paths, "/api/playlists/{id}/tracks")).containsExactly("put");
@@ -31,7 +32,7 @@ class OpenApiPlaylistTest extends AbstractApiTest {
         assertThat(paths.get("/api/playlists/{id}").get("get").get("responses").get("200").toString())
                 .contains("#/components/schemas/PlaylistDTO");
         assertThat(paths.get("/api/me/favourites").get("get").get("responses").get("200").toString())
-                .contains("#/components/schemas/TrackDTO");
+                .contains("#/components/schemas/TrackPage");
         var schemas = docs.get("components").get("schemas");
         assertThat(schemas.propertyNames()).contains("PlaylistDTO", "PlaylistSummary", "PlaylistInput");
     }

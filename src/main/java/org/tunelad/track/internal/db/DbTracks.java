@@ -41,8 +41,27 @@ class DbTracks implements Tracks {
     }
 
     @Override
-    public Flux<Track> findAll() {
-        return hydrate(trackRepository.findAll());
+    public Mono<java.time.Instant> createdAt(String id) {
+        return client.sql("SELECT created_at FROM track_tracks WHERE id = :id").bind("id", id)
+                .map(row -> row.get("created_at", java.time.Instant.class)).one();
+    }
+
+    @Override
+    public Flux<Positioned> findPage(java.time.Instant afterCreatedAt, String afterId, int limit) {
+        var spec = client.sql("SELECT id, created_at FROM track_tracks"
+                        + (afterId == null ? "" : " WHERE (created_at, id) < (:createdAt, :id)")
+                        + " ORDER BY created_at DESC, id DESC LIMIT :limit")
+                .bind("limit", limit);
+        if (afterId != null) {
+            spec = spec.bind("createdAt", afterCreatedAt).bind("id", afterId);
+        }
+        return spec.map(row -> Map.entry(row.get("id", String.class), row.get("created_at", java.time.Instant.class)))
+                .all().collectList()
+                .flatMapMany(rows -> rows.isEmpty() ? Flux.<Positioned>empty()
+                        : hydrate(trackRepository.findAllById(rows.stream().map(Map.Entry::getKey).toList()))
+                        .collectMap(Track::getId)
+                        .flatMapMany(byId -> Flux.fromIterable(rows)
+                                .map(row -> new Positioned(byId.get(row.getKey()), row.getValue()))));
     }
 
     @Override

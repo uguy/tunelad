@@ -186,9 +186,9 @@ public abstract class AbstractApiTest {
     }
 
     protected List<TrackDTO> listTracks() {
-        return client.get().uri("/api/tracks").exchange()
+        return client.get().uri("/api/tracks?limit=100").exchange()
                 .expectStatus().isOk()
-                .expectBodyList(TrackDTO.class).returnResult().getResponseBody();
+                .expectBody(org.tunelad.track.TrackPage.class).returnResult().getResponseBody().items();
     }
 
     protected TrackDTO trackTitled(String title) {

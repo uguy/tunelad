@@ -17,7 +17,9 @@ const anonymous = (route) => route.fulfill({ status: 401 });
 const loggedInAsAlice = (route) => route.fulfill({ json: ALICE });
 
 test.beforeEach(async ({ page }) => {
-	await page.route('**/api/tracks/search*', (route) => route.fulfill({ json: [TRACK] }));
+	await page.route('**/api/tracks/search*', (route) =>
+		route.fulfill({ json: { items: [TRACK], nextCursor: null } })
+	);
 	// Waveforms are not under test here: an empty one, as for a track whose waveform failed
 	await page.route('**/api/tracks/*/waveform', (route) =>
 		route.fulfill({ json: { status: 'FAILED', peaks: [] } })

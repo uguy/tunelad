@@ -310,7 +310,7 @@ class TrackApiTest extends AbstractApiTest {
     void empty_library() {
         client.get().uri("/api/tracks").exchange()
                 .expectStatus().isOk()
-                .expectBody().json("[]");
+                .expectBody().json("{\"items\":[],\"nextCursor\":null}");
     }
 
     // --- Requirement: Get a track by id -------------------------------------------------------
@@ -387,8 +387,8 @@ class TrackApiTest extends AbstractApiTest {
 
         client.get().uri("/api/tracks").exchange()
                 .expectStatus().isOk()
-                .expectBodyList(TrackDTO.class).value(tracks ->
-                        assertThat(tracks).extracting(TrackDTO::title).containsExactly("Knees Up"));
+                .expectBody(TrackPage.class).value(page ->
+                        assertThat(page.items()).extracting(TrackDTO::title).containsExactly("Knees Up"));
     }
 
     @Test

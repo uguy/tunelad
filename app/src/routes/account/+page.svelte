@@ -54,7 +54,7 @@
 					class="card flex h-full flex-col gap-1 p-5 transition-shadow hover:shadow-md"
 				>
 					<span class="text-2xl font-bold tabular-nums">
-						{favourites.loaded ? plural(favourites.tracks.length, 'favourite', 'favourites') : '…'}
+						{favourites.loaded ? plural(favourites.ids.size, 'favourite', 'favourites') : '…'}
 					</span>
 					<span class="text-sm text-ink-muted">Tracks you marked with the heart</span>
 				</a>

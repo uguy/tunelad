@@ -42,3 +42,17 @@ CREATE TABLE search_albums
 CREATE INDEX search_albums_search_vector_idx ON search_albums USING gin (search_vector);
 --rollback DROP TABLE search_albums;
 --rollback ALTER TABLE search_tracks DROP COLUMN album_position, DROP COLUMN album_id, DROP COLUMN catalogue;
+
+--changeset tunelad:search-tracks-created-at
+-- When the track was created, to list every track newest first when the query is blank. Copied from the track event
+-- when a track is indexed; rows that exist already take it from their track (a one-off read of a value, no link
+-- between the tables), and any other gets the time it was indexed.
+ALTER TABLE search_tracks
+    ADD COLUMN created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT clock_timestamp();
+UPDATE search_tracks s
+SET created_at = t.created_at
+FROM track_tracks t
+WHERE t.id = s.id;
+CREATE INDEX search_tracks_created_idx ON search_tracks (created_at DESC, id DESC);
+--rollback DROP INDEX search_tracks_created_idx;
+--rollback ALTER TABLE search_tracks DROP COLUMN created_at;

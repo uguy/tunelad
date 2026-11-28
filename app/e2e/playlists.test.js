@@ -37,8 +37,13 @@ async function loggedIn(page, initial) {
 		refuse: null
 	};
 	await page.route('**/api/me', (route) => route.fulfill({ json: ALICE }));
-	await page.route('**/api/me/favourites', (route) => route.fulfill({ json: [] }));
-	await page.route('**/api/tracks/search*', (route) => route.fulfill({ json: ALL }));
+	await page.route('**/api/me/favourites*', (route) =>
+		route.fulfill({ json: { items: [], nextCursor: null } })
+	);
+	await page.route('**/api/me/favourites/ids', (route) => route.fulfill({ json: [] }));
+	await page.route('**/api/tracks/search*', (route) =>
+		route.fulfill({ json: { items: ALL, nextCursor: null } })
+	);
 	await page.route('**/api/tracks/*/waveform', (route) =>
 		route.fulfill({ json: { status: 'FAILED', peaks: [] } })
 	);
@@ -317,7 +322,9 @@ test('create a playlist from the add menu', async ({ page }) => {
 
 test('no add to playlist control for an anonymous visitor', async ({ page }) => {
 	await page.route('**/api/me', (route) => route.fulfill({ status: 401 }));
-	await page.route('**/api/tracks/search*', (route) => route.fulfill({ json: [KNEES_UP] }));
+	await page.route('**/api/tracks/search*', (route) =>
+		route.fulfill({ json: { items: [KNEES_UP], nextCursor: null } })
+	);
 	await page.route('**/api/tracks/*/waveform', (route) =>
 		route.fulfill({ json: { status: 'FAILED', peaks: [] } })
 	);

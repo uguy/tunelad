@@ -1,4 +1,5 @@
 import * as api from '#lib/api.js';
+import type { Page } from '#lib/paging.svelte.js';
 import type { TuneSet } from '../sets/Sets.js';
 import type { PerformanceInput } from './Performances.js';
 
@@ -175,23 +176,29 @@ export default class TrackService {
 		this.#fetchFunc = fetchFunc;
 	}
 
-	/** The tracks matching the query (all of them for an empty one); none if the search fails. */
-	async findAll(query: string): Promise<Track[]> {
-		return await api.get(this.#fetchFunc, `tracks/search?q=${encodeURIComponent(query)}`);
+	/**
+	 * A page of the tracks matching the query (all of them for an empty one), best match first or newest first;
+	 * `after` is the `nextCursor` of the previous page (none for the first). Throws when the search fails.
+	 */
+	async findAll(query: string, after: string | null = null): Promise<Page<Track>> {
+		const params = new URLSearchParams({ q: query });
+		if (after) params.set('after', after);
+		const res = await api.request(this.#fetchFunc, 'GET', `tracks/search?${params}`);
+		if (!res.ok) throw new Error(`Searching tracks failed: ${res.status}`);
+		return await res.json();
 	}
 
-	/** The tracks matching the query, or null when the search fails, so that a page can keep what it shows. */
-	async tryFindAll(query: string): Promise<Track[] | null> {
-		try {
-			const res = await api.request(
-				this.#fetchFunc,
-				'GET',
-				`tracks/search?q=${encodeURIComponent(query)}`
-			);
-			return res.ok ? await res.json() : null;
-		} catch {
-			return null;
-		}
+	/** A page of the logged-in user's favourite tracks, most recently marked first. Throws when it cannot be had. */
+	async findFavourites(after: string | null = null): Promise<Page<Track>> {
+		const params = new URLSearchParams();
+		if (after) params.set('after', after);
+		const res = await api.request(
+			this.#fetchFunc,
+			'GET',
+			`me/favourites${params.size ? `?${params}` : ''}`
+		);
+		if (!res.ok) throw new Error(`Loading favourites failed: ${res.status}`);
+		return await res.json();
 	}
 
 	/** The track with that id, or null when there is none or it cannot be fetched. */

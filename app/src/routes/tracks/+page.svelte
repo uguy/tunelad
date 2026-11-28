@@ -8,21 +8,24 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 
-	import TrackService, { type Track } from './Tracks.js';
-	import type { PageProps } from './$types';
+	import { PagedList } from '#lib/paging.svelte.js';
+	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
 
-	let { data }: PageProps = $props();
+	import TrackService, { type Track } from './Tracks.js';
 
 	const trackService = new TrackService();
 	let query = $state('');
-	// The search text of the tracks shown, which is not the text typed since: live updates refetch with this one
-	let shownQuery = '';
-	// The loaded tracks, replaced locally by searches and by edits the search has not caught up with yet. A track
-	// just uploaded comes first, until search finds it: the upload page hands it over in the page state.
-	let tracks = $derived(withUploaded(data.tracks, page.state.uploaded));
+	// The search text of the tracks shown, which is not the text typed since: live updates reload with this one
+	let shownQuery = $state('');
+	const list = new PagedList((after) => trackService.findAll(shownQuery, after));
+	// A track just uploaded comes first, until search finds it: the upload page hands it over in the page state.
+	let uploaded = $state.raw<Track | undefined>(page.state.uploaded);
+	let tracks = $derived(shownQuery === '' ? withUploaded(list.items, uploaded) : list.items);
 
-	function withUploaded(list: Track[], uploaded: Track | undefined): Track[] {
-		return uploaded && !list.some((t) => t.id === uploaded.id) ? [uploaded, ...list] : list;
+	function withUploaded(loaded: Track[], handedOver: Track | undefined): Track[] {
+		return handedOver && !loaded.some((t) => t.id === handedOver.id)
+			? [handedOver, ...loaded]
+			: loaded;
 	}
 
 	/** Seconds to start at from a `t` query value; anything not a non-negative number starts at 0. */
@@ -33,7 +36,8 @@
 
 	// Deep link: /tracks?play=<id>&t=<seconds> loads the player on that track at that time.
 	// Read in the browser only, since the page is prerendered without query parameters.
-	onMount(() => {
+	onMount(async () => {
+		await list.reset();
 		const trackId = page.url.searchParams.get('play');
 		if (trackId) {
 			const listed = tracks.find((t) => t.id === trackId) ?? null;
@@ -47,40 +51,32 @@
 		}
 	});
 
-	async function refreshTracks() {
+	function search() {
 		shownQuery = query;
-		tracks = await trackService.findAll(query);
+		void list.reset();
 	}
 
-	/**
-	 * Refetches the tracks shown as the search finds them now, once live updates say they changed. A failed refetch
-	 * keeps the list, and a track just uploaded stays on top of the unfiltered list until search lists it.
-	 */
-	async function followLiveUpdates() {
-		const searched = shownQuery;
-		const found = await trackService.tryFindAll(searched);
-		if (found && searched === shownQuery) {
-			tracks = searched === '' ? withUploaded(found, page.state.uploaded) : found;
-		}
-	}
-
-	// Other users' uploads, edits and deletions, and what was missed while the live connection was down
+	// Other users' uploads, edits and deletions, and what was missed while the live connection was down: the pages
+	// loaded are read again as search finds them now, and a failed reload keeps the list.
 	onMount(() =>
-		refreshOnLive(live, ['track.indexed', 'track.unindexed'], () => void followLiveUpdates())
+		refreshOnLive(live, ['track.indexed', 'track.unindexed'], () => void list.reload())
 	);
 
 	function replaceTrack(track: Track) {
 		// Search catches up a few seconds later: show the server's answer right away
-		tracks = tracks.map((t) => (t.id === track.id ? { ...t, ...track } : t));
+		const merge = (t: Track) => (t.id === track.id ? { ...t, ...track } : t);
+		list.items = list.items.map(merge);
+		if (uploaded) uploaded = merge(uploaded);
 	}
 
 	function removeTrack(trackId: string) {
-		tracks = tracks.filter((t) => t.id !== trackId);
+		list.items = list.items.filter((t) => t.id !== trackId);
+		if (uploaded?.id === trackId) uploaded = undefined;
 	}
 
 	function searchTag(tag: string) {
 		query = tag;
-		refreshTracks();
+		search();
 	}
 </script>
 
@@ -117,7 +113,7 @@
 		role="search"
 		onsubmit={(event) => {
 			event.preventDefault();
-			refreshTracks();
+			search();
 		}}
 	>
 		<label for="search-input" class="sr-only">Search</label>
@@ -156,5 +152,12 @@
 		</div>
 	</form>
 
-	<TrackList {tracks} onupdated={replaceTrack} ondeleted={removeTrack} ontagclick={searchTag} />
+	{#if list.status === 'error' && tracks.length === 0}
+		<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
+			The tracks could not be loaded.
+		</p>
+	{:else if list.status !== 'loading' || tracks.length > 0}
+		<TrackList {tracks} onupdated={replaceTrack} ondeleted={removeTrack} ontagclick={searchTag} />
+		<InfiniteScroll {list} label="tracks" />
+	{/if}
 </section>

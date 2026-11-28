@@ -31,10 +31,16 @@ const RAIN = track('track-3', 'Rain on tin');
 /** The searches the page made, and what the server answers to the next ones, by search text. */
 let searches: string[];
 let answers: Record<string, Track[] | 'error'>;
+/** How many tracks the server puts in a page; the cursor it hands out is the offset of the next one. */
+let pageSize: number;
+/** The cursors the page sent, `null` for a first page. */
+let cursors: (string | null)[];
 
 beforeEach(() => {
 	pageState.state = {};
 	searches = [];
+	cursors = [];
+	pageSize = 50;
 	answers = { '': [KNEES_UP, MOSSY_BANKS] };
 	FakeEventSource.instances = [];
 	vi.stubGlobal('EventSource', FakeEventSource);
@@ -45,8 +51,14 @@ beforeEach(() => {
 			if (url.pathname === '/api/tracks/search') {
 				const text = url.searchParams.get('q') ?? '';
 				searches.push(text);
+				const after = url.searchParams.get('after');
+				cursors.push(after);
 				const answer = answers[text] ?? [];
-				return answer === 'error' ? new Response(null, { status: 500 }) : Response.json(answer);
+				if (answer === 'error') return new Response(null, { status: 500 });
+				const from = after ? Number(after) : 0;
+				const items = answer.slice(from, from + pageSize);
+				const next = from + pageSize;
+				return Response.json({ items, nextCursor: next < answer.length ? String(next) : null });
 			}
 			// Waveforms are not under test here
 			return Response.json({ status: 'FAILED', peaks: [] });
@@ -65,8 +77,10 @@ const indexed = (id: string) => source().emit('track.indexed', { type: 'track.in
 const unindexed = (id: string) => source().emit('track.unindexed', { type: 'track.unindexed', id });
 
 async function showTracks() {
-	const screen = await render(TracksPage, { data: { tracks: [KNEES_UP, MOSSY_BANKS] } } as never);
+	const screen = await render(TracksPage);
 	await expect.element(page.getByText('Knees Up')).toBeVisible();
+	// the first page was read to show it: only the searches that follow are counted
+	searches.length = 0;
 	return screen;
 }
 
@@ -92,8 +106,10 @@ describe('the tracks list and live updates', () => {
 	it('shows a track the visitor just uploaded once, when the live update for it arrives', async () => {
 		// The upload page hands the new track over, on top of the list, until search lists it
 		pageState.state = { uploaded: RAIN };
-		await render(TracksPage, { data: { tracks: [KNEES_UP, MOSSY_BANKS] } } as never);
+		await render(TracksPage);
 		await expect.element(page.getByText('Rain on tin')).toBeVisible();
+		await expect.element(page.getByText('Knees Up')).toBeVisible();
+		searches.length = 0;
 		answers[''] = [RAIN, KNEES_UP, MOSSY_BANKS];
 
 		indexed(RAIN.id);
@@ -106,8 +122,10 @@ describe('the tracks list and live updates', () => {
 
 	it('keeps the track the visitor just uploaded when a refetch does not list it yet', async () => {
 		pageState.state = { uploaded: RAIN };
-		await render(TracksPage, { data: { tracks: [KNEES_UP, MOSSY_BANKS] } } as never);
+		await render(TracksPage);
 		await expect.element(page.getByText('Rain on tin')).toBeVisible();
+		await expect.element(page.getByText('Knees Up')).toBeVisible();
+		searches.length = 0;
 
 		// Another user's change arrives before search has caught up with the upload
 		indexed('track-9');
@@ -197,5 +215,61 @@ describe('the tracks list and live updates', () => {
 		source().open();
 
 		await expect.element(page.getByText('Rain on tin')).toBeVisible();
+	});
+});
+
+describe('the tracks list loads a page at a time', () => {
+	/** Pages load on scroll, or by the Load more button: this reads them all the way a visitor would. */
+	async function loadEverything(lastTitle: string) {
+		await vi.waitFor(
+			async () => {
+				const more = page.getByRole('button', { name: /Load more tracks/ });
+				if (more.elements().length > 0) await more.click({ timeout: 1000 });
+				expect(page.getByText(lastTitle).elements()).toHaveLength(1);
+			},
+			{ timeout: 5000 }
+		);
+	}
+	const many = Array.from({ length: 5 }, (_, i) => track(`track-${i + 10}`, `Reel ${i + 1}`));
+
+	it('follows the cursor to the last page', async () => {
+		answers[''] = many;
+		pageSize = 2;
+
+		await render(TracksPage);
+		await loadEverything('Reel 5');
+
+		expect(page.getByRole('button', { name: /Load more tracks/ }).elements()).toHaveLength(0);
+		expect(cursors).toEqual([null, '2', '4']);
+	});
+
+	it('starts again from the first page on a new query', async () => {
+		answers[''] = many;
+		answers['rain'] = [RAIN];
+		pageSize = 2;
+		await render(TracksPage);
+		await loadEverything('Reel 5');
+		cursors.length = 0;
+
+		await search('rain');
+
+		await expect.element(page.getByText('Rain on tin')).toBeVisible();
+		expect(page.getByText('Reel 1').elements()).toHaveLength(0);
+		expect(cursors).toEqual([null]);
+	});
+
+	it('reloads the pages already loaded on a live update', async () => {
+		answers[''] = many;
+		pageSize = 2;
+		await render(TracksPage);
+		await loadEverything('Reel 5');
+		cursors.length = 0;
+		answers[''] = [track('track-10', 'Reel 1 (live)'), ...many.slice(1)];
+
+		indexed('track-10');
+
+		await expect.element(page.getByText('Reel 1 (live)')).toBeVisible();
+		expect(page.getByText('Reel 5').elements()).toHaveLength(1);
+		expect(cursors).toEqual([null, '2', '4']);
 	});
 });

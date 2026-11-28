@@ -2,7 +2,11 @@ package org.tunelad.favourite;
 
 import org.junit.jupiter.api.Test;
 
+import org.tunelad.track.TrackDTO;
+
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -96,6 +100,108 @@ class FavouriteApiTest extends AbstractFavouriteTest {
         client.get().uri("/api/me/favourites").exchange()
                 .expectStatus().isUnauthorized()
                 .expectHeader().doesNotExist("Location");
+    }
+
+    // --- Requirement: List my favourite tracks, paged -----------------------------------------
+
+    @Test
+    void pages_in_marking_order() {
+        var alice = accountOf(UPLOADER_TOKEN).id();
+        insertTracks(120);
+        markDirectly(alice, 120, "timestamptz '2026-01-01 10:00:00+00' + n * interval '1 second'");
+
+        var titles = new ArrayList<String>();
+        var pages = 0;
+        String after = null;
+        do {
+            var page = favouritesPage(UPLOADER_TOKEN, after == null ? "" : "after=" + after);
+            page.items().forEach(track -> titles.add(track.title()));
+            after = page.nextCursor();
+            pages++;
+        } while (after != null);
+
+        assertThat(pages).isEqualTo(3);
+        assertThat(titles).hasSize(120).doesNotHaveDuplicates();
+        assertThat(titles.getFirst()).isEqualTo("Track 119");
+        assertThat(titles.getLast()).isEqualTo("Track 000");
+    }
+
+    @Test
+    void marked_in_the_same_instant() {
+        var alice = accountOf(UPLOADER_TOKEN).id();
+        insertTracks(3);
+        markDirectly(alice, 3, "timestamptz '2026-01-01 10:00:00+00'");
+
+        var ids = new ArrayList<String>();
+        String after = null;
+        do {
+            var page = favouritesPage(UPLOADER_TOKEN, "limit=1" + (after == null ? "" : "&after=" + after));
+            page.items().forEach(track -> ids.add(track.id()));
+            after = page.nextCursor();
+        } while (after != null);
+
+        assertThat(ids).containsExactlyInAnyOrder("id-000", "id-001", "id-002");
+    }
+
+    @Test
+    void a_deleted_track_is_left_out_of_its_page() {
+        var alice = accountOf(UPLOADER_TOKEN).id();
+        insertTracks(3);
+        markDirectly(alice, 3, "timestamptz '2026-01-01 10:00:00+00' + n * interval '1 second'");
+        db.sql("DELETE FROM track_tracks WHERE id = 'id-001'").then().block();
+
+        var first = favouritesPage(UPLOADER_TOKEN, "limit=2");
+        var second = favouritesPage(UPLOADER_TOKEN, "limit=2&after=" + first.nextCursor());
+
+        // the page of id-002 and id-001 holds one track, and the next page still follows
+        assertThat(first.items()).extracting(TrackDTO::id).containsExactly("id-002");
+        assertThat(first.nextCursor()).isNotNull();
+        assertThat(second.items()).extracting(TrackDTO::id).containsExactly("id-000");
+        assertThat(second.nextCursor()).isNull();
+    }
+
+    @Test
+    void invalid_paging_parameters() {
+        for (var query : List.of("limit=0", "limit=101", "after=garbage", "after=" + java.util.Base64.getUrlEncoder().encodeToString("x".getBytes()))) {
+            client.get().uri("/api/me/favourites?" + query).headers(h -> h.setBearerAuth(UPLOADER_TOKEN)).exchange()
+                    .expectStatus().isBadRequest();
+        }
+    }
+
+    // --- Requirement: List my favourite ids ---------------------------------------------------
+
+    @Test
+    void ids_of_all_favourites() {
+        var alice = accountOf(UPLOADER_TOKEN).id();
+        insertTracks(120);
+        markDirectly(alice, 120, "timestamptz '2026-01-01 10:00:00+00' + n * interval '1 second'");
+
+        var ids = client.get().uri("/api/me/favourites/ids").headers(h -> h.setBearerAuth(UPLOADER_TOKEN)).exchange()
+                .expectStatus().isOk().expectBody(String[].class).returnResult().getResponseBody();
+
+        assertThat(List.of(ids)).hasSize(120).doesNotHaveDuplicates().contains("id-000", "id-119");
+    }
+
+    @Test
+    void ids_of_none() {
+        client.get().uri("/api/me/favourites/ids").headers(h -> h.setBearerAuth(BOB_TOKEN)).exchange()
+                .expectStatus().isOk().expectBody().json("[]");
+    }
+
+    @Test
+    void anonymous_ids_request() {
+        client.get().uri("/api/me/favourites/ids").exchange().expectStatus().isUnauthorized();
+    }
+
+    private void insertTracks(int count) {
+        db.sql("INSERT INTO track_tracks (id, version, title, format) SELECT 'id-' || lpad(n::text, 3, '0'), 0, 'Track ' || lpad(n::text, 3, '0'), 'MP3' "
+                + "FROM generate_series(0, " + (count - 1) + ") n").then().block();
+    }
+
+    /** Marks the tracks "id-000", ... for the account, at the time the expression gives for each n. */
+    private void markDirectly(String accountId, int count, String createdAt) {
+        db.sql("INSERT INTO favourite_favourites (account_id, track_id, created_at) SELECT '" + accountId + "', 'id-' || lpad(n::text, 3, '0'), " + createdAt
+                + " FROM generate_series(0, " + (count - 1) + ") n").then().block();
     }
 
     // --- Requirement: A deleted track leaves every favourites list ----------------------------

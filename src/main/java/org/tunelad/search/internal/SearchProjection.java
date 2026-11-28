@@ -35,14 +35,14 @@ class SearchProjection {
     @ApplicationModuleListener
     void on(NewTrackSaved event) {
         // Replaces any previous copy: the registry delivers at least once
-        searchTracks.save(SearchTrack.of(event.track())).block();
+        searchTracks.save(SearchTrack.of(event.track()), event.createdAt()).block();
         events.publishEvent(new TrackIndexed(event.track().id()));
         log.debug("Track {} is searchable", event.track().id());
     }
 
     @ApplicationModuleListener
     void on(CatalogueTrackAdded event) {
-        searchTracks.save(SearchTrack.of(event.track())).block();
+        searchTracks.save(SearchTrack.of(event.track()), event.createdAt()).block();
         events.publishEvent(new TrackIndexed(event.track().id()));
         log.debug("Catalogue track {} is searchable", event.track().id());
     }

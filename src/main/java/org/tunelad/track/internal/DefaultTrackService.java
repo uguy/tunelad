@@ -120,7 +120,8 @@ class DefaultTrackService implements TrackService {
                 .then(Mono.defer(() -> tracks.save(track)))
                 .map(trackMapper::toDto)
                 // Published within the transaction: module listeners only see it once the track is committed
-                .flatMap(dto -> events.publish(new NewTrackSaved(dto)).thenReturn(dto))
+                .flatMap(dto -> tracks.createdAt(dto.id()).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
+                        .flatMap(createdAt -> events.publish(new NewTrackSaved(dto, createdAt.orElse(null)))).thenReturn(dto))
                 .as(transactionalOperator::transactional);
 
         return mediaStore.store(id, command.data(), command.format().mimeType())
@@ -173,7 +174,8 @@ class DefaultTrackService implements TrackService {
                                                     "Position " + command.position() + " of the album is taken."));
                         })
                         .map(trackMapper::toDto)
-                        .flatMap(dto -> events.publish(new CatalogueTrackAdded(dto))
+                        .flatMap(dto -> tracks.createdAt(dto.id()).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
+                                .flatMap(createdAt -> events.publish(new CatalogueTrackAdded(dto, createdAt.orElse(null))))
                                 .then(events.publish(new AlbumChanged(albumMapper.toDto(album, List.of()))))
                                 .thenReturn(dto)));
     }
@@ -392,7 +394,8 @@ class DefaultTrackService implements TrackService {
                 .map(trackMapper::toDto)
                 // NewTrackSaved so the audio is tagged, identified and indexed like an upload's (Identification
                 // leaves Performances and an existing Set alone), then the Album's listing refreshes
-                .flatMap(dto -> events.publish(new NewTrackSaved(dto))
+                .flatMap(dto -> tracks.createdAt(dto.id()).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
+                        .flatMap(createdAt -> events.publish(new NewTrackSaved(dto, createdAt.orElse(null))))
                         .then(dto.albumId() == null ? Mono.<Void>empty() : albums.findById(dto.albumId())
                                 .flatMap(album -> events.publish(new AlbumChanged(albumMapper.toDto(album, List.of())))))
                         .thenReturn(dto))
@@ -460,8 +463,18 @@ class DefaultTrackService implements TrackService {
 
     @ReactiveTransactional(readOnly = true)
     @Override
-    public Flux<TrackDTO> findAll() {
-        return tracks.findAll().map(trackMapper::toDto);
+    public Mono<org.tunelad.track.TrackPage> findPage(String after, int limit) {
+        return Mono.fromSupplier(() -> after == null || after.isBlank() ? java.util.Optional.<TrackCursor>empty()
+                        : java.util.Optional.of(TrackCursor.decode(after)))
+                .flatMap(cursor -> tracks.findPage(cursor.map(TrackCursor::createdAt).orElse(null),
+                        cursor.map(TrackCursor::id).orElse(null), limit + 1).collectList())
+                .map(found -> {
+                    var page = found.subList(0, Math.min(limit, found.size()));
+                    var last = page.isEmpty() ? null : page.get(page.size() - 1);
+                    var next = found.size() > limit ? new TrackCursor(last.createdAt(), last.track().getId()).encode() : null;
+                    return new org.tunelad.track.TrackPage(
+                            page.stream().map(positioned -> trackMapper.toDto(positioned.track())).toList(), next);
+                });
     }
 
     @ReactiveTransactional(readOnly = true)

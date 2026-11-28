@@ -47,7 +47,9 @@ async function openTracks(page, context) {
 		{ name: 'XSRF-TOKEN', value: 'csrf-123', url: 'http://localhost:4173' }
 	]);
 	await page.route('**/api/me', (route) => route.fulfill({ json: ALICE }));
-	await page.route('**/api/tracks/search*', (route) => route.fulfill({ json: [LISTED] }));
+	await page.route('**/api/tracks/search*', (route) =>
+		route.fulfill({ json: { items: [LISTED], nextCursor: null } })
+	);
 	await page.route('**/api/tracks/track-1', (route) => {
 		if (route.request().method() === 'PUT') {
 			return route.fulfill({
@@ -187,7 +189,9 @@ test('the owner asks for identification again', async ({ page, context }) => {
 	await page.getByRole('button', { name: 'show track Knees Up detail button' }).click();
 	await page.getByRole('button', { name: 'identify the tunes of Knees Up again' }).click();
 
-	await expect(page.getByRole('status')).toContainText('Listening to the track');
+	await expect(page.getByRole('status').filter({ hasText: 'Listening' })).toContainText(
+		'Listening to the track'
+	);
 	expect(posts).toEqual(['csrf-123']);
 });
 
@@ -207,7 +211,12 @@ test('a refused request is reported', async ({ page, context }) => {
 test('someone else cannot ask again', async ({ page, context }) => {
 	await openTracks(page, context);
 	await page.route('**/api/tracks/search*', (route) =>
-		route.fulfill({ json: [{ ...LISTED, owner: { id: 'account-bob', displayName: 'Bob Smith' } }] })
+		route.fulfill({
+			json: {
+				items: [{ ...LISTED, owner: { id: 'account-bob', displayName: 'Bob Smith' } }],
+				nextCursor: null
+			}
+		})
 	);
 	await page.route('**/api/tracks/track-1', (route) =>
 		route.fulfill({

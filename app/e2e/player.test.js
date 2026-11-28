@@ -36,7 +36,7 @@ const WAVEFORMS = {
 test.beforeEach(async ({ page }) => {
 	await page.route('**/api/me', (route) => route.fulfill({ status: 401 }));
 	await page.route('**/api/tracks/search*', (route) =>
-		route.fulfill({ json: [SHORT, KNEES_UP, REEL] })
+		route.fulfill({ json: { items: [SHORT, KNEES_UP, REEL], nextCursor: null } })
 	);
 	await page.route('**/api/tracks/*/waveform', (route) =>
 		route.fulfill({ json: WAVEFORMS[new URL(route.request().url()).pathname.split('/')[3]] })
@@ -114,7 +114,9 @@ test('copy a link while a track is playing', async ({ page, context }) => {
 
 	await page.getByRole('button', { name: 'Copy link at current time' }).click();
 
-	await expect(page.getByRole('status')).toHaveText('Link copied');
+	await expect(page.getByRole('status').filter({ hasText: 'Link copied' })).toHaveText(
+		'Link copied'
+	);
 	const copied = await page.evaluate(() => navigator.clipboard.readText());
 	expect(copied).toBe(new URL('/tracks?play=track-1&t=95', page.url()).href);
 });

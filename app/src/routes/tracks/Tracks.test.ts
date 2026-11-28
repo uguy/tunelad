@@ -128,32 +128,58 @@ describe('TrackService.findOne', () => {
 	});
 });
 
-describe('TrackService.tryFindAll', () => {
+describe('TrackService.findAll', () => {
 	const KNEES_UP = { id: 'track-1', title: 'Knees Up', description: 'A reel', format: 'MP3' };
 
-	it('searches with the query and returns the tracks', async () => {
+	it('searches with the query and returns the page', async () => {
 		const requested: string[] = [];
 		const service = new TrackService(async (input) => {
 			requested.push(String(input));
-			return Response.json([KNEES_UP]);
+			return Response.json({ items: [KNEES_UP], nextCursor: 'next' });
 		});
 
-		expect(await service.tryFindAll('rain & tin')).toEqual([KNEES_UP]);
-		expect(requested).toEqual(['/api/tracks/search?q=rain%20%26%20tin']);
+		expect(await service.findAll('rain & tin')).toEqual({ items: [KNEES_UP], nextCursor: 'next' });
+		expect(requested).toEqual(['/api/tracks/search?q=rain+%26+tin']);
 	});
 
-	it('answers null when the server refuses, where findAll answers no tracks', async () => {
+	it('asks for the page after the cursor', async () => {
+		const requested: string[] = [];
+		const service = new TrackService(async (input) => {
+			requested.push(String(input));
+			return Response.json({ items: [], nextCursor: null });
+		});
+
+		await service.findAll('', 'abc');
+
+		expect(requested).toEqual(['/api/tracks/search?q=&after=abc']);
+	});
+
+	it('throws when the server refuses', async () => {
 		const service = new TrackService(async () => new Response(null, { status: 500 }));
 
-		expect(await service.tryFindAll('')).toBeNull();
-		expect(await service.findAll('')).toEqual([]);
+		await expect(service.findAll('')).rejects.toThrow();
 	});
 
-	it('answers null when the server cannot be reached', async () => {
+	it('throws when the server cannot be reached', async () => {
 		const service = new TrackService(async () => {
 			throw new TypeError('network down');
 		});
 
-		expect(await service.tryFindAll('')).toBeNull();
+		await expect(service.findAll('')).rejects.toThrow();
+	});
+});
+
+describe('TrackService.findFavourites', () => {
+	it('asks for the favourites page after the cursor', async () => {
+		const requested: string[] = [];
+		const service = new TrackService(async (input) => {
+			requested.push(String(input));
+			return Response.json({ items: [], nextCursor: null });
+		});
+
+		await service.findFavourites();
+		await service.findFavourites('abc');
+
+		expect(requested).toEqual(['/api/me/favourites', '/api/me/favourites?after=abc']);
 	});
 });

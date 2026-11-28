@@ -101,7 +101,7 @@ class KeycloakIntegrationTest {
                 .expectStatus().is2xxSuccessful();
 
         var tracks = client.get().uri("/api/tracks").exchange()
-                .expectBodyList(TrackDTO.class).returnResult().getResponseBody();
+                .expectBody(org.tunelad.track.TrackPage.class).returnResult().getResponseBody().items();
         assertThat(tracks).filteredOn(track -> track.title().equals("Knees Up"))
                 .singleElement()
                 .satisfies(track -> assertThat(track.owner().displayName()).isEqualTo("Alice Liddell"));

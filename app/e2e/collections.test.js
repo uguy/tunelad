@@ -4,7 +4,9 @@ import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
 	await page.route('**/api/me', (route) => route.fulfill({ status: 401 }));
-	await page.route('**/api/tracks/search*', (route) => route.fulfill({ json: [] }));
+	await page.route('**/api/tracks/search*', (route) =>
+		route.fulfill({ json: { items: [], nextCursor: null } })
+	);
 });
 
 test('the collections navigation has Favourites and Playlists only', async ({ page }) => {

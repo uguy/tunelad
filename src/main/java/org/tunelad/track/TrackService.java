@@ -68,7 +68,11 @@ public interface TrackService {
      */
     Flux<TrackDTO> catalogueSuggestions(String trackId);
 
-    Flux<TrackDTO> findAll();
+    /**
+     * A page of at most {@code limit} Tracks, newest first (by creation time, then id), after the cursor {@code after}
+     * (the first page when null). Fails with {@code BadRequestException} when {@code after} is not a cursor issued here.
+     */
+    Mono<TrackPage> findPage(String after, int limit);
 
     /** Every Performance of the Tune across Tracks, ordered by Track title; empty when it was never recorded. */
     Flux<TunePerformanceDTO> findPerformancesByTune(String tuneId);

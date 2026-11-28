@@ -1,19 +1,19 @@
 import { SvelteSet } from 'svelte/reactivity';
 import * as api from './api.js';
 import { toast } from './ui/toast.svelte.js';
-import type { Track } from '../routes/tracks/Tracks.js';
 
 /**
- * The logged-in user's favourite tracks. One copy for the whole app, so that the heart of a track, the player bar,
- * the favourites page and the account page always agree. An anonymous visitor has none.
+ * The ids of the logged-in user's favourite tracks, all of them whether or not their page is loaded. One copy for the
+ * whole app, so that the heart of a track, the favourites page and the account page always agree. An anonymous
+ * visitor has none. The favourite tracks themselves are paged by the favourites page.
  */
 export class FavouriteState {
-	/** The favourite tracks, most recently marked first. */
-	tracks = $state.raw<Track[]>([]);
-	/** Their ids, for the hearts: updated as soon as a heart is clicked, before the server answers. */
+	/** The ids, for the hearts: updated as soon as a heart is clicked, before the server answers. */
 	readonly ids = new SvelteSet<string>();
 	/** Whether the server has answered at least once, so that "none" can be told from "not known yet". */
 	loaded = $state(false);
+	/** Counts the answers of the server, so that a list of favourites can be read again when they changed. */
+	version = $state(0);
 
 	#loads = 0;
 	readonly #fetch: typeof fetch | undefined;
@@ -33,13 +33,13 @@ export class FavouriteState {
 	}
 
 	/**
-	 * Fetches the favourites. A failure keeps what is shown, and the latest fetch wins when several are in flight.
+	 * Fetches the ids of the favourites. A failure keeps what is shown, and the latest fetch wins when several are in flight.
 	 * Returns whether the favourites are now what the server says.
 	 */
 	async load(): Promise<boolean> {
 		const mine = ++this.#loads;
 		try {
-			const res = await api.request(this.#request, 'GET', 'me/favourites');
+			const res = await api.request(this.#request, 'GET', 'me/favourites/ids');
 			if (mine !== this.#loads) return false;
 			if (res.status === 401) {
 				this.clear();
@@ -60,11 +60,11 @@ export class FavouriteState {
 		this.loaded = false;
 	}
 
-	#set(tracks: Track[]) {
-		this.tracks = tracks;
+	#set(ids: string[]) {
 		this.ids.clear();
-		tracks.forEach((t) => this.ids.add(t.id));
+		ids.forEach((id) => this.ids.add(id));
 		this.loaded = true;
+		this.version++;
 	}
 
 	/**
@@ -92,7 +92,7 @@ export class FavouriteState {
 			);
 			return false;
 		}
-		// The list shows the track as the server has it: marked tracks come first, unmarked ones are gone
+		// The favourites page shows the tracks as the server has them: marked ones come first
 		void this.load();
 		return true;
 	}
@@ -100,7 +100,6 @@ export class FavouriteState {
 	#setId(trackId: string, marked: boolean) {
 		if (marked) this.ids.add(trackId);
 		else this.ids.delete(trackId);
-		if (!marked) this.tracks = this.tracks.filter((t) => t.id !== trackId);
 	}
 }
 

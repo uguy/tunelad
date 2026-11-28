@@ -73,7 +73,9 @@ async function mockApi(page, context, { account = ALICE, suggestions = [] } = {}
 	await page.route('**/api/tracks/*/waveform', (route) =>
 		route.fulfill({ json: { status: 'FAILED', peaks: [] } })
 	);
-	await page.route('**/api/tracks/search*', (route) => route.fulfill({ json: [] }));
+	await page.route('**/api/tracks/search*', (route) =>
+		route.fulfill({ json: { items: [], nextCursor: null } })
+	);
 	await page.route('**/api/sets?*', (route) => route.fulfill({ json: [] }));
 	await page.route('**/api/albums/search*', (route) => route.fulfill({ json: [ALBUM_ITEM] }));
 	await page.route('**/api/albums/album-1', (route) => route.fulfill({ json: ALBUM }));
@@ -275,7 +277,9 @@ test('no suggestion: the upload goes straight to the tracks page', async ({ page
 
 test('a catalogue track in the tracks list has no player', async ({ page, context }) => {
 	await mockApi(page, context);
-	await page.route('**/api/tracks/search*', (route) => route.fulfill({ json: [CATALOGUE_TRACK] }));
+	await page.route('**/api/tracks/search*', (route) =>
+		route.fulfill({ json: { items: [CATALOGUE_TRACK], nextCursor: null } })
+	);
 	await page.goto('/tracks');
 
 	await expect(page.getByTestId('no-audio')).toHaveText('No audio yet');

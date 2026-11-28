@@ -143,7 +143,7 @@ class FailedUploadTest extends AbstractApiTest {
         return client.get().uri(b -> b.path("/api/tracks/search").queryParam("q", "{q}").build(q))
                 .exchange()
                 .expectStatus().isOk()
-                .expectBodyList(TrackDTO.class).returnResult().getResponseBody();
+                .expectBody(TrackPage.class).returnResult().getResponseBody().items();
     }
 
     /** The real store, except that the next store fails once more than {@link #FAIL_AFTER_BYTES} have been read. */
