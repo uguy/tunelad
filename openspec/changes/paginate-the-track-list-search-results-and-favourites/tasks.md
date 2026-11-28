@@ -11,10 +11,10 @@
 
 ## 3. Search (commit: `feat(search): page the search results`)
 
-- [ ] 3.1 Liquibase `search_tracks.created_at` + index; carry the creation time from the track event (add to the event if missing)
-- [ ] 3.2 Ranked search by offset cursor, blank query by `(created_at, id)` cursor; cursor kind tag; 400s
-- [ ] 3.3 OpenAPI for `GET /api/tracks/search`
-- [ ] 3.4 Tests: ranked paging, blank paging, wrong-kind cursor, 400s; update existing search tests to the new shape
+- [x] 3.1 Liquibase `search_tracks.created_at` + index; carry the creation time from the track event (add to the event if missing)
+- [x] 3.2 Ranked search by offset cursor, blank query by `(created_at, id)` cursor; cursor kind tag; 400s
+- [x] 3.3 OpenAPI for `GET /api/tracks/search`
+- [x] 3.4 Tests: ranked paging, blank paging, wrong-kind cursor, 400s; update existing search tests to the new shape
 
 ## 4. Favourites (commit: `feat(favourite): page the favourites`)
 

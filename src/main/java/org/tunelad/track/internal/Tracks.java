@@ -7,6 +7,9 @@ public interface Tracks {
 	/** A Track and when it was created, which is where a page ends. */
 	record Positioned(Track track, java.time.Instant createdAt) {}
 
+	/** When the track was created; empty when there is no such track. */
+	Mono<java.time.Instant> createdAt(String id);
+
 	/** Up to {@code limit} Tracks newest first, those after the position (creation time, id) when given. */
 	Flux<Positioned> findPage(java.time.Instant afterCreatedAt, String afterId, int limit);
 

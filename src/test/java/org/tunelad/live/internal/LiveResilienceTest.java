@@ -92,7 +92,7 @@ class LiveResilienceTest extends AbstractApiTest {
     private List<String> searchTitles(String query) {
         return client.get().uri("/api/tracks/search?q={q}", query).exchange()
                 .expectStatus().isOk()
-                .expectBodyList(TrackDTO.class).returnResult().getResponseBody().stream().map(TrackDTO::title).toList();
+                .expectBody(org.tunelad.track.TrackPage.class).returnResult().getResponseBody().items().stream().map(TrackDTO::title).toList();
     }
 
     private static int freePort() {

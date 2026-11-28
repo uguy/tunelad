@@ -188,6 +188,6 @@ class TagsApiTest extends AbstractApiTest {
 
     private List<String> searchIds(String query) {
         return client.get().uri("/api/tracks/search?q={q}", query).exchange().expectStatus().isOk()
-                .expectBodyList(TrackDTO.class).returnResult().getResponseBody().stream().map(TrackDTO::id).toList();
+                .expectBody(org.tunelad.track.TrackPage.class).returnResult().getResponseBody().items().stream().map(TrackDTO::id).toList();
     }
 }

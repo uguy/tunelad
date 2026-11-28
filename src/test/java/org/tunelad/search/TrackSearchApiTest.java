@@ -3,6 +3,7 @@ package org.tunelad.search;
 import org.junit.jupiter.api.Test;
 import org.tunelad.AbstractApiTest;
 import org.tunelad.track.TrackDTO;
+import org.tunelad.track.TrackPage;
 
 import java.time.Duration;
 import java.util.List;
@@ -103,7 +104,7 @@ class TrackSearchApiTest extends AbstractApiTest {
         client.get().uri(b -> b.path("/api/tracks/search").queryParam("q", "{q}").build("bagpipes"))
                 .exchange()
                 .expectStatus().isOk()
-                .expectBody().json("[]");
+                .expectBody().json("{\"items\":[],\"nextCursor\":null}");
     }
 
     // --- Requirement: Uploaded tracks become searchable shortly after upload --------------------
@@ -212,10 +213,114 @@ class TrackSearchApiTest extends AbstractApiTest {
     }
 
     private List<TrackDTO> search(String q) {
-        return client.get().uri(b -> b.path("/api/tracks/search").queryParam("q", "{q}").build(q))
+        return searchPage(q, "").items();
+    }
+
+    private TrackPage searchPage(String q, String more) {
+        return client.get().uri(b -> b.path("/api/tracks/search").query("q={q}" + more).build(q))
                 .exchange()
                 .expectStatus().isOk()
-                .expectBodyList(TrackDTO.class).returnResult().getResponseBody();
+                .expectBody(TrackPage.class).returnResult().getResponseBody();
+    }
+
+    // --- Requirement: paging ------------------------------------------------------------------
+
+    @Test
+    void ranked_results_over_several_pages() {
+        indexTracks(120, "reel");
+
+        var ids = new java.util.ArrayList<String>();
+        var pages = 0;
+        String after = null;
+        do {
+            var page = searchPage("reel", "&after=" + (after == null ? "" : after));
+            page.items().forEach(track -> ids.add(track.id()));
+            after = page.nextCursor();
+            pages++;
+        } while (after != null);
+
+        assertThat(pages).isEqualTo(3);
+        assertThat(ids).hasSize(120).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void ranked_page_size_is_honoured() {
+        indexTracks(5, "reel");
+
+        var first = searchPage("reel", "&limit=2");
+        var last = searchPage("reel", "&limit=2&after=" + searchPage("reel", "&limit=2&after=" + first.nextCursor()).nextCursor());
+
+        assertThat(first.items()).hasSize(2);
+        assertThat(first.nextCursor()).isNotNull();
+        assertThat(last.items()).hasSize(1);
+        assertThat(last.nextCursor()).isNull();
+    }
+
+    @Test
+    void blank_query_over_several_pages() {
+        indexTracks(120, "jig");
+
+        var titles = new java.util.ArrayList<String>();
+        String after = null;
+        do {
+            var page = searchPage("", "&after=" + (after == null ? "" : after));
+            page.items().forEach(track -> titles.add(track.title()));
+            after = page.nextCursor();
+        } while (after != null);
+
+        assertThat(titles).hasSize(120).doesNotHaveDuplicates();
+        assertThat(titles.getFirst()).isEqualTo("Tune 119 jig");
+        assertThat(titles.getLast()).isEqualTo("Tune 000 jig");
+    }
+
+    @Test
+    void blank_query_with_tracks_created_in_the_same_instant() {
+        db.sql("INSERT INTO search_tracks (id, title, created_at) SELECT 'id-' || n, 'Same ' || n, timestamptz '2026-01-01 10:00:00+00' FROM generate_series(1, 3) n")
+                .then().block();
+
+        var ids = new java.util.ArrayList<String>();
+        String after = null;
+        do {
+            var page = searchPage("", "&limit=2&after=" + (after == null ? "" : after));
+            page.items().forEach(track -> ids.add(track.id()));
+            after = page.nextCursor();
+        } while (after != null);
+
+        assertThat(ids).containsExactly("id-3", "id-2", "id-1");
+    }
+
+    @Test
+    void the_creation_time_comes_from_the_track() {
+        uploadSearchable("Knees Up", "A reel", KNEES_UP_MP3);
+        var created = db.sql("SELECT t.created_at = s.created_at AS same FROM track_tracks t JOIN search_tracks s ON s.id = t.id")
+                .map(row -> row.get("same", Boolean.class)).one().block();
+
+        assertThat(created).isTrue();
+    }
+
+    @Test
+    void a_cursor_of_the_other_kind_is_refused() {
+        indexTracks(3, "reel");
+        var ranked = searchPage("reel", "&limit=1").nextCursor();
+        var blank = searchPage("", "&limit=1").nextCursor();
+
+        client.get().uri("/api/tracks/search?q=&after=" + ranked).exchange().expectStatus().isBadRequest();
+        client.get().uri("/api/tracks/search?q=reel&after=" + blank).exchange().expectStatus().isBadRequest();
+    }
+
+    @Test
+    void invalid_paging_parameters() {
+        for (var query : List.of("limit=0", "limit=101", "after=garbage", "after=" + java.util.Base64.getUrlEncoder().encodeToString("x".getBytes()))) {
+            client.get().uri("/api/tracks/search?q=reel&" + query).exchange().expectStatus().isBadRequest();
+            client.get().uri("/api/tracks/search?q=&" + query).exchange().expectStatus().isBadRequest();
+        }
+    }
+
+    /** Search tracks "Tune 000 reel", "Tune 001 reel", ... each created a second after the previous. */
+    private void indexTracks(int count, String word) {
+        db.sql("INSERT INTO search_tracks (id, title, created_at) SELECT 'id-' || lpad(n::text, 3, '0'), 'Tune ' || lpad(n::text, 3, '0') || ' ' || '" + word
+                        + "', timestamptz '2026-01-01 10:00:00+00' + n * interval '1 second' FROM generate_series(0, " + (count - 1) + ") n")
+                .then().block();
     }
 
     private static List<String> titles(List<TrackDTO> tracks) {

@@ -7,6 +7,7 @@ import org.tunelad.track.TrackOwner;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.Instant;
 import java.util.List;
 
 /** The search read model: tracks as {@link SearchTrack}s, found by words in their title or description. */
@@ -23,12 +24,20 @@ class SearchTracks {
 
     /** Stores the track, replacing any copy with the same id. */
     Mono<Void> save(SearchTrack track) {
+        return save(track, null);
+    }
+
+    /**
+     * Stores the track, replacing any copy with the same id. The creation time is kept from the first copy; a new copy
+     * takes {@code createdAt}, or the time it is stored when that is null.
+     */
+    Mono<Void> save(SearchTrack track, Instant createdAt) {
         var owner = track.owner();
         var spec = client.sql("""
                 INSERT INTO search_tracks (id, title, description, artist, album, format, owner_id, owner_display_name,
-                    catalogue, album_id, album_position)
+                    catalogue, album_id, album_position, created_at)
                 VALUES (:id, :title, :description, :artist, :album, :format, :ownerId, :ownerDisplayName,
-                    :catalogue, :albumId, :albumPosition)
+                    :catalogue, :albumId, :albumPosition, coalesce(:createdAt, clock_timestamp()))
                 ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description,
                     artist = EXCLUDED.artist, album = EXCLUDED.album, format = EXCLUDED.format,
                     owner_id = EXCLUDED.owner_id, owner_display_name = EXCLUDED.owner_display_name, catalogue = EXCLUDED.catalogue,
@@ -41,6 +50,7 @@ class SearchTracks {
         spec = bind(spec, "format", track.format() == null ? null : track.format().name());
         spec = bind(spec, "ownerId", owner == null ? null : owner.id());
         spec = bind(spec, "ownerDisplayName", owner == null ? null : owner.displayName());
+        spec = createdAt == null ? spec.bindNull("createdAt", Instant.class) : spec.bind("createdAt", createdAt);
         spec = bind(spec, "albumId", track.albumId());
         spec = track.albumPosition() == null ? spec.bindNull("albumPosition", Integer.class)
                 : spec.bind("albumPosition", track.albumPosition());
@@ -77,14 +87,31 @@ class SearchTracks {
         return client.sql("SELECT " + COLUMNS + " FROM search_tracks").map(SearchTracks::toTrack).all();
     }
 
-    /** The tracks matching any of the words (or their variants), best matches first. */
-    Flux<SearchTrack> findByWords(List<String> words) {
+    /** A track and when it was created, which is where a page of every track ends. */
+    record Positioned(SearchTrack track, Instant createdAt) {}
+
+    /** Up to {@code limit} tracks, newest first (by creation time, then id), those after the cursor when given. */
+    Flux<Positioned> findPage(SearchCursor.Keyset after, int limit) {
+        var spec = client.sql("SELECT " + COLUMNS + ", created_at FROM search_tracks"
+                        + (after == null ? "" : " WHERE (created_at, id) < (:createdAt, :id)")
+                        + " ORDER BY created_at DESC, id DESC LIMIT :limit")
+                .bind("limit", limit);
+        if (after != null) {
+            spec = spec.bind("createdAt", after.createdAt()).bind("id", after.id());
+        }
+        return spec.map(row -> new Positioned(toTrack(row), row.get("created_at", Instant.class))).all();
+    }
+
+    /** Up to {@code limit} of the tracks matching any of the words (or their variants), best matches first, after {@code offset} of them. */
+    Flux<SearchTrack> findByWords(List<String> words, int offset, int limit) {
         return client.sql("SELECT " + COLUMNS + """
                         , ts_rank(search_vector, query) AS rank
                         FROM search_tracks, websearch_to_tsquery('english', :query) AS query
                         WHERE search_vector @@ query
-                        ORDER BY rank DESC, id""")
+                        ORDER BY rank DESC, id
+                        LIMIT :limit OFFSET :offset""")
                 .bind("query", String.join(" or ", words))
+                .bind("limit", limit).bind("offset", offset)
                 .map(SearchTracks::toTrack)
                 .all();
     }

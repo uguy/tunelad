@@ -41,6 +41,12 @@ class DbTracks implements Tracks {
     }
 
     @Override
+    public Mono<java.time.Instant> createdAt(String id) {
+        return client.sql("SELECT created_at FROM track_tracks WHERE id = :id").bind("id", id)
+                .map(row -> row.get("created_at", java.time.Instant.class)).one();
+    }
+
+    @Override
     public Flux<Positioned> findPage(java.time.Instant afterCreatedAt, String afterId, int limit) {
         var spec = client.sql("SELECT id, created_at FROM track_tracks"
                         + (afterId == null ? "" : " WHERE (created_at, id) < (:createdAt, :id)")
