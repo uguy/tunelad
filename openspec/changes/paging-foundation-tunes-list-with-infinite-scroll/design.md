@@ -5,8 +5,7 @@
 `TuneController.list` returns `Flux<TuneDTO>` from `TuneService.list` → `Tunes.search` (R2DBC `DatabaseClient`, SQL
 ordered by `lower(name), id`, filters `dance_type` and `ILIKE` on name/aliases). The Tunes page
 (`app/src/routes/tunes/+page.svelte`) fetches the whole array on mount, on each filter change and through
-`refreshOnLive(live, ['tune.changed'], …)`. `TuneService.findAll` (frontend) is also used by `SetBuilder.svelte` and
-the track upload page. Playwright specs mock `**/api/tunes?*` with arrays. No ADR covers paging or the tune list.
+`refreshOnLive(live, ['tune.changed'], …)`. `TuneService.findAll` (frontend) is also used by `SetBuilder.svelte`. Playwright specs mock `**/api/tunes?*` with arrays. No ADR covers paging or the tune list.
 
 ## Goals / Non-Goals
 
@@ -42,7 +41,7 @@ the track upload page. Playwright specs mock `**/api/tunes?*` with arrays. No AD
      so the next page loads before the end) and a *Load more* `<button>` shown while `hasMore`; announces loading
      and errors in an `aria-live` region. Without `IntersectionObserver` only the button works. Uses theme tokens only.
    Alternative: put the logic inside the Tunes page - rejected: the point of the slice is the reusable pattern.
-5. **`TuneService.findAll` returns the page** `{items, nextCursor}`; `SetBuilder` and the upload page read `.items`
+5. **`TuneService.findAll` returns the page** `{items, nextCursor}`; `SetBuilder` reads `.items`
    (first page of matches; the user refines the search). The Tunes page passes `after` through `PagedList`.
 6. **Live refresh.** The page calls `list.reload()` from `refreshOnLive`; `liveRefresh.ts` itself is unchanged.
 
@@ -50,7 +49,7 @@ the track upload page. Playwright specs mock `**/api/tunes?*` with arrays. No AD
 
 - [`reload()` after many pages makes many sequential requests] → bounded by what the visitor scrolled, debounced by
   `refreshOnLive` (300 ms); acceptable for now, revisit if a list grows deep.
-- [Set builder / upload pickers only see the first 50 matches] → a search narrows it; call out in the PR; they can adopt
+- [The Set builder's picker only sees the first 50 matches] → a search narrows it; call out in the PR; it can adopt
   the component in a later slice.
 - [Index build time on a large `tune_tunes`] → table holds at most tens of thousands of rows; a plain `CREATE INDEX` is
   fine.

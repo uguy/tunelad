@@ -7,8 +7,12 @@ const ALICE = { id: 'account-alice', displayName: 'Alice Liddell', admin: false 
 async function open(page, account) {
 	await page.route('**/api/me', (route) => route.fulfill({ json: account }));
 	await page.route('**/api/dance-types', (route) => route.fulfill({ json: ['reel'] }));
-	await page.route('**/api/tunes?*', (route) => route.fulfill({ json: [] }));
-	await page.route('**/api/tunes', (route) => route.fulfill({ json: [] }));
+	await page.route('**/api/tunes?*', (route) =>
+		route.fulfill({ json: { items: [], nextCursor: null } })
+	);
+	await page.route('**/api/tunes', (route) =>
+		route.fulfill({ json: { items: [], nextCursor: null } })
+	);
 }
 
 test('an administrator starts the import and sees it finish', async ({ page }) => {

@@ -12,13 +12,13 @@
 
 ## 3. Frontend: shared paging (commit `feat(ui): add a shared infinite scroll list`)
 
-- [ ] 3.1 Add `app/src/lib/paging.svelte.ts` (`PagedList`: `loadMore`, `reset`, `reload` refetching all loaded pages, no concurrent loads, stale responses ignored). Verify with vitest.
-- [ ] 3.2 Add `app/src/lib/InfiniteScroll.svelte` (sentinel + `IntersectionObserver`, *Load more* button, `aria-live` status, error with retry, works without `IntersectionObserver`), written with the Svelte MCP `svelte-autofixer`, theme tokens only. Verify with a component test (button path, observer path with a stub, error retry) and `palette.test.ts`.
+- [x] 3.1 Add `app/src/lib/paging.svelte.ts` (`PagedList`: `loadMore`, `reset`, `reload` refetching all loaded pages, no concurrent loads, stale responses ignored). Verify with vitest.
+- [x] 3.2 Add `app/src/lib/InfiniteScroll.svelte` (sentinel + `IntersectionObserver`, *Load more* button, `aria-live` status, error with retry, works without `IntersectionObserver`), written with the Svelte MCP `svelte-autofixer`, theme tokens only. Verify with a component test (button path, observer path with a stub, error retry) and `palette.test.ts`.
 
 ## 4. Tunes page (commit `feat(tune): paginate the tunes list with infinite scroll`)
 
-- [ ] 4.1 `TuneService.findAll` returns `{items, nextCursor}` and takes `after`; update `SetBuilder.svelte` and the track upload page to read `items`. Verify with their vitest tests and `bun run check`.
-- [ ] 4.2 Tunes page uses `PagedList` + `InfiniteScroll`; filters call `reset()`, `refreshOnLive` calls `reload()`, scroll position kept. Verify with Playwright (`app/e2e/tunes.test.js`): scroll loads next page, *Load more* by keyboard, filter restarts, live update keeps two pages and scroll position, load failure retry.
+- [x] 4.1 `TuneService.findAll` returns `{items, nextCursor}` and takes `after`; update `SetBuilder.svelte` (the only other caller) to read `items`. Verify with their vitest tests and `bun run check`.
+- [x] 4.2 Tunes page uses `PagedList` + `InfiniteScroll`; filters call `reset()`, `refreshOnLive` calls `reload()`, scroll position kept. Verify with Playwright (`app/e2e/tunes.test.js`): scroll loads next page, *Load more* by keyboard, filter restarts, live update keeps two pages and scroll position, load failure retry.
 - [ ] 4.3 Update the `page.route('**/api/tunes?*')` mocks in the other e2e specs (`wma-audio`, `live-updates`, `track-upload`, `tune-dump-import`, `sets`) to the page shape. Verify with `./mvnw clean verify`.
 
 ## 5. Docs and finish

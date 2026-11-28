@@ -9,7 +9,9 @@ const set = (id, tunes) => ({ id, tunes });
 async function mockApi(page, { existing = [] } = {}) {
 	const state = { created: [], sets: [...existing] };
 	await page.route('**/api/me', (route) => route.fulfill({ json: ALICE }));
-	await page.route('**/api/tunes?*', (route) => route.fulfill({ json: [COOLEYS, KESH] }));
+	await page.route('**/api/tunes?*', (route) =>
+		route.fulfill({ json: { items: [COOLEYS, KESH], nextCursor: null } })
+	);
 	await page.route('**/api/sets?*', (route) => route.fulfill({ json: state.sets }));
 	await page.route('**/api/sets', (route) => {
 		const ids = route.request().postDataJSON().tuneIds;

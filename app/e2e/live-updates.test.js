@@ -390,7 +390,17 @@ test.describe('tunes, sets and performances', () => {
 		await fakeLiveStream(page);
 		await page.route('**/api/me', (route) => route.fulfill({ status: 401 }));
 		await page.route('**/api/dance-types', (route) => route.fulfill({ json: ['jig', 'reel'] }));
-		await page.route('**/api/tunes?*', (route) => route.fulfill({ json: server.tunes }));
+		await page.route('**/api/tunes?*', (route) => {
+			// pages of `pageSize` tunes, the cursor being the index of the first of the next
+			const from = Number(new URL(route.request().url()).searchParams.get('after') ?? 0);
+			const to = Math.min(from + (server.pageSize ?? Infinity), server.tunes.length);
+			return route.fulfill({
+				json: {
+					items: server.tunes.slice(from, to),
+					nextCursor: to < server.tunes.length ? String(to) : null
+				}
+			});
+		});
 		await page.route('**/api/tunes/*/performances', (route) =>
 			route.fulfill({ json: server.performances })
 		);
@@ -411,6 +421,36 @@ test.describe('tunes, sets and performances', () => {
 		await emit(page, 'tune.changed', KESH.id);
 
 		await expect(page.getByTestId('tune-name')).toHaveText(["Cooley's", 'The Kesh']);
+	});
+
+	test('the tunes list fetches the loaded pages again and keeps the scroll position', async ({
+		page
+	}) => {
+		const many = (n) =>
+			Array.from({ length: n }, (_, i) => ({
+				id: `tune-${i + 1}`,
+				name: `Tune ${String(i + 1).padStart(3, '0')}`,
+				aliases: [],
+				danceType: 'jig'
+			}));
+		const server = await open(page, '/tunes', { tunes: many(60), pageSize: 30 });
+		await page.getByRole('button', { name: 'Load more tunes' }).click();
+		await expect(page.getByTestId('tune-name')).toHaveCount(60);
+		const row = page.getByTestId('tune-name').nth(45);
+		await row.scrollIntoViewIfNeeded();
+		const before = await row.boundingBox();
+
+		// a tune sorting first is created elsewhere: every loaded row moves down by one
+		server.tunes = [{ id: 'tune-0', name: 'Tune 000', aliases: [], danceType: 'jig' }, ...many(60)];
+		await emit(page, 'tune.changed', 'tune-0');
+
+		// the same two pages are fetched again: the last tune moved on to the third
+		await expect(page.getByTestId('tune-name').last()).toHaveText('Tune 059');
+		await expect(page.getByTestId('tune-name')).toHaveCount(60);
+		await expect(page.getByTestId('tune-name').first()).toHaveText('Tune 000');
+		await expect(page.getByTestId('tune-name').nth(46)).toHaveText('Tune 046');
+		const after = await page.getByTestId('tune-name').nth(46).boundingBox();
+		expect(Math.abs(after.y - before.y)).toBeLessThan(2);
 	});
 
 	test('the tunes list shows tunes of a bulk import, announced without an id', async ({ page }) => {
