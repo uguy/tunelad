@@ -19,11 +19,11 @@
 
 - [x] 4.1 `TuneService.findAll` returns `{items, nextCursor}` and takes `after`; update `SetBuilder.svelte` (the only other caller) to read `items`. Verify with their vitest tests and `bun run check`.
 - [x] 4.2 Tunes page uses `PagedList` + `InfiniteScroll`; filters call `reset()`, `refreshOnLive` calls `reload()`, scroll position kept. Verify with Playwright (`app/e2e/tunes.test.js`): scroll loads next page, *Load more* by keyboard, filter restarts, live update keeps two pages and scroll position, load failure retry.
-- [ ] 4.3 Update the `page.route('**/api/tunes?*')` mocks in the other e2e specs (`wma-audio`, `live-updates`, `track-upload`, `tune-dump-import`, `sets`) to the page shape. Verify with `./mvnw clean verify`.
+- [x] 4.3 Update the `page.route('**/api/tunes?*')` mocks in the other e2e specs (`wma-audio`, `live-updates`, `track-upload`, `tune-dump-import`, `sets`) to the page shape. Verify with `./mvnw clean verify`.
 
 ## 5. Docs and finish
 
-- [ ] 5.1 Check `GLOSSARY.md`: no term changes expected; update only if a term turned out to change. Update `README.adoc`/features if user-visible, and `app/README.md` if it documents shared components.
-- [ ] 5.2 Run `bun run format` in `app/`, then `./mvnw clean verify` and confirm it is green.
+- [x] 5.1 Check `GLOSSARY.md`: no term changes expected; update only if a term turned out to change. Update `README.adoc`/features if user-visible, and `app/README.md` if it documents shared components.
+- [x] 5.2 Run `bun run format` in `app/`, then `./mvnw clean verify` and confirm it is green.
 - [ ] 5.3 Archive the change on the branch with `/openspec-archive-change` so the `tune` spec lands with the code.
 - [ ] 5.4 Push and open the PR titled `feat(tune): paginate the tunes list with infinite scroll`, body ending with `Closes #875`.
