@@ -1,12 +1,12 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # An enrichment module fills in what a Track lacks, from sources, in the background
 
-The README promises that dropping a file or a directory discovers the Tunes, the Artist and its members, the Album with its cover and release date, and each Tune's composer and ABC, drawing on every available source (declared data, thesession.org, Wikipedia, Spotify). A new `enrichment` module owns this: it listens to `track` and `identification` events, asks the sources, and answers through commands to `track`, `tune` and `identification`, so no module calls another directly. Whatever is found and is not yet in the app is stored (Artist, Band and its Musicians, Album, Tune), even when incomplete.
+The README promises that dropping a file or a directory discovers the Tunes, the Artist and its members, the Album with its cover and release date, and each Tune's composer and ABC, drawing on every available source. Sources are pluggable: declared data, thesession.org, Wikipedia and Spotify are the first ones considered, and are examples; Bandcamp or a web search could be added the same way, each behind the same source abstraction. A new `enrichment` module owns this: it listens to `track` and `identification` events, asks the sources, and answers through commands to `track`, `tune` and `identification`, so no module calls another directly. Whatever is found and is not yet in the app is stored (Artist, Band and its Musicians, Album, Tune), even when incomplete.
 
-Every stored value keeps its Provenance: a found value fills an empty one and never replaces a declared one, and an Account's edit always wins over a later import. When sources disagree, the first to answer wins in a fixed order: declared data, declared Albums, thesession.org, Wikipedia, Spotify; nothing is merged. Enrichment runs only in the background: a source that is down or slow is skipped and the Track is left to review; retrying is manual. Covers are copied into `media` and served by the app, never hotlinked.
+Every stored value keeps its Provenance: a found value fills an empty one and never replaces a declared one, and an Account's edit always wins over a later import. When sources disagree, the first to answer wins in a fixed order: declared data, declared Albums, then the external sources in a configured order (initially thesession.org, Wikipedia, Spotify; a new source takes its place in that list); nothing is merged. Enrichment runs only in the background: a source that is down or slow is skipped and the Track is left to review; retrying is manual. Covers are copied into `media` and served by the app, never hotlinked.
 
 ## Considered options
 
@@ -20,4 +20,5 @@ Every stored value keeps its Provenance: a found value fills an empty one and ne
 - `track`, `tune` and `identification` expose commands the new module may use; `enrichment` is allowed to depend only on their `command` and `event` named interfaces.
 - Albums, Artist kinds and Band members record who set them, so a re-run is safe.
 - A Track whose Album or Set could not be found is shown in a derived "to review" filter, not a stored state.
-- Spotify's licensing and credentials are settled by its own ADR when that slice starts.
+- Adding a source means implementing the source abstraction and placing it in the order; no other module changes.
+- Each source's licensing, credentials and rate limits (Spotify's, for one) are settled by its own ADR when its slice starts.
