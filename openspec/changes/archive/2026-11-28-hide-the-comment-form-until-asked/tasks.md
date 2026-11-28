@@ -10,4 +10,4 @@
 
 - [x] 2.1 Run `./mvnw clean verify` and see it pass
 - [x] 2.2 README.adoc features: update only if the Comments line describes the form
-- [ ] 2.3 Archive the change on the branch (`/openspec-archive-change`), then open the PR titled `feat(ui): hide the comment form until asked` with `Closes #874` in the body
+- [x] 2.3 Archive the change on the branch (`/openspec-archive-change`), then open the PR titled `feat(ui): hide the comment form until asked` with `Closes #874` in the body
