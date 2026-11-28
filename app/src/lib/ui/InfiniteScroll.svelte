@@ -18,7 +18,9 @@
 		if (!sentinel || typeof IntersectionObserver === 'undefined') return;
 		const observer = new IntersectionObserver(
 			(entries) => {
-				if (entries.some((entry) => entry.isIntersecting)) void list.loadMore();
+				// after a failure only the button retries, or a broken server would be asked again at every scroll
+				if (list.status !== 'error' && entries.some((entry) => entry.isIntersecting))
+					void list.loadMore();
 			},
 			{ rootMargin: '300px' }
 		);
