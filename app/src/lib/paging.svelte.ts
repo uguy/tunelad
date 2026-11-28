@@ -55,6 +55,16 @@ export class PagedList<T> {
 		}
 	}
 
+	/** Forgets everything loaded and ignores the requests under way: for when the list no longer applies. */
+	clear(): void {
+		this.generation++;
+		this.items = [];
+		this.nextCursor = null;
+		this.pages = 0;
+		this.status = 'loading';
+		this.busy = false;
+	}
+
 	/** Appends the next page. Does nothing on the last page or while a request is under way. */
 	async loadMore(): Promise<void> {
 		if (this.busy || this.nextCursor === null) return;

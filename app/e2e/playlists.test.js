@@ -64,7 +64,9 @@ async function loggedIn(page, initial) {
 				state.playlists.unshift(created);
 				return route.fulfill({ status: 201, json: summary(created) });
 			}
-			return route.fulfill({ json: state.playlists.map(summary) });
+			return route.fulfill({
+				json: { items: state.playlists.map(summary), nextCursor: null }
+			});
 		}
 		if (!playlist) return route.fulfill({ status: 404 });
 		if (parts.length === 1) {

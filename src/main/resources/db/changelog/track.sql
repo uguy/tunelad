@@ -156,3 +156,8 @@ ALTER TABLE track_tracks
 CREATE INDEX track_tracks_created_idx ON track_tracks (created_at DESC, id DESC);
 --rollback DROP INDEX track_tracks_created_idx;
 --rollback ALTER TABLE track_tracks DROP COLUMN created_at;
+
+--changeset tunelad:track-albums-title-idx
+-- The list of Albums pages by (title, id).
+CREATE INDEX track_albums_title_idx ON track_albums (title, id);
+--rollback DROP INDEX track_albums_title_idx;

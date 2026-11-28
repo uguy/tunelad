@@ -45,8 +45,8 @@ class DbAlbums implements Albums {
     }
 
     @Override
-    public Flux<Album> findAll() {
-        return hydrate(repository.findAllByOrderByTitleAsc());
+    public Flux<Album> findPage(String afterTitle, String afterId, int limit) {
+        return hydrate(afterId == null ? repository.findFirstPage(limit) : repository.findPageAfter(afterTitle, afterId, limit));
     }
 
     @Override

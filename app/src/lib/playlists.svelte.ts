@@ -1,4 +1,5 @@
 import * as api from './api.js';
+import { PagedList, type Page } from './paging.svelte.js';
 import { toast } from './ui/toast.svelte.js';
 import type { Track } from '../routes/tracks/Tracks.js';
 
@@ -47,8 +48,10 @@ export class PlaylistService {
 		return res;
 	}
 
-	async list(): Promise<PlaylistSummary[]> {
-		return (await this.#call('GET', 'playlists')).json();
+	/** A page of the playlists; `after` is the `nextCursor` of the previous page (none for the first). */
+	async list(after: string | null = null): Promise<Page<PlaylistSummary>> {
+		const path = after ? `playlists?after=${encodeURIComponent(after)}` : 'playlists';
+		return (await this.#call('GET', path)).json();
 	}
 
 	async get(id: string): Promise<Playlist> {
@@ -98,36 +101,49 @@ export class PlaylistService {
  * playlists page and the account page always agree. An anonymous visitor has none.
  */
 export class PlaylistState {
-	items = $state.raw<PlaylistSummary[]>([]);
+	/** The loaded pages of the playlists, with *Load more* for the next ones. */
+	readonly list: PagedList<PlaylistSummary>;
 	/** Whether the server has answered at least once, so that "none" can be told from "not known yet". */
 	loaded = $state(false);
 
-	#loads = 0;
 	readonly service: PlaylistService;
+	#unauthorized = false;
 
 	constructor(fetchFunc?: typeof fetch) {
 		this.service = new PlaylistService(fetchFunc);
+		this.list = new PagedList(async (after) => {
+			try {
+				return await this.service.list(after);
+			} catch (e) {
+				this.#unauthorized = e instanceof PlaylistError && e.status === 401;
+				throw e;
+			}
+		});
 	}
 
-	/** Fetches the playlists. A failure keeps what is shown, and the latest fetch wins. Returns whether it worked. */
+	get items(): PlaylistSummary[] {
+		return this.list.items;
+	}
+
+	/**
+	 * Rereads the playlists that are loaded (the first page when none is). A failure keeps what is shown, and the
+	 * latest fetch wins. Returns whether it worked.
+	 */
 	async load(): Promise<boolean> {
-		const mine = ++this.#loads;
-		try {
-			const items = await this.service.list();
-			if (mine !== this.#loads) return false;
-			this.items = items;
-			this.loaded = true;
-			return true;
-		} catch (e) {
-			if (mine === this.#loads && e instanceof PlaylistError && e.status === 401) this.clear();
+		this.#unauthorized = false;
+		await this.list.reload();
+		if (this.#unauthorized) {
+			this.clear();
 			return false;
 		}
+		if (this.list.status !== 'ready') return false;
+		this.loaded = true;
+		return true;
 	}
 
 	/** Forgets the playlists, as when the user logs out. */
 	clear() {
-		this.#loads++;
-		this.items = [];
+		this.list.clear();
 		this.loaded = false;
 	}
 

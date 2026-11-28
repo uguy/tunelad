@@ -2,11 +2,13 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount, untrack } from 'svelte';
-	import { AlbumService, catalogueTracksOf, isBy, type Album } from '#lib/albums.svelte.js';
+	import { AlbumService, catalogueTracksOf, isBy } from '#lib/albums.svelte.js';
+	import { PagedList } from '#lib/paging.svelte.js';
+	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
 	import { session } from '#lib/session.svelte.js';
 	import type { Tune } from '../../tunes/Tunes.js';
 	import SetBuilder from '../../sets/SetBuilder.svelte';
-	import SetService, { SetError, setTitle, type TuneSet } from '../../sets/Sets.js';
+	import SetService, { SetError, setTitle } from '../../sets/Sets.js';
 	import PerformanceFields from '../PerformanceFields.svelte';
 	import {
 		checkPerformance,
@@ -38,7 +40,7 @@
 	let files = $state<FileList | null>(null);
 
 	/** The sets to choose from. */
-	let sets = $state.raw<TuneSet[]>([]);
+	const sets = new PagedList((after) => setService.findAll('', after));
 	/** The set field: empty, an existing set's id, or {@link NEW_SET}. */
 	let setChoice = $state('');
 	/** The tunes of the new set being built. */
@@ -46,19 +48,13 @@
 	/** The performance fields, one per tune of the set. */
 	let performances = $state<PerformanceForm[]>([]);
 
-	onMount(async () => {
-		try {
-			sets = await setService.findAll();
-		} catch {
-			sets = [];
-		}
-	});
+	onMount(() => void sets.reset());
 
 	/** The names of the tunes of the chosen set, in order: one group of performance fields each. */
 	const tuneNames = $derived(
 		setChoice === NEW_SET
 			? chosen.map((tune) => tune.name)
-			: (sets.find((set) => set.id === setChoice)?.tunes.map((tune) => tune.name) ?? [])
+			: (sets.items.find((set) => set.id === setChoice)?.tunes.map((tune) => tune.name) ?? [])
 	);
 
 	// One form per tune: a changed set starts from empty fields, an added or removed tune keeps the others
@@ -75,30 +71,24 @@
 	}
 
 	/** The Albums of the typed Artist, to choose the Catalogue Track the audio belongs to. */
-	let artistAlbums = $state.raw<Album[]>([]);
+	const albumPages = new PagedList((after) => albumService.search(albumQuery, after));
+	/** The artist the albumPages are looking up. */
+	let albumQuery = $state('');
+	/** Search matches titles too: only the albums by the typed artist are offered. */
+	const artistAlbums = $derived(albumPages.items.filter((a) => isBy(a, albumQuery)));
 	let albumChoice = $state('');
 	let catalogueTracks = $state.raw<Track[]>([]);
 	/** The Catalogue Track to give the audio to: empty to upload it as a track of its own. */
 	let catalogueChoice = $state('');
-	let albumLookups = 0;
 
 	/** Looks for the Albums of the Artist once the field is left, so the choice only appears when there are some. */
 	async function findAlbums() {
-		const mine = ++albumLookups;
 		albumChoice = '';
 		catalogueChoice = '';
 		catalogueTracks = [];
-		const name = artist.trim();
-		if (!name) {
-			artistAlbums = [];
-			return;
-		}
-		try {
-			const found = (await albumService.search(name)).filter((a) => isBy(a, name));
-			if (mine === albumLookups) artistAlbums = found;
-		} catch {
-			if (mine === albumLookups) artistAlbums = [];
-		}
+		albumQuery = artist.trim();
+		if (!albumQuery) albumPages.clear();
+		else await albumPages.reset();
 	}
 
 	async function chooseAlbum() {
@@ -337,12 +327,13 @@
 				Set (optional)
 				<select class={inputClass} name="set" bind:value={setChoice} onchange={chooseSet}>
 					<option value="">No set yet</option>
-					{#each sets as set (set.id)}
+					{#each sets.items as set (set.id)}
 						<option value={set.id}>{setTitle(set)}</option>
 					{/each}
 					<option value={NEW_SET}>Build a new set…</option>
 				</select>
 			</label>
+			<InfiniteScroll list={sets} label="sets" />
 			{#if setChoice === NEW_SET}
 				<SetBuilder bind:chosen headingLevel={2} />
 			{/if}
@@ -392,6 +383,9 @@
 						</label>
 					{/if}
 				</div>
+			{/if}
+			{#if albumQuery}
+				<InfiniteScroll list={albumPages} label="albums" />
 			{/if}
 
 			{#if status === 'uploading'}

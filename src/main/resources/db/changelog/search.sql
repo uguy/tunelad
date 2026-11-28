@@ -56,3 +56,8 @@ WHERE t.id = s.id;
 CREATE INDEX search_tracks_created_idx ON search_tracks (created_at DESC, id DESC);
 --rollback DROP INDEX search_tracks_created_idx;
 --rollback ALTER TABLE search_tracks DROP COLUMN created_at;
+
+--changeset tunelad:search-albums-title-idx
+-- The list of every album (blank query) pages by (lower(title), id).
+CREATE INDEX search_albums_title_idx ON search_albums (lower(title), id);
+--rollback DROP INDEX search_albums_title_idx;

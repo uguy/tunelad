@@ -45,19 +45,31 @@ class SearchAlbums {
         return client.sql("DELETE FROM search_albums").then();
     }
 
-    Flux<SearchAlbum> findAll() {
-        return client.sql("SELECT " + COLUMNS + " FROM search_albums ORDER BY lower(title), id")
-                .map(SearchAlbums::toAlbum).all();
+    /** An album and its lower-cased title, which is where a page of every album ends. */
+    record Positioned(SearchAlbum album, String sortTitle) {}
+
+    /** Up to {@code limit} albums by (lower(title), id), those after the cursor when given. */
+    Flux<Positioned> findPage(AlbumSearchCursor.Keyset after, int limit) {
+        var spec = client.sql("SELECT " + COLUMNS + ", lower(title) AS sort_title FROM search_albums"
+                        + (after == null ? "" : " WHERE (lower(title), id) > (:title, :id)")
+                        + " ORDER BY lower(title), id LIMIT :limit")
+                .bind("limit", limit);
+        if (after != null) {
+            spec = spec.bind("title", after.title()).bind("id", after.id());
+        }
+        return spec.map(row -> new Positioned(toAlbum(row), row.get("sort_title", String.class))).all();
     }
 
-    /** The albums matching any of the words (or their variants), best matches first. */
-    Flux<SearchAlbum> findByWords(List<String> words) {
+    /** Up to {@code limit} of the albums matching any of the words (or their variants), best matches first, after {@code offset} of them. */
+    Flux<SearchAlbum> findByWords(List<String> words, int offset, int limit) {
         return client.sql("SELECT " + COLUMNS + """
                         , ts_rank(search_vector, query) AS rank
                         FROM search_albums, websearch_to_tsquery('english', :query) AS query
                         WHERE search_vector @@ query
-                        ORDER BY rank DESC, id""")
+                        ORDER BY rank DESC, id
+                        LIMIT :limit OFFSET :offset""")
                 .bind("query", String.join(" or ", words))
+                .bind("limit", limit).bind("offset", offset)
                 .map(SearchAlbums::toAlbum)
                 .all();
     }

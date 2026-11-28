@@ -70,7 +70,9 @@ async function mockApi(page, context, tracks) {
 	await page.route('**/api/tracks/search*', (route) =>
 		route.fulfill({ json: { items: tracks, nextCursor: null } })
 	);
-	await page.route('**/api/sets?*', (route) => route.fulfill({ json: [REEL] }));
+	await page.route('**/api/sets?*', (route) =>
+		route.fulfill({ json: { items: [REEL], nextCursor: null } })
+	);
 	await page.route('**/api/tunes?*', (route) =>
 		route.fulfill({ json: { items: [COOLEYS], nextCursor: null } })
 	);

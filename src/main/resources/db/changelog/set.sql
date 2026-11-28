@@ -19,3 +19,8 @@ CREATE TABLE set_set_tunes
     PRIMARY KEY (set_id, position)
 );
 CREATE INDEX set_set_tunes_tune_idx ON set_set_tunes (tune_id);
+
+--changeset tunelad:set-sets-created-idx
+-- The list of Sets pages by (created_at, id).
+CREATE INDEX set_sets_created_idx ON set_sets (created_at, id);
+--rollback DROP INDEX set_sets_created_idx;
