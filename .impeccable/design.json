@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T00:00:00Z",
+  "title": "Design System: Tune Lad",
+  "extensions": {
+    "colorMeta": {
+      "accent": { "role": "primary", "displayName": "Session Orange", "canonical": "#ea580c", "tonalRamp": ["#431407","#7c2d12","#9a3412","#c2410c","#ea580c","#fb923c","#fdba74","#ffedd5"] },
+      "ink": { "role": "neutral", "displayName": "Charcoal Ink", "canonical": "#1f1f24", "tonalRamp": ["#121215","#1f1f24","#2f2f37","#5c5c66","#8d8d97","#a1a1ab","#e5e5e5","#f2f2f2"] },
+      "canvas": { "role": "neutral", "displayName": "Soft Grey Canvas", "canonical": "#f2f2f2", "tonalRamp": ["#1d1d22","#2f2f37","#5c5c66","#8d8d97","#c4c4c9","#e5e5e5","#f2f2f2","#ffffff"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page headings." },
+      "body": { "displayName": "Body", "purpose": "Lists, metadata, forms; the dominant size." }
+    },
+    "shadows": [
+      { "name": "header-lift", "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)", "purpose": "Sticky header over content." },
+      { "name": "card-lift", "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)", "purpose": "Cards at rest, with a 1px line ring." }
+    ],
+    "motion": [
+      { "name": "colour-transition", "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Hover colour changes on buttons and nav." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Accent Button",
+      "kind": "button",
+      "refersTo": "button-accent",
+      "description": "Primary action, as on play buttons.",
+      "html": "<button class=\"ds-btn-accent\">Add to set</button>",
+      "css": ".ds-btn-accent{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border:0;border-radius:9999px;background:#ea580c;color:#fff;padding:.5rem 1rem;font:600 .875rem Inter,system-ui,sans-serif;transition:background-color .15s}.ds-btn-accent:hover{background:#c2410c}.ds-btn-accent:focus-visible{outline:2px solid #ea580c;outline-offset:2px}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Secondary, outlined action.",
+      "html": "<button class=\"ds-btn-quiet\">Cancel</button>",
+      "css": ".ds-btn-quiet{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border:1px solid #e5e5e5;border-radius:9999px;background:#fff;color:#1f1f24;padding:.5rem 1rem;font:500 .875rem Inter,system-ui,sans-serif;transition:border-color .15s}.ds-btn-quiet:hover{border-color:#5c5c66}.ds-btn-quiet:focus-visible{outline:2px solid #ea580c;outline-offset:2px}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "White surface on the canvas with a hairline ring.",
+      "html": "<div class=\"ds-card\"><strong>The Kesh Jig</strong><p>Jig in G, 3 recordings</p></div>",
+      "css": ".ds-card{border-radius:.375rem;background:#fff;color:#1f1f24;padding:1rem;box-shadow:0 1px 2px rgb(0 0 0/.05),0 0 0 1px #e5e5e5;font:400 .875rem Inter,system-ui,sans-serif}.ds-card p{margin:.25rem 0 0;color:#5c5c66}"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "description": "Text field using theme surface and line.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search tunes\">",
+      "css": ".ds-input{border:1px solid #e5e5e5;border-radius:.375rem;background:#fff;color:#1f1f24;padding:.5rem .75rem;font:400 .875rem Inter,system-ui,sans-serif}.ds-input::placeholder{color:#5c5c66}.ds-input:focus-visible{outline:2px solid #ea580c;outline-offset:2px}"
+    },
+    {
+      "name": "Header Nav",
+      "kind": "nav",
+      "description": "Dark header, active item underlined in accent.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-active\">Tracks</a><a>Tunes</a><a>Sets</a></nav>",
+      "css": ".ds-nav{display:flex;height:3.5rem;background:#1f1f24;box-shadow:0 4px 6px -1px rgb(0 0 0/.1)}.ds-nav a{display:flex;align-items:center;padding:0 1rem;border-bottom:2px solid transparent;color:rgb(255 255 255/.7);font:600 .875rem Inter,system-ui,sans-serif}.ds-nav a:hover{color:#fff}.ds-nav .ds-active{color:#fff;border-bottom-color:#ea580c}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Session Notebook",
+    "overview": "Tune Lad looks like a well-kept notebook for learning tunes: practical, tidy and a little warm. White cards sit on a soft grey canvas under a dark header, and a single orange accent marks the actions that matter.",
+    "keyCharacteristics": ["One orange accent on neutral surfaces; accent for action, never for decoration.", "Pill-shaped actions, softly rounded cards with a hairline ring and faint shadow.", "Dense, scannable lists at 0.875rem.", "Contrast verified by palette.test.ts in both themes."],
+    "rules": [
+      { "name": "The Tokens Only Rule", "body": "Components use theme tokens, never raw colours or dark: pairs.", "section": "colors" },
+      { "name": "The One Voice Rule", "body": "The accent marks action. If everything is orange, nothing is.", "section": "colors" },
+      { "name": "The Accent Ink Rule", "body": "Text-sized orange uses accent-ink, not accent.", "section": "colors" },
+      { "name": "The Small Is Normal Rule", "body": "Working text is 0.875rem; only page headings go large.", "section": "typography" },
+      { "name": "The Soft Lift Rule", "body": "Shadows are faint and ambient; the ring carries the edge in dark theme.", "section": "elevation" }
+    ],
+    "dos": ["Do use theme tokens for every colour so both themes work for free.", "Do keep the accent for the primary action on a screen.", "Do keep touch targets at least 44px on mobile.", "Do respect prefers-reduced-motion.", "Do use glossary terms verbatim in labels."],
+    "donts": ["Don't use raw colours or dark: pairs.", "Don't set text-sized orange with accent; use accent-ink.", "Don't add a second accent colour or decorative gradients.", "Don't use heavy shadows; lift stays soft."]
+  }
+}

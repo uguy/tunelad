@@ -5,16 +5,16 @@ SvelteKit (static adapter, SPA fallback), Svelte 5 runes, Tailwind CSS 4, bun. T
 
 ## Commands
 
-| Command                      | What it does                                                                     |
-| ---------------------------- | -------------------------------------------------------------------------------- |
-| `bun run dev`                | dev server with live reload (proxies nothing: run the backend for the API)       |
-| `bun run build`              | production build, also copied to `../target/classes/static` for the backend      |
+| Command                      | What it does                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| `bun run dev`                | dev server with live reload (proxies nothing: run the backend for the API)               |
+| `bun run build`              | production build, also copied to `../target/classes/static` for the backend              |
 | `bun run preview`            | serves the build on port 4173, as the e2e tests and `docs/images/screenshots.mjs` use it |
-| `bun run lint`               | prettier check and eslint                                                        |
-| `bun run check`              | `svelte-check`                                                                   |
-| `bun run format`             | prettier write (CI does not do it for you)                                       |
-| `bun run test:unit -- --run` | vitest: `client` (browser) and `server` (node) projects                          |
-| `bun run test:e2e`           | Playwright; the REST API is mocked with `page.route`                             |
+| `bun run lint`               | prettier check and eslint                                                                |
+| `bun run check`              | `svelte-check`                                                                           |
+| `bun run format`             | prettier write (CI does not do it for you)                                               |
+| `bun run test:unit -- --run` | vitest: `client` (browser) and `server` (node) projects                                  |
+| `bun run test:e2e`           | Playwright; the REST API is mocked with `page.route`                                     |
 
 ## Structure
 
