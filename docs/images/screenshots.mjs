@@ -1,15 +1,14 @@
-// Retakes the UI screenshots of the README from the built frontend, with fixture data in place of the API.
+// Retakes the UI screenshot of the README from the built frontend, with fixture data in place of the API.
 //
-//   cd app && bun run build && cd .. && node doc/screenshots.mjs
+//   cd app && bun run build && cd .. && node docs/images/screenshots.mjs
 //
 // It serves nothing itself: it starts `vite preview` (port 4173) when nothing listens there, mocks the REST API with
-// page.route (alice logged in, a few tracks, favourites, playlists, waveforms) and writes doc/*.png. The data is fixed
-// and the animations are off, so running it twice gives the same images. The Scalar and OpenAPI pages come from the
-// running backend, not from this script: see "Scalar UI and OpenAPI" in the README.
+// page.route (alice logged in, a few tracks, favourites, playlists, waveforms) and writes docs/images/*.png. The data is fixed
+// and the animations are off, so running it twice gives the same image.
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '../app/node_modules/@playwright/test/index.mjs';
+import { chromium } from '../../app/node_modules/@playwright/test/index.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const BASE = 'http://localhost:4173';
@@ -26,12 +25,13 @@ const track = (n, title, description, owner, tags = []) => ({
 	tags,
 	owner
 });
+const ALBUM = "Music at Matt Molloy's";
 const TRACKS = [
-	track(1, 'Knees Up', 'A reel and a song, recorded at the Saturday session', ALICE, ['reel']),
-	track(2, 'Mossy Banks', 'Ravens Rock, from the Doocey and Doherty duo', BOB, ['jig']),
-	track(3, 'Frenzy of the Meeting', 'The tune the whole room joins in on', BOB, ['reel']),
-	track(4, 'The Butterfly', 'A slip jig for the last round', ALICE, ['slip jig']),
-	track(5, 'Slow Air for Sunday', 'Played late, once the glasses are empty', BOB, ['air'])
+	track(1, "Jackie Coleman's, Pigtown", `${ALBUM}, track 1`, ALICE, ['reel']),
+	track(2, "Over The Moor To Maggie, Fred Finn's, The Hunter's House", `${ALBUM}, track 3`, BOB, ['reel']),
+	track(3, 'Rocking The Cradle, The Twin', `${ALBUM}, track 6`, BOB, ['jig']),
+	track(4, 'Miss Monaghan, Maggie On The Shore', `${ALBUM}, track 9`, ALICE, ['reel']),
+	track(5, 'Kilkelly', `${ALBUM}, track 13`, BOB, ['song'])
 ];
 const FAVOURITES = [TRACKS[1], TRACKS[0], TRACKS[3]];
 const summary = (id, name, description, tracks) => ({
@@ -53,6 +53,7 @@ async function mockApi(page) {
 	await page.route('**/api/me', (r) => json(r, ALICE));
 	await page.route('**/api/me/favourites', (r) => json(r, FAVOURITES));
 	await page.route('**/api/tracks/search*', (r) => json(r, TRACKS));
+	await page.route('**/api/tracks/*/comments', (r) => json(r, []));
 	await page.route('**/api/tracks/*/waveform', (r) => json(r, { status: 'READY', peaks: PEAKS }));
 	// The audio is not loaded: the player's clock then stays at zero, so that every run gives the same image
 	await page.route('**/api/tracks/*/play', (r) => r.abort());
@@ -80,7 +81,7 @@ async function listening() {
 
 const server = (await listening())
 	? null
-	: spawn('bun', ['run', 'preview'], { cwd: join(here, '../app'), stdio: 'ignore' });
+	: spawn('bun', ['run', 'preview'], { cwd: join(here, '../../app'), stdio: 'ignore' });
 for (let i = 0; i < 60 && !(await listening()); i++) await new Promise((r) => setTimeout(r, 500));
 
 const browser = await chromium.launch();
@@ -97,6 +98,8 @@ try {
 		// The player shows "playing", but no sound is played: the clock stays at 0:00, so every run gives the same image
 		await page.addInitScript(() => {
 			HTMLMediaElement.prototype.play = () => Promise.resolve();
+			// The audio request is aborted: keep the player from reporting that failure
+			window.addEventListener('error', (e) => e.target instanceof HTMLMediaElement && e.stopImmediatePropagation(), true);
 		});
 		await page.goto(BASE + path);
 		await page.getByTestId('track-title').first().waitFor().catch(() => {});
@@ -105,21 +108,20 @@ try {
 		// Everything is drawn: the fonts, the requests, and the waveform of each track
 		await page.waitForLoadState('networkidle');
 		await page.evaluate(() => document.fonts.ready);
+		// Waveforms are fetched when their row nears the viewport: scroll through the list, then back to the top
+		for (const row of await page.locator('[data-testid^=waveform]').all()) await row.scrollIntoViewIfNeeded();
+		await page.evaluate(() => window.scrollTo(0, 0));
 		await page.waitForFunction(
 			() => document.querySelectorAll('[data-testid="waveform-placeholder"]').length === 0
 		);
 		await page.waitForTimeout(1000);
 		await page.screenshot({ path: join(here, `${name}.png`) });
 		await context.close();
-		console.log(`doc/${name}.png`);
+		console.log(`docs/images/${name}.png`);
 	};
 
-	const play = 'play track Knees Up button';
-	await shot('track-list', '/tracks', { play });
+	const play = "play track Jackie Coleman's, Pigtown button";
 	await shot('track-list-dark', '/tracks', { scheme: 'dark', play });
-	await shot('favourites', '/tracks/favourites');
-	await shot('playlist', '/tracks/playlists/p1', { play: 'play track Mossy Banks button' });
-	await shot('account', '/account');
 } finally {
 	await browser.close();
 	server?.kill();

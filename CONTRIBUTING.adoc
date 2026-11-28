@@ -1,0 +1,307 @@
+= Contributing to Tune Lad
+:sectnums:
+:idprefix:
+:idseparator: -
+:sectlinks:
+:sectanchors:
+ifndef::env-github[:icons: font]
+ifdef::env-github[]
+:caution-caption: :fire:
+:important-caption: :exclamation:
+:note-caption: :paperclip:
+:tip-caption: :bulb:
+:warning-caption: :warning:
+endif::[]
+:project-artifact-id: tunelad
+:project-version: 0.0.1-SNAPSHOT
+:uri-repo: https://github.com/uguy/{project-artifact-id}
+
+Everything a developer needs to build, run and change Tune Lad. For what the application does, see link:README.adoc[the README]; for the domain language, `GLOSSARY.md`; for decisions, `docs/adr/`.
+
+== How we work
+
+- Features go through OpenSpec (propose, apply, archive); `openspec/specs` is the current behaviour.
+- Every behaviour change ships with a test; REST changes update the OpenAPI description.
+- `./mvnw clean verify` is the gate. Work happens on short-lived branches, squash-merged to `main`.
+
+
+== Developing
+
+https://docs.spring.io/spring-modulith/docs/current/reference/html/[Spring Modulith], https://docs.spring.io/spring-framework/docs/current/reference/html/web-reactive.html[WebFlux], https://swagger.io/specification/[OpenAPI], https://kit.svelte.dev/docs/introduction[SvelteKit], https://tailwindcss.com/[Tailwind CSS], ...
+
+No shortcuts that skip the stack's idioms: reactive end to end, modules that talk through events, themed UI.
+
+=== Prerequisite
+
+- a git client
+- a java (jdk25 or later)
+- maven (optional if you choose to use https://github.com/takari/maven-wrapper[maven wrapper script])
+- Docker and Docker Compose
+- Bun v1.4 or later
+- https://ffmpeg.org[ffmpeg] on the `PATH` (check with `ffmpeg -version`; e.g. `sudo apt install ffmpeg`, which brings `ffprobe` too), to compute
+  track waveforms, to convert WMA for playback and to read tags (`tunelad.media.ffprobe.path` sets another `ffprobe`; without it, tags are simply not read). The backend tests need it. Without it the app still runs, but
+  waveforms and WMA renditions stay pending until it is installed and the app restarted. Another location can be set with `tunelad.media.ffmpeg.path`.
+
+=== Building
+
+==== Backend
+
+This is a standard maven project. To build the application as fat jar, simply execute:
+
+[source,bash,subs="attributes"]
+----
+git clone {uri-repo}.git
+cd {project-artifact-id}/
+./mvnw package
+----
+
+The build should produce under the `target/` folder (and in your local maven repository) a jar archive named `{project-artifact-id}-{project-version}.jar`
+
+For more details about apache maven, please refer to the https://maven.apache.org/guides/getting-started/[documentation]
+
+==== Tests
+
+`./mvnw clean verify` runs every test: the Java tests (Testcontainers, so Docker must be running), the frontend unit tests (vitest) in the `test` phase, and the Playwright e2e tests in the `integration-test` phase.
+The e2e tests run against the static frontend build with the REST API mocked, so they need neither the backend nor PostgreSQL.
+The first build downloads Chromium for Playwright (cached in `~/.cache/ms-playwright`).
+
+Use the usual maven flags to skip tests:
+
+[source,bash]
+----
+./mvnw verify -DskipITs    # skip the frontend e2e tests only
+./mvnw verify -DskipTests  # skip all Java and frontend tests
+----
+
+From the `app/` folder, `bun run test:unit` and `bun run test:e2e` run each frontend suite on its own.
+
+==== Frontend
+
+The frontend source code lives in `<project root>/app` folder.
+
+Svelte frontend is build during maven backend build but if your want livereload for UI development this command will run the frontend app in dev mode.
+
+[source,bash,subs="attributes"]
+----
+bun run dev -- --open
+----
+
+You should format frontend resource by running the following command (todo: make this a git commit hook).
+
+[source,bash,subs="attributes"]
+----
+bun run format
+----
+
+
+== Running locally
+
+=== Local services
+
+The application depends on PostgreSQL, and uses NATS for live updates. You can start both by running docker compose
+from the root folder.
+
+[source,bash,subs="attributes"]
+----
+docker compose up -d
+----
+
+PostgreSQL starts empty and Liquibase creates the schema when the application starts, so there is nothing to
+set up. `docker compose up -d --wait` returns once the database is ready.
+
+Adminer (a PostgreSQL web UI) should be available at http://localhost:8081 (server `postgres`, user, password and
+database `tunelad`).
+
+=== NATS (live updates)
+
+Live updates travel between instances of the application through NATS (core, with no persistence): `docker compose up -d`
+starts it on `nats://localhost:4222`, which is the default of `tunelad.live.nats.url`. Without it the application still
+starts and works, but the track list, waveforms, favourites and playlists only refresh on reload, until NATS is reachable again (no restart
+needed).
+
+[[identification-sidecar]]
+=== Identification (which tunes a track holds)
+
+Identification is done by a sidecar service, `sidecar/identification`, that runs the recognition engine of
+https://github.com/Batpapa/Cadence[Cadence] (FolkFriend and a note decoder in WebAssembly, in Node). `docker compose up -d`
+builds and starts it on `http://localhost:8090`, which is the default of `tunelad.identification.url`. The first start downloads the
+tune index (about 33 MB, built from thesession.org) into a volume, so `/health` answers `503` for a few seconds until it is loaded.
+Without the sidecar, uploads still work and tracks stay not identified: ask again once it runs. Its API, settings and licences
+(AGPL-3.0 and GPL-3.0 code, kept in their own folder) are in `sidecar/identification/README.md` and its `NOTICE`.
+
+A track without a set is analysed without a list of tunes, so the sidecar may report any tune of its index; the application
+keeps the confident ones (`tunelad.identification.min-confidence`), resolves each by its thesession.org id (importing the
+unknown ones, owned by the track's owner; one that cannot be imported is left out) and gives the track the resulting set. A track that
+has a set is still analysed only against the tunes of that set.
+
+Offsets are accurate to a few seconds, a tune missing from the thesession.org index is never recognised, and the analysis
+takes about 5 % of the track's duration. How it was chosen: `docs/research/identification-sources.md`.
+
+=== Keycloak (local login)
+
+Users log in through an OpenID Connect provider. Locally, Keycloak stands in for Google and friends: `docker compose up -d`
+starts it on http://localhost:8180 and imports the `tunelad` realm from `docker/keycloak/tunelad-realm.json`.
+The application needs Keycloak running to start, because it reads the provider's configuration at startup.
+
+[cols="1,1,2"]
+|===
+|User |Password |Display name
+
+|`alice` |`alice` |Alice Liddell
+|`bob` |`bob` |Bob Smith
+|`admin` |`admin` |Tune Lad Admin, with the realm role `admin`: may edit and delete any track
+|===
+
+The realm puts its realm roles in a `roles` claim of the tokens, and the application treats a user holding the `admin`
+role as an administrator (`GET /api/me` answers `"admin": true`).
+
+The Keycloak admin console is at http://localhost:8180/admin (`admin`/`admin`). That `admin` is Keycloak's own
+administrator in the `master` realm, unrelated to the `admin` user of the `tunelad` realm who logs in to the app.
+
+Keycloak imports the realm only when it doesn't exist yet. After changing `docker/keycloak/tunelad-realm.json` (or
+pulling a change to it), recreate the container to import it again (Keycloak keeps its data inside the container):
+
+[source,bash]
+----
+docker compose up -d --force-recreate keycloak
+----
+
+WARNING: The realm is for local development only: the `tunelad` client secret (`tunelad-dev-secret`) is committed, and
+direct access grants are enabled so that curl and tests can get tokens with a username and password.
+
+Log in from the browser at http://localhost:8080/login, which lists the configured providers, also available as JSON from `GET /api/login-providers`.
+
+To also offer Google, create an OAuth client in the Google Cloud console with the authorized redirect URI
+`http://localhost:8080/login/oauth2/code/google`, then run the application with the `google` profile and the client's
+credentials:
+
+[source,bash]
+----
+GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... ./mvnw spring-boot:run -Dspring-boot.run.profiles=google
+----
+
+The same person logging in through Keycloak and through Google gets two separate accounts.
+
+To check that the realm is up and get an access token for alice:
+
+[source,bash]
+----
+curl -s http://localhost:8180/realms/tunelad/.well-known/openid-configuration
+curl -s -d grant_type=password -d client_id=tunelad -d client_secret=tunelad-dev-secret \
+  -d username=alice -d password=alice http://localhost:8180/realms/tunelad/protocol/openid-connect/token
+----
+
+To wipe the local data (tracks, audio and search index) and start from an empty database, remove the containers
+together with their volumes:
+
+[source,bash,subs="attributes"]
+----
+docker compose down -v
+----
+
+NOTE: Every track has an owner since user accounts were added. Tracks stored by an earlier version have none and are
+not migrated: wipe the local data once when upgrading past that change.
+
+=== Observability (traces, metrics, logs)
+
+The application exports its traces, metrics and logs with OpenTelemetry, over OTLP/HTTP to `http://localhost:4318`.
+`docker compose up -d` starts a local stack to look at them, all on the compose network:
+
+[cols="2,3,5"]
+|===
+|Service |Reachable at |Role
+
+|OpenTelemetry Collector
+|OTLP on `localhost:4318` (HTTP) and `localhost:4317` (gRPC)
+|The only door in: the application sends everything here, and it forwards traces to Tempo, logs to Loki and metrics to Prometheus
+
+|Tempo
+|inside the compose network only
+|Traces
+
+|Loki
+|inside the compose network only
+|Logs
+
+|Prometheus
+|http://localhost:9090
+|Metrics, received over OTLP from the collector (nothing is scraped)
+
+|Grafana
+|http://localhost:3000 (`admin` / `admin`)
+|Reads the three, with the dashboards below
+|===
+
+Open Grafana, then _Dashboards_ and the _Tune Lad_ folder: _Overview_ (traffic, latency, resources, then the logs and
+traces behind them), _HTTP and API_ (with database connection pool usage), _JVM and runtime_ and _Live and library_ (open live
+connections, live events published and delivered by type, and the favourites and playlists traffic). They fill up as the
+application gets requests.
+
+The live connections are metrics of their own (`tunelad.live.connections`, `tunelad.live.events.published` and
+`tunelad.live.events.delivered`, tagged by event type only, never by id or account). The `/api/live` stream is a request that
+lasts as long as the browser tab is open: the latency panels leave it out, and so does _Requests in flight_, which would
+otherwise count one request per open tab.
+
+The three are linked. In _Explore_, choose Tempo and search `{resource.service.name="tunelad"}`: open a trace, select a
+span, and _Related logs_, _Request rate_ and _Latency, 95th percentile_ open its logs and the service's metrics. The other
+way round, choose Loki and query `{service_name="tunelad"}`: a log line written while handling a request has an
+_Open trace_ link. The console shows the same ids, as `[Tune Lad,<trace id>,<span id>]`.
+
+NOTE: Tests never export anything, so none of them needs the stack. The stack keeps nothing between recreations.
+
+Without the stack the application works as usual, but logs a warning with a stack trace each time a metrics push
+fails (every 10 seconds). To switch the export off:
+
+[source,bash]
+----
+MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED=false MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false \
+MANAGEMENT_LOGGING_EXPORT_OTLP_ENABLED=false ./mvnw spring-boot:run
+----
+
+=== Scalar UI and OpenAPI
+
+Scalar UI is available at http://localhost:8080/scalar
+
+OpenAPI spec is available at http://localost:8080/v3/api-docs
+
+== Configuration
+
+=== PostgreSQL database
+
+Database configuration lives in the `application.yml` file. The application reads and writes through R2DBC; JDBC is only used where nothing reactive exists: Liquibase, which creates the schema at startup, and the Spring Modulith Event Publication Registry. There is a single schema; each module owns the tables that carry its prefix, and no foreign key crosses a module: modules refer to each other by id or key only.
+
+The `track` module stores tracks in `track_tracks` (plain columns, tags as a `text[]`). Audio files belong to the `media` module: on upload, `track` hands the audio stream to `media`, which stores it in chunks (`media_files` and `media_chunks`) under the track id, in one transaction so that a failed upload leaves nothing behind, and serves it to the player (`GET /api/tracks/{id}/play`, with byte ranges). Waveforms are in `media_waveforms`. Audio a browser cannot play (WMA) gets an AAC rendition, stored as a second `media_files` row under `<track id>:play`, with its state in `media_renditions`. Accounts in `account_accounts`.
+
+Comments belong to the `comment` module (`comment_comments`, one table for Tracks, Tunes and Sets, which it refers to by id only); a deleted track takes its comments through the `TrackDeleted` event, and `CommentChanged` (the subject's id) feeds the live updates, for everyone.
+
+Favourites and playlists are private to their owner and belong to two more modules. `favourite` keeps one row per account and track in `favourite_favourites`. `playlist` keeps `playlist_playlists` (owner, name, description) and `playlist_items` (the tracks of a playlist, with their position; a unique, deferrable `(playlist_id, position)` lets a reorder swap positions inside one transaction). Both refer to accounts and tracks by id only, so they follow the rule of no foreign key across modules; a deleted track disappears from both through the `TrackDeleted` event. Their own events (`FavouriteChanged`, `PlaylistChanged`, carrying ids only) feed the live updates.
+
+Search follows CQRS: the `search` module keeps its own read model, the `search_tracks` table with a PostgreSQL full-text index (English configuration, title weighted above description), and fills it from the `NewTrackSaved` events that the `track` module publishes. Events go through the Spring Modulith Event Publication Registry (the `event_publication` table), and are delivered once the upload's transaction has committed.
+
+The schema lives in `src/main/resources/db/changelog`, one Liquibase changelog per module.
+
+[source, yaml]
+----
+spring:
+  r2dbc:
+    url: r2dbc:postgresql://localhost:5432/tunelad
+    username: tunelad
+    password: tunelad
+  datasource: # JDBC, for the event registry
+    url: jdbc:postgresql://localhost:5432/tunelad
+    username: tunelad
+    password: tunelad
+----
+
+== Screenshots and sample data
+
+The README screenshot (`docs/images/track-list-dark.png`) is retaken from the built frontend, with fixture data in place of the API, by a script that gives the same
+images every time it runs:
+
+[source,bash]
+----
+cd app && bun run build && cd ..
+node docs/images/screenshots.mjs
+----
+
+You can load some samples, uploaded as alice, by running the import methods of the (disabled) test class `org.tunelad.ImporterTest` xref:src/test/java/org/tunelad/ImporterTest.java[src/test/java/org/tunelad/ImporterTest.java].
