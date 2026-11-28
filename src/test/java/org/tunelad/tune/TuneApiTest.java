@@ -135,6 +135,77 @@ class TuneApiTest extends AbstractApiTest {
     }
 
     @Test
+    void first_page() {
+        createTunes(0, 120, "jig");
+
+        var page = page("");
+
+        assertThat(page.items()).hasSize(50).extracting(TuneDTO::name).first().isEqualTo("Tune 000");
+        assertThat(page.nextCursor()).isNotNull();
+    }
+
+    @Test
+    void following_the_cursor() {
+        createTunes(0, 120, "jig");
+
+        var names = new java.util.ArrayList<String>();
+        var sizes = new java.util.ArrayList<Integer>();
+        String cursor = null;
+        do {
+            var page = page("limit=50" + (cursor == null ? "" : "&after=" + cursor));
+            page.items().forEach(tune -> names.add(tune.name()));
+            sizes.add(page.items().size());
+            cursor = page.nextCursor();
+        } while (cursor != null);
+
+        assertThat(sizes).containsExactly(50, 50, 20);
+        assertThat(names).doesNotHaveDuplicates().isSorted().hasSize(120);
+    }
+
+    @Test
+    void same_name_across_a_page_boundary() {
+        for (var i = 0; i < 3; i++) {
+            create(Map.of("name", "The Kesh", "danceType", "jig"), UPLOADER_TOKEN).expectStatus().isCreated();
+        }
+
+        var first = page("limit=2");
+        var second = page("limit=2&after=" + first.nextCursor());
+
+        var ids = new java.util.ArrayList<>(first.items().stream().map(TuneDTO::id).toList());
+        ids.addAll(second.items().stream().map(TuneDTO::id).toList());
+        assertThat(ids).hasSize(3).doesNotHaveDuplicates();
+        assertThat(second.nextCursor()).isNull();
+    }
+
+    @Test
+    void last_page() {
+        createTunes(0, 50, "jig");
+
+        assertThat(page("limit=50").nextCursor()).isNull();
+    }
+
+    @Test
+    void paging_a_filtered_list() {
+        createTunes(0, 60, "jig");
+        createTunes(60, 60, "reel");
+
+        var first = page("danceType=reel&limit=50");
+        var second = page("danceType=reel&limit=50&after=" + first.nextCursor());
+
+        assertThat(first.items()).hasSize(50);
+        assertThat(second.items()).hasSize(10);
+        assertThat(second.nextCursor()).isNull();
+        assertThat(second.items()).allMatch(tune -> tune.danceType() == DanceType.REEL);
+    }
+
+    @Test
+    void invalid_paging_parameters() {
+        for (var query : List.of("limit=0", "limit=101", "after=garbage", "after=" + java.util.Base64.getUrlEncoder().encodeToString("x".getBytes()))) {
+            client.get().uri("/api/tunes?" + query).exchange().expectStatus().isBadRequest();
+        }
+    }
+
+    @Test
     void get_a_tune_and_an_unknown_one() {
         var kesh = create(Map.of("name", "The Kesh", "danceType", "jig"), UPLOADER_TOKEN)
                 .expectBody(TuneDTO.class).returnResult().getResponseBody();
@@ -161,8 +232,24 @@ class TuneApiTest extends AbstractApiTest {
     }
 
     List<TuneDTO> list(String param, String value) {
+        return page(param, value).items();
+    }
+
+    TunePage page(String param, String value) {
         return client.get().uri(uri -> uri.path("/api/tunes").queryParam(param, value).build()).exchange().expectStatus().isOk()
-                .expectBodyList(TuneDTO.class).returnResult().getResponseBody();
+                .expectBody(TunePage.class).returnResult().getResponseBody();
+    }
+
+    TunePage page(String query) {
+        return client.get().uri("/api/tunes?" + query).exchange().expectStatus().isOk()
+                .expectBody(TunePage.class).returnResult().getResponseBody();
+    }
+
+    /** Creates tunes named "Tune 000", "Tune 001", ... of the type, from the first index. */
+    void createTunes(int from, int count, String type) {
+        for (var i = from; i < from + count; i++) {
+            create(Map.of("name", "Tune %03d".formatted(i), "danceType", type), UPLOADER_TOKEN).expectStatus().isCreated();
+        }
     }
 
     static class TestTokensHolder {

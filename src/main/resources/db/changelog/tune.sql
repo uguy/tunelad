@@ -18,3 +18,8 @@ CREATE TABLE tune_tunes
     created_at    TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
 );
 CREATE INDEX tune_tunes_name_idx ON tune_tunes (lower(name));
+
+--changeset tunelad:tune-tunes-keyset-idx
+-- Keyset paging of the Tunes list reads in (lower(name), id) order; this index replaces the name-only one.
+CREATE INDEX tune_tunes_name_id_idx ON tune_tunes (lower(name), id);
+DROP INDEX tune_tunes_name_idx;
