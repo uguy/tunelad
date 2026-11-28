@@ -46,11 +46,18 @@ endif::[]
 
 == Presentation
 
-Tune Lad's main goal is to allow musician to manage a collection of irish/scottish traditional music tunes they wish to learn or already know from recordings (albums, or live session audio) and have the maximum information about those tunes.
+Tune Lad helps musicians manage a collection of Irish/Scottish traditional tunes they want to learn or already know, taken from recordings (albums or live session audio), with as much information as possible about each tune.
 
-A user would typical be dropping a file or importing a full directory of audio files in the app. The app would analyze the audio and discover all information possible like : what are the tunes played in the set, the artist and if a band list the member, the album if not from a session recording, information about the album like cover or release date, tune composer, tune abc transcription. The app may use all available sources to complete information on imported audio file, declared Bands, Albums, Tunes, this can include thesession.org but also wikipedia or other like spotify. All this become stored and searchable in the app.
+Drop a file, or import a whole directory of audio files, and the app analyzes the audio to discover:
 
-Once tunes are annotated, people can discover, compare and learn tunes and build new sets from them and share those sets with other.
+* the tunes played in each set
+* the artist, and the band members if it is a band
+* the album (unless it is a session recording), with its cover and release date
+* each tune's composer and ABC transcription
+
+It draws on every available source to complete this information, including declared bands, albums and tunes, thesession.org, Wikipedia and Spotify. Everything is stored and searchable in the app.
+
+Once tunes are annotated, people can discover, compare and learn them, build new sets from them and share those sets with others.
 
 == Features
 
@@ -70,7 +77,7 @@ The full list is in link:FEATURES.adoc[FEATURES].
 Start PostgreSQL, NATS, Keycloak, the identification sidecar and the observability stack with `docker compose up -d`, then `./mvnw spring-boot:run`.
 Local services, logins and observability are described in link:CONTRIBUTING.adoc#running-locally[CONTRIBUTING].
 
-Application is available at http://localhost:8080. page theme follows the operating system unless the switch in the header says otherwise:
+The application is available at http://localhost:8080. The page theme follows the operating system unless the switch in the header says otherwise:
 
 image::./docs/images/track-list-dark.png[Track list, dark theme]
 
@@ -82,7 +89,7 @@ Prerequisites, building, tests, configuration and conventions are in link:CONTRI
 
 The *{orga}* organization on GitHub hosts the project's source code, issue trackers, and other projects.
 
-Source repository (git):: {uri-repo}
+Project homepage and source repository (git):: {uri-repo}
 Issue tracker:: {uri-issues}
 Organization on GitHub:: {uri-org}
 
@@ -91,9 +98,3 @@ Organization on GitHub:: {uri-org}
 Use of this software is granted under the terms of the GNU GENERAL PUBLIC LICENSE.
 
 See the {uri-license}[LICENSE] for the full license text.
-
-== Links
-
-- Project homepage: {uri-org}/{project-artifact-id}/
-- Repository: {uri-org}/{project-artifact-id}/
-- Issue tracker: {uri-org}/{project-artifact-id}/issues. +
