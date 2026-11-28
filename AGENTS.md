@@ -17,7 +17,7 @@ with their tunes. Prefer idiomatic use of these tools over shortcuts.
 - `docker compose up -d` - PostgreSQL, Keycloak and the observability stack for running locally; Docker must also run for tests (Testcontainers)
 - `./mvnw clean verify` - the CI gate (frontend lint + check, Java tests, vitest, Playwright e2e). `-DskipITs` skips e2e, `-DskipTests` skips all tests
 - `cd app && bun run dev` - frontend with live reload; `bun run format` before committing (CI only checks)
-- `node doc/screenshots.mjs` (needs a build) and `node doc/api-screenshots.mjs` (needs the app running) retake the README screenshots
+- `node docs/images/screenshots.mjs` (needs a build) retakes the README screenshot
 
 ## Domain language
 
