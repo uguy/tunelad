@@ -28,6 +28,7 @@ import org.tunelad.infrastructure.BadRequestException;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.track.TrackFormat;
 import org.tunelad.track.TrackOwner;
+import org.tunelad.track.TrackPage;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.command.AddTrackCommand;
 import org.tunelad.track.command.AttachAudio;
@@ -47,6 +48,8 @@ import java.util.List;
 @RequestMapping(value = "api/tracks", produces = {MediaType.APPLICATION_JSON_VALUE, "application/vnd.api+json"})
 public class TrackController {
 
+    private static final int MAX_LIMIT = 100;
+
     private final TrackService service;
 
     private final CurrentAccount currentAccount;
@@ -54,9 +57,19 @@ public class TrackController {
     private final JsonMapper objectMapper;
 
     @GetMapping
-    @Operation(summary = "Find tracks", description = "Returns a list of tracks")
-    public Flux<TrackDTO> list() {
-        return service.findAll();
+    @Operation(summary = "Find tracks",
+            description = "Returns a page of tracks, newest first (by creation time, then id). BREAKING: the answer is a page "
+                    + "`{items, nextCursor}`, no longer an array. Pass the nextCursor of a page as `after` to get the following one; "
+                    + "nextCursor is null on the last page.")
+    @ApiResponse(responseCode = "200", description = "The page of tracks")
+    @ApiResponse(responseCode = "400", description = "A limit outside 1 to 100, or an after that is not a cursor", content = @Content)
+    public Mono<TrackPage> list(
+            @Parameter(description = "Page size, 1 to 100") @RequestParam(defaultValue = "50") int limit,
+            @Parameter(description = "The nextCursor of the previous page; omit for the first page") @RequestParam(required = false) String after) {
+        if (limit < 1 || limit > MAX_LIMIT) {
+            return Mono.error(new BadRequestException("limit must be between 1 and " + MAX_LIMIT));
+        }
+        return service.findPage(after, limit);
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

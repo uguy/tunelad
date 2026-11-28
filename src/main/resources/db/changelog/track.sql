@@ -146,3 +146,13 @@ ALTER TABLE track_performances
 --rollback DELETE FROM track_tracks WHERE catalogue;
 --rollback ALTER TABLE track_tracks DROP COLUMN catalogue, DROP COLUMN album_position, DROP COLUMN album_id;
 --rollback DROP TABLE track_albums;
+
+--changeset tunelad:track-created-at
+-- When the track was created, to list the newest first. Tracks that exist already all get the time of this migration
+-- (there is no better information), ordered by id. clock_timestamp() rather than now(), so that two tracks created in
+-- one transaction still have an order.
+ALTER TABLE track_tracks
+    ADD COLUMN created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT clock_timestamp();
+CREATE INDEX track_tracks_created_idx ON track_tracks (created_at DESC, id DESC);
+--rollback DROP INDEX track_tracks_created_idx;
+--rollback ALTER TABLE track_tracks DROP COLUMN created_at;

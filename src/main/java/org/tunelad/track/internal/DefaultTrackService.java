@@ -460,8 +460,18 @@ class DefaultTrackService implements TrackService {
 
     @ReactiveTransactional(readOnly = true)
     @Override
-    public Flux<TrackDTO> findAll() {
-        return tracks.findAll().map(trackMapper::toDto);
+    public Mono<org.tunelad.track.TrackPage> findPage(String after, int limit) {
+        return Mono.fromSupplier(() -> after == null || after.isBlank() ? java.util.Optional.<TrackCursor>empty()
+                        : java.util.Optional.of(TrackCursor.decode(after)))
+                .flatMap(cursor -> tracks.findPage(cursor.map(TrackCursor::createdAt).orElse(null),
+                        cursor.map(TrackCursor::id).orElse(null), limit + 1).collectList())
+                .map(found -> {
+                    var page = found.subList(0, Math.min(limit, found.size()));
+                    var last = page.isEmpty() ? null : page.get(page.size() - 1);
+                    var next = found.size() > limit ? new TrackCursor(last.createdAt(), last.track().getId()).encode() : null;
+                    return new org.tunelad.track.TrackPage(
+                            page.stream().map(positioned -> trackMapper.toDto(positioned.track())).toList(), next);
+                });
     }
 
     @ReactiveTransactional(readOnly = true)

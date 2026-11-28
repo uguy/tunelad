@@ -193,7 +193,7 @@ class BrowserSessionSecurityTest {
                 .expectStatus().isCreated();
 
         var tracks = client.get().uri("/api/tracks").exchange()
-                .expectBodyList(TrackDTO.class).returnResult().getResponseBody();
+                .expectBody(org.tunelad.track.TrackPage.class).returnResult().getResponseBody().items();
         assertThat(tracks).singleElement()
                 .satisfies(track -> assertThat(track.owner().displayName()).isEqualTo("Alice Liddell"));
     }

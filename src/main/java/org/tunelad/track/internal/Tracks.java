@@ -4,7 +4,11 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 public interface Tracks {
-	Flux<Track> findAll();
+	/** A Track and when it was created, which is where a page ends. */
+	record Positioned(Track track, java.time.Instant createdAt) {}
+
+	/** Up to {@code limit} Tracks newest first, those after the position (creation time, id) when given. */
+	Flux<Positioned> findPage(java.time.Instant afterCreatedAt, String afterId, int limit);
 
 	Mono<Track> save(Track track);
 

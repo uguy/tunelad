@@ -137,7 +137,7 @@ class TrackPerformancesTest extends AbstractApiTest {
 
         assertThat(track.set()).isNull();
         assertThat(track.performances()).isEmpty();
-        assertThat(client.get().uri("/api/tracks").exchange().expectBodyList(TrackDTO.class).returnResult().getResponseBody())
+        assertThat(client.get().uri("/api/tracks").exchange().expectBody(org.tunelad.track.TrackPage.class).returnResult().getResponseBody().items())
                 .extracting(TrackDTO::id).containsExactly("old");
     }
 
