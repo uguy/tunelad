@@ -73,16 +73,76 @@ describe('Comments', () => {
 		await expect.element(page.getByRole('button', { name: /Delete comment by Bob/ })).toBeVisible();
 	});
 
-	it('posts a comment, lists it and clears the form', async () => {
+	it('hides the form until asked, then focuses the field', async () => {
 		session.account = { id: 'a', displayName: 'Alice', admin: false };
 		session.loaded = true;
-		await render(Comments, { subject: 'tracks', id: 't1' });
+		const screen = await render(Comments, { subject: 'tunes', id: 't1' });
 
-		await page.getByRole('textbox', { name: 'Add a comment' }).fill('Great');
+		await expect.element(page.getByText('Lovely flute')).toBeVisible();
+		expect(screen.container.querySelector('textarea')).toBeNull();
+
+		await page.getByRole('button', { name: 'Add a comment' }).click();
+
+		await expect.element(page.getByRole('textbox', { name: 'Comment' })).toHaveFocus();
+		await expect.element(page.getByText('Lovely flute')).toBeVisible();
+	});
+
+	it('posts a comment, lists it, closes the form and refocuses the button', async () => {
+		session.account = { id: 'a', displayName: 'Alice', admin: false };
+		session.loaded = true;
+		const screen = await render(Comments, { subject: 'tracks', id: 't1' });
+
+		await page.getByRole('button', { name: 'Add a comment' }).click();
+		await page.getByRole('textbox', { name: 'Comment' }).fill('Great');
 		await page.getByRole('button', { name: 'Post' }).click();
 
 		await expect.element(page.getByText('Great')).toBeVisible();
-		await expect.element(page.getByRole('textbox', { name: 'Add a comment' })).toHaveValue('');
+		expect(screen.container.querySelector('textarea')).toBeNull();
+		await expect.element(page.getByRole('button', { name: 'Add a comment' })).toHaveFocus();
+	});
+
+	it('cancels, discarding the text and refocusing the button', async () => {
+		session.account = { id: 'a', displayName: 'Alice', admin: false };
+		session.loaded = true;
+		const screen = await render(Comments, { subject: 'tracks', id: 't1' });
+
+		await page.getByRole('button', { name: 'Add a comment' }).click();
+		await page.getByRole('textbox', { name: 'Comment' }).fill('Never mind');
+		await page.getByRole('button', { name: 'Cancel' }).click();
+
+		expect(screen.container.querySelector('textarea')).toBeNull();
+		await expect.element(page.getByRole('button', { name: 'Add a comment' })).toHaveFocus();
+		await page.getByRole('button', { name: 'Add a comment' }).click();
+		await expect.element(page.getByRole('textbox', { name: 'Comment' })).toHaveValue('');
+	});
+
+	it('keeps the form and the text when the post is refused', async () => {
+		session.account = { id: 'a', displayName: 'Alice', admin: false };
+		session.loaded = true;
+		const base = globalThis.fetch;
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string, init?: RequestInit) =>
+				init?.method === 'POST' ? new Response(null, { status: 403 }) : base(url, init)
+			)
+		);
+		await render(Comments, { subject: 'tracks', id: 't1' });
+
+		await page.getByRole('button', { name: 'Add a comment' }).click();
+		await page.getByRole('textbox', { name: 'Comment' }).fill('Refused');
+		await page.getByRole('button', { name: 'Post' }).click();
+
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		await expect.element(page.getByRole('textbox', { name: 'Comment' })).toHaveValue('Refused');
+	});
+
+	it('offers no button to an anonymous visitor', async () => {
+		session.loaded = true;
+		await render(Comments, { subject: 'tunes', id: 't1' });
+
+		await expect
+			.element(page.getByRole('button', { name: 'Add a comment' }))
+			.not.toBeInTheDocument();
 	});
 });
 
