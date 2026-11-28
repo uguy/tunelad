@@ -20,7 +20,9 @@ test.beforeEach(async ({ page }) => {
 	await page.route('**/api/login-providers', (route) =>
 		route.fulfill({ json: [{ id: 'keycloak', name: 'Keycloak' }] })
 	);
-	await page.route('**/api/tracks/search*', (route) => route.fulfill({ json: [TRACK] }));
+	await page.route('**/api/tracks/search*', (route) =>
+		route.fulfill({ json: { items: [TRACK], nextCursor: null } })
+	);
 	await page.route('**/api/tracks/*/waveform', (route) =>
 		route.fulfill({ json: { status: 'FAILED', peaks: [] } })
 	);
@@ -51,6 +53,8 @@ test('the navigation is in a menu button on a phone', async ({ page }) => {
 test('the player bar does not cover the end of the page', async ({ page }) => {
 	await page.goto('/tracks?play=track-1');
 	await expect(page.getByRole('region', { name: 'player' })).toBeVisible();
+	// the list is rendered, so that nothing grows after the scroll
+	await expect(page.getByTestId('track-title').first()).toBeVisible();
 	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 	const footer = page.getByRole('contentinfo');
 	const bar = await page.getByRole('region', { name: 'player' }).boundingBox();

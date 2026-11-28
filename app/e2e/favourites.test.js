@@ -19,9 +19,14 @@ const MOSSY_BANKS = track('track-2', 'Mossy Banks');
 async function loggedIn(page, initial = []) {
 	const state = { favourites: [...initial], requests: [], refuse: false };
 	await page.route('**/api/me', (route) => route.fulfill({ json: ALICE }));
-	await page.route('**/api/me/favourites', (route) => route.fulfill({ json: state.favourites }));
+	await page.route('**/api/me/favourites*', (route) =>
+		route.fulfill({ json: { items: state.favourites, nextCursor: null } })
+	);
+	await page.route('**/api/me/favourites/ids', (route) =>
+		route.fulfill({ json: state.favourites.map((t) => t.id) })
+	);
 	await page.route('**/api/tracks/search*', (route) =>
-		route.fulfill({ json: [KNEES_UP, MOSSY_BANKS] })
+		route.fulfill({ json: { items: [KNEES_UP, MOSSY_BANKS], nextCursor: null } })
 	);
 	await page.route('**/api/tracks/*/waveform', (route) =>
 		route.fulfill({ json: { status: 'FAILED', peaks: [] } })
@@ -63,7 +68,8 @@ test('empty state', async ({ page }) => {
 
 test('anonymous visitor', async ({ page }) => {
 	await page.route('**/api/me', (route) => route.fulfill({ status: 401 }));
-	await page.route('**/api/me/favourites', (route) => route.fulfill({ status: 401 }));
+	await page.route('**/api/me/favourites*', (route) => route.fulfill({ status: 401 }));
+	await page.route('**/api/me/favourites/ids', (route) => route.fulfill({ status: 401 }));
 	await page.goto('/tracks/favourites');
 
 	await expect(page.getByRole('link', { name: 'Log in' }).last()).toHaveAttribute('href', '/login');
@@ -130,8 +136,11 @@ test('a refused change goes back and says so', async ({ page }) => {
 
 test('no favourite control for an anonymous visitor', async ({ page }) => {
 	await page.route('**/api/me', (route) => route.fulfill({ status: 401 }));
-	await page.route('**/api/me/favourites', (route) => route.fulfill({ status: 401 }));
-	await page.route('**/api/tracks/search*', (route) => route.fulfill({ json: [KNEES_UP] }));
+	await page.route('**/api/me/favourites*', (route) => route.fulfill({ status: 401 }));
+	await page.route('**/api/me/favourites/ids', (route) => route.fulfill({ status: 401 }));
+	await page.route('**/api/tracks/search*', (route) =>
+		route.fulfill({ json: { items: [KNEES_UP], nextCursor: null } })
+	);
 	await page.route('**/api/tracks/*/waveform', (route) =>
 		route.fulfill({ json: { status: 'FAILED', peaks: [] } })
 	);

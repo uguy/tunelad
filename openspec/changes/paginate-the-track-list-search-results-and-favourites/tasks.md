@@ -24,10 +24,10 @@
 
 ## 5. Frontend (commit: `feat(ui): paginate the track lists with infinite scroll`)
 
-- [ ] 5.1 `Tracks.ts` returns pages; Tracks page and search results use `PagedList` + `InfiniteScroll` with `refreshOnLive` reload
-- [ ] 5.2 Favourites page uses a `PagedList`; `favourites.svelte.ts` loads hearts from the ids endpoint
-- [ ] 5.3 Update other readers of the lists (player bar, header, album and playlist pages, upload, tune pages) to `.items`
-- [ ] 5.4 Vitest and Playwright (mocks of `/api/tracks*`, `/api/me/favourites*`): load more, new query restarts, live reload keeps position, hearts on unloaded favourites; run `svelte-autofixer` on changed components; `bun run format`
+- [x] 5.1 `Tracks.ts` returns pages; Tracks page and search results use `PagedList` + `InfiniteScroll` with `refreshOnLive` reload
+- [x] 5.2 Favourites page uses a `PagedList`; `favourites.svelte.ts` loads hearts from the ids endpoint
+- [x] 5.3 Update other readers of the lists (player bar, header, album and playlist pages, upload, tune pages) to `.items`
+- [x] 5.4 Vitest and Playwright (mocks of `/api/tracks*`, `/api/me/favourites*`): load more, new query restarts, live reload keeps position, hearts on unloaded favourites; run `svelte-autofixer` on changed components; `bun run format`
 
 ## 6. Wrap up
 

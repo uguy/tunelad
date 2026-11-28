@@ -90,7 +90,7 @@ async function openTracks(page, { account = ALICE, tracks = [KNEES_UP, MOSSY_BAN
 	});
 	await page.route('**/api/tracks/search*', (route) => {
 		server.searches.push(new URL(route.request().url()).searchParams.get('q'));
-		return route.fulfill({ json: server.library });
+		return route.fulfill({ json: { items: server.library, nextCursor: null } });
 	});
 	await page.goto('/tracks');
 	await expect(page.getByText(tracks[0].title)).toBeVisible();
@@ -281,13 +281,18 @@ test.describe('favourites and playlists across tabs', () => {
 		const server = { favourites: [KNEES_UP], playlists: [summary('p1', 'Session tunes', 0)] };
 		await fakeLiveStream(page);
 		await page.route('**/api/me', (route) => route.fulfill({ json: ALICE }));
-		await page.route('**/api/me/favourites', (route) => route.fulfill({ json: server.favourites }));
+		await page.route('**/api/me/favourites*', (route) =>
+			route.fulfill({ json: { items: server.favourites, nextCursor: null } })
+		);
+		await page.route('**/api/me/favourites/ids', (route) =>
+			route.fulfill({ json: server.favourites.map((t) => t.id) })
+		);
 		await page.route('**/api/playlists', (route) => route.fulfill({ json: server.playlists }));
 		await page.route('**/api/playlists/p1', (route) =>
 			route.fulfill({ json: { ...server.playlists[0], tracks: [] } })
 		);
 		await page.route('**/api/tracks/search*', (route) =>
-			route.fulfill({ json: [KNEES_UP, MOSSY_BANKS] })
+			route.fulfill({ json: { items: [KNEES_UP, MOSSY_BANKS], nextCursor: null } })
 		);
 		await page.route('**/api/tracks/*/waveform', (route) =>
 			route.fulfill({ json: { status: 'FAILED', peaks: [] } })
@@ -493,5 +498,48 @@ test.describe('tunes, sets and performances', () => {
 
 		await expect(page.getByRole('heading', { name: /Mossy Banks/ })).toBeVisible();
 		await expect(page.getByRole('heading', { name: /Knees Up/ })).toBeVisible();
+	});
+});
+
+test.describe('the tracks list', () => {
+	test('fetches the loaded pages again and keeps the scroll position', async ({ page }) => {
+		const many = (n) =>
+			Array.from({ length: n }, (_, i) =>
+				track(`track-${i + 1}`, `Reel ${String(i + 1).padStart(3, '0')}`)
+			);
+		const server = { library: many(60) };
+		await fakeLiveStream(page);
+		await page.route('**/api/me', (route) => route.fulfill({ status: 401 }));
+		await page.route('**/api/tracks/*/waveform', (route) =>
+			route.fulfill({ json: { status: 'FAILED', peaks: [] } })
+		);
+		await page.route('**/api/tracks/search*', (route) => {
+			// pages of 30 tracks, the cursor being the index of the first of the next
+			const from = Number(new URL(route.request().url()).searchParams.get('after') ?? 0);
+			const to = Math.min(from + 30, server.library.length);
+			return route.fulfill({
+				json: {
+					items: server.library.slice(from, to),
+					nextCursor: to < server.library.length ? String(to) : null
+				}
+			});
+		});
+		await page.goto('/tracks');
+		await page.waitForFunction(() => window.__live?.opened() === 1);
+		await page.getByRole('button', { name: 'Load more tracks' }).click();
+		await expect(page.getByTestId('track-title')).toHaveCount(60);
+		const row = page.getByTestId('track-title').nth(45);
+		await row.scrollIntoViewIfNeeded();
+		const before = await row.boundingBox();
+
+		// a track is uploaded elsewhere and comes first: every loaded row moves down by one
+		server.library = [track('track-0', 'Reel 000'), ...many(60)];
+		await emit(page, 'track.indexed', 'track-0');
+
+		await expect(page.getByTestId('track-title').first()).toHaveText('Reel 000');
+		await expect(page.getByTestId('track-title')).toHaveCount(60);
+		await expect(page.getByTestId('track-title').nth(46)).toHaveText('Reel 046');
+		const after = await page.getByTestId('track-title').nth(46).boundingBox();
+		expect(Math.abs(after.y - before.y)).toBeLessThan(2);
 	});
 });

@@ -32,7 +32,12 @@ test.beforeEach(async ({ page }) => {
 	await page.route('**/api/login-providers', (route) =>
 		route.fulfill({ json: [{ id: 'keycloak', name: 'Keycloak' }] })
 	);
-	await page.route('**/api/me/favourites', (route) => route.fulfill({ json: [TRACK] }));
+	await page.route('**/api/me/favourites*', (route) =>
+		route.fulfill({ json: { items: [TRACK], nextCursor: null } })
+	);
+	await page.route('**/api/me/favourites/ids', (route) =>
+		route.fulfill({ json: [TRACK].map((t) => t.id) })
+	);
 	await page.route('**/api/playlists', (route) =>
 		route.fulfill({
 			json: [
@@ -58,7 +63,9 @@ test.beforeEach(async ({ page }) => {
 			}
 		})
 	);
-	await page.route('**/api/tracks/search*', (route) => route.fulfill({ json: [TRACK] }));
+	await page.route('**/api/tracks/search*', (route) =>
+		route.fulfill({ json: { items: [TRACK], nextCursor: null } })
+	);
 	await page.route('**/api/tracks/*/waveform', (route) =>
 		route.fulfill({ json: { status: 'FAILED', peaks: [] } })
 	);

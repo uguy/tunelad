@@ -41,7 +41,7 @@ async function openTracks(page, context, account) {
 		account ? route.fulfill({ json: account }) : route.fulfill({ status: 401 })
 	);
 	await page.route('**/api/tracks/search*', (route) =>
-		route.fulfill({ json: [KNEES_UP, MOSSY_BANKS] })
+		route.fulfill({ json: { items: [KNEES_UP, MOSSY_BANKS], nextCursor: null } })
 	);
 	await page.goto('/tracks');
 	await expect(page.getByText('Knees Up')).toBeVisible();

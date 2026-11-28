@@ -13,7 +13,12 @@ const playlist = (id, name) => ({
 
 async function loggedIn(page, account, favourites, playlists) {
 	await page.route('**/api/me', (route) => route.fulfill({ json: account }));
-	await page.route('**/api/me/favourites', (route) => route.fulfill({ json: favourites }));
+	await page.route('**/api/me/favourites*', (route) =>
+		route.fulfill({ json: { items: favourites, nextCursor: null } })
+	);
+	await page.route('**/api/me/favourites/ids', (route) =>
+		route.fulfill({ json: favourites.map((t) => t.id) })
+	);
 	await page.route('**/api/playlists', (route) => route.fulfill({ json: playlists }));
 }
 
@@ -72,7 +77,8 @@ test('log out from the page', async ({ page, context }) => {
 
 test('anonymous visitor', async ({ page }) => {
 	await page.route('**/api/me', (route) => route.fulfill({ status: 401 }));
-	await page.route('**/api/me/favourites', (route) => route.fulfill({ status: 401 }));
+	await page.route('**/api/me/favourites*', (route) => route.fulfill({ status: 401 }));
+	await page.route('**/api/me/favourites/ids', (route) => route.fulfill({ status: 401 }));
 	await page.route('**/api/playlists', (route) => route.fulfill({ status: 401 }));
 	await page.goto('/account');
 
