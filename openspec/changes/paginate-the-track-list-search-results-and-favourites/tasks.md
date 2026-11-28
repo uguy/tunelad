@@ -18,9 +18,9 @@
 
 ## 4. Favourites (commit: `feat(favourite): page the favourites`)
 
-- [ ] 4.1 Keyset page of favourite ids, joined to Tracks in order; `GET /api/me/favourites` takes `limit`/`after`
-- [ ] 4.2 `GET /api/me/favourites/ids`
-- [ ] 4.3 OpenAPI for both; tests: paging order, ties, deleted track, 401, 400, ids; check `ModularApplicationTests`
+- [x] 4.1 Keyset page of favourite ids, joined to Tracks in order; `GET /api/me/favourites` takes `limit`/`after`
+- [x] 4.2 `GET /api/me/favourites/ids`
+- [x] 4.3 OpenAPI for both; tests: paging order, ties, deleted track, 401, 400, ids; check `ModularApplicationTests`
 
 ## 5. Frontend (commit: `feat(ui): paginate the track lists with infinite scroll`)
 

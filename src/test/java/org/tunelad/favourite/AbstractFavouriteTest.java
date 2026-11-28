@@ -4,6 +4,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 import org.tunelad.AbstractApiTest;
 import org.tunelad.TestTokens;
 import org.tunelad.track.TrackDTO;
+import org.tunelad.track.TrackPage;
 
 import java.util.List;
 
@@ -27,8 +28,12 @@ abstract class AbstractFavouriteTest extends AbstractApiTest {
     }
 
     List<TrackDTO> favourites(String token) {
-        return withToken(client.get().uri("/api/me/favourites"), token).exchange()
+        return favouritesPage(token, "limit=100").items();
+    }
+
+    TrackPage favouritesPage(String token, String query) {
+        return withToken(client.get().uri("/api/me/favourites?" + query), token).exchange()
                 .expectStatus().isOk()
-                .expectBodyList(TrackDTO.class).returnResult().getResponseBody();
+                .expectBody(TrackPage.class).returnResult().getResponseBody();
     }
 }

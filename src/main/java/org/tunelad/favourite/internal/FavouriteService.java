@@ -7,10 +7,13 @@ import org.tunelad.infrastructure.NotFoundException;
 import org.tunelad.infrastructure.ReactiveTransactional;
 import org.tunelad.infrastructure.TransactionalEvents;
 import org.tunelad.track.TrackDTO;
+import org.tunelad.track.TrackPage;
 import org.tunelad.track.TrackService;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -50,12 +53,32 @@ public class FavouriteService {
                 .flatMap(removed -> events.publish(new FavouriteChanged(account.id(), trackId)));
     }
 
-    /** The account's favourite tracks, most recently marked first; tracks that no longer exist are left out. */
+    /**
+     * A page of at most {@code limit} of the account's favourite tracks, most recently marked first, after the cursor
+     * {@code after} (the first page when null or blank); tracks that no longer exist are left out, so a page may hold
+     * fewer than {@code limit} and still have a next cursor. Fails with {@code BadRequestException} when
+     * {@code after} is not a cursor issued here.
+     */
     @ReactiveTransactional(readOnly = true)
-    public Flux<TrackDTO> list(AccountRef account) {
-        return favourites.trackIdsOf(account.id()).collectList()
-                .flatMapMany(ids -> tracks.findAllById(ids)
-                        .collect(Collectors.toMap(TrackDTO::id, Function.identity()))
-                        .flatMapMany(byId -> Flux.fromIterable(ids).mapNotNull(byId::get)));
+    public Mono<TrackPage> list(AccountRef account, String after, int limit) {
+        return Mono.fromSupplier(() -> after == null || after.isBlank() ? Optional.<FavouriteCursor>empty()
+                        : Optional.of(FavouriteCursor.decode(after)))
+                .flatMap(cursor -> favourites.page(account.id(), cursor.orElse(null), limit + 1).collectList())
+                .flatMap(found -> {
+                    var page = found.subList(0, Math.min(limit, found.size()));
+                    var next = found.size() > limit
+                            ? new FavouriteCursor(page.get(page.size() - 1).createdAt(), page.get(page.size() - 1).trackId()).encode()
+                            : null;
+                    var ids = page.stream().map(Favourites.Marked::trackId).toList();
+                    return tracks.findAllById(ids)
+                            .collect(Collectors.toMap(TrackDTO::id, Function.identity()))
+                            .map(byId -> new TrackPage(ids.stream().map(byId::get).filter(Objects::nonNull).toList(), next));
+                });
+    }
+
+    /** The ids of every track the account marked, most recently marked first. */
+    @ReactiveTransactional(readOnly = true)
+    public Flux<String> ids(AccountRef account) {
+        return favourites.trackIdsOf(account.id());
     }
 }
