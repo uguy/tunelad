@@ -18,6 +18,6 @@
 
 ## 4. Wrap up
 
-- [ ] 4.1 Check `GLOSSARY.md` (no term change expected) and README.adoc features
-- [ ] 4.2 `cd app && bun run format`, then `./mvnw clean verify` passes
-- [ ] 4.3 Archive the change on the branch, push and open the PR titled `feat(ui): link a track's tunes to their tune page`, body with `Closes #878`
+- [x] 4.1 Check `GLOSSARY.md` (no term change expected) and README.adoc features
+- [x] 4.2 `cd app && bun run format`, then `./mvnw clean verify` passes
+- [x] 4.3 Archive the change on the branch, push and open the PR titled `feat(ui): link a track's tunes to their tune page`, body with `Closes #878`

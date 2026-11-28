@@ -60,7 +60,7 @@ to the Sets that contain that Tune. Reading is open to anonymous visitors, like 
 - **THEN** the response status is 404 Not Found
 
 ### Requirement: Sets in the UI
-The UI SHALL offer a Sets page listing Sets with their Tunes in order, a Set page listing its Tunes in order with links to the Tune pages,
+The UI SHALL offer a Sets page listing Sets with their Tunes in order, each Tune linking to its Tune page, a Set page listing its Tunes in order with links to the Tune pages,
 and a builder where an authenticated Account searches Tunes, adds them to the list, moves them up or down with buttons, removes them, and
 creates the Set. When the Set already existed the UI SHALL go to it and say so. The builder SHALL be operable with the keyboard, announce
 list changes to assistive technology, and use the theme tokens.
@@ -74,3 +74,8 @@ list changes to assistive technology, and use the theme tokens.
 - **GIVEN** the Set alice builds exists already
 - **WHEN** she creates it
 - **THEN** she lands on that Set's page and a message says it already existed
+
+#### Scenario: Follow a Tune from the Sets page
+- **GIVEN** the Sets page lists the Set (Cooley's, The Kesh)
+- **WHEN** a visitor follows the "The Kesh" link
+- **THEN** the browser goes to the page of that Tune
