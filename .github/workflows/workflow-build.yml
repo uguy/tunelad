@@ -31,6 +31,10 @@ jobs:
       - uses: dorny/paths-filter@v3
         id: filter
         with:
+          # The default quantifier ('some') includes a file that matches ANY pattern, so '**' (and every
+          # negated pattern, for any file but its own) made every change count as code. 'every' requires
+          # all patterns: a file is code only when no exclusion matches it.
+          predicate-quantifier: every
           filters: |
             code:
               - '**'
