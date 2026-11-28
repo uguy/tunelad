@@ -8,6 +8,7 @@ import org.tunelad.infrastructure.ReactiveTransactional;
 import org.tunelad.infrastructure.TransactionalEvents;
 import org.tunelad.playlist.PlaylistDTO;
 import org.tunelad.playlist.PlaylistInput;
+import org.tunelad.playlist.PlaylistPage;
 import org.tunelad.playlist.PlaylistSummary;
 import org.tunelad.playlist.event.PlaylistChanged;
 import org.tunelad.track.TrackDTO;
@@ -17,6 +18,7 @@ import reactor.core.publisher.Mono;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -43,9 +45,23 @@ public class PlaylistService {
                 .flatMap(id -> changed(account.id(), id).then(playlists.findOwned(account.id(), id)));
     }
 
+    /**
+     * A page of at most {@code limit} of the account's playlists, the most recently changed first, after the cursor
+     * {@code after} (the first page when null or blank). Fails with {@link BadRequestException} when {@code after} is
+     * not a cursor issued here.
+     */
     @ReactiveTransactional(readOnly = true)
-    public Flux<PlaylistSummary> list(AccountRef account) {
-        return playlists.findByOwner(account.id());
+    public Mono<PlaylistPage> list(AccountRef account, String after, int limit) {
+        return Mono.fromSupplier(() -> after == null || after.isBlank() ? Optional.<PlaylistCursor>empty()
+                        : Optional.of(PlaylistCursor.decode(after)))
+                .flatMap(cursor -> playlists.findPageByOwner(account.id(), cursor.map(PlaylistCursor::updatedAt).orElse(null),
+                        cursor.map(PlaylistCursor::id).orElse(null), limit + 1).collectList())
+                .map(found -> {
+                    var page = found.subList(0, Math.min(limit, found.size()));
+                    var last = page.isEmpty() ? null : page.get(page.size() - 1);
+                    var next = found.size() > limit ? new PlaylistCursor(last.updatedAt(), last.id()).encode() : null;
+                    return new PlaylistPage(List.copyOf(page), next);
+                });
     }
 
     @ReactiveTransactional(readOnly = true)

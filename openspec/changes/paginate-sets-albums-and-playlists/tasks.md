@@ -18,9 +18,9 @@
 
 ## 4. Playlists (commit: `feat(playlist): page my playlists`)
 
-- [ ] 4.1 Liquibase index `playlist_playlists (owner_id, updated_at DESC, id)` if missing
-- [ ] 4.2 `PlaylistPage`, `PlaylistCursor`; keyset query in `Playlists`/`PlaylistService`; `GET /api/playlists` takes `limit`/`after`, 400s
-- [ ] 4.3 OpenAPI; tests: paging order, only the owner's playlists, a playlist touched between pages, 401, 400; check `ModularApplicationTests`
+- [x] 4.1 Liquibase index `playlist_playlists (owner_id, updated_at DESC, id)` if missing
+- [x] 4.2 `PlaylistPage`, `PlaylistCursor`; keyset query in `Playlists`/`PlaylistService`; `GET /api/playlists` takes `limit`/`after`, 400s
+- [x] 4.3 OpenAPI; tests: paging order, only the owner's playlists, a playlist touched between pages, 401, 400; check `ModularApplicationTests`
 
 ## 5. Frontend (commit: `feat(ui): paginate sets, albums and playlists with infinite scroll`)
 

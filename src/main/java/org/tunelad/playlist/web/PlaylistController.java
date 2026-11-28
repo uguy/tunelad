@@ -1,7 +1,7 @@
 package org.tunelad.playlist.web;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -19,16 +19,18 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.tunelad.account.AccountRef;
 import org.tunelad.account.CurrentAccount;
 import org.tunelad.playlist.PlaylistDTO;
+import org.tunelad.infrastructure.BadRequestException;
 import org.tunelad.playlist.PlaylistInput;
+import org.tunelad.playlist.PlaylistPage;
 import org.tunelad.playlist.PlaylistSummary;
 import org.tunelad.playlist.internal.PlaylistService;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.net.URI;
@@ -41,6 +43,7 @@ import java.util.List;
 public class PlaylistController {
 
     private static final String BEARER = "bearerAuth";
+    private static final int MAX_LIMIT = 100;
 
     private final PlaylistService playlists;
     private final CurrentAccount currentAccount;
@@ -59,13 +62,21 @@ public class PlaylistController {
     }
 
     @GetMapping
-    @Operation(summary = "My playlists", description = "Returns the user's playlists, the most recently changed first.",
+    @Operation(summary = "My playlists",
+            description = "Returns a page of the user's playlists, the most recently changed first. BREAKING: the answer is a "
+                    + "page `{items, nextCursor}`, no longer an array. Pass the nextCursor of a page as `after` to get the "
+                    + "following one; nextCursor is null on the last page. A playlist changed between two requests moves "
+                    + "to the front, so it may be repeated or skipped.",
             security = @SecurityRequirement(name = BEARER))
-    @ApiResponse(responseCode = "200", description = "The user's playlists",
-            content = @Content(array = @ArraySchema(schema = @Schema(implementation = PlaylistSummary.class))))
+    @ApiResponse(responseCode = "200", description = "The page of the user's playlists")
+    @ApiResponse(responseCode = "400", description = "A limit outside 1 to 100, or an after that is not a cursor", content = @Content)
     @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content)
-    public Flux<PlaylistSummary> list() {
-        return account().flatMapMany(playlists::list);
+    public Mono<PlaylistPage> list(
+            @Parameter(description = "Page size, 1 to 100") @RequestParam(defaultValue = "50") int limit,
+            @Parameter(description = "The nextCursor of the previous page; omit for the first page") @RequestParam(required = false) String after) {
+        return account().flatMap(account -> limit < 1 || limit > MAX_LIMIT
+                ? Mono.<PlaylistPage>error(new BadRequestException("limit must be between 1 and " + MAX_LIMIT))
+                : playlists.list(account, after, limit));
     }
 
     @GetMapping("{id}")

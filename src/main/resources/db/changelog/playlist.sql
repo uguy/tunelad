@@ -27,3 +27,11 @@ CREATE TABLE playlist_items
     CONSTRAINT playlist_items_position UNIQUE (playlist_id, position) DEFERRABLE INITIALLY DEFERRED
 );
 CREATE INDEX playlist_items_track_idx ON playlist_items (track_id);
+
+--changeset tunelad:playlist-owner-updated-idx
+-- The list of an account's playlists pages by (updated_at DESC, id) among its own rows; the index replaces the one
+-- without the id.
+CREATE INDEX playlist_playlists_owner_page_idx ON playlist_playlists (owner_id, updated_at DESC, id);
+DROP INDEX playlist_playlists_owner_idx;
+--rollback CREATE INDEX playlist_playlists_owner_idx ON playlist_playlists (owner_id, updated_at DESC);
+--rollback DROP INDEX playlist_playlists_owner_page_idx;
