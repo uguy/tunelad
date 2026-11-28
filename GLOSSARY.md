@@ -85,6 +85,14 @@ The Sets an Account created plus the Sets it added by reference. This is what ot
 **Album**:
 A release by one Artist grouping Tracks, with a title and optionally a cover and a release date. Imported from thesession.org recordings or created by hand.
 
+**Provenance**:
+Who set a stored value: an Account (declared) or a source such as the file's tags, thesession.org, Wikipedia or Spotify (found). A found value fills an empty one but never replaces a declared one, and an Account's edit always wins over a later import.
+_Avoid_: Origin, author
+
+**Session recording**:
+A Track declared by an Account to come from a live session rather than a release, so it belongs to no Album and none is looked for. Declared, never inferred: a Track whose Album is simply not known yet is not a Session recording.
+_Avoid_: Live track, unreleased track
+
 **Catalogue Track**:
 A Track that has no audio yet, only a place on an Album. Audio uploaded later can be attached to it, by choosing it at upload or accepting a suggestion (same Artist, matching title); the uploader then becomes its Owner. It has a Set only when all its Performances are resolved.
 

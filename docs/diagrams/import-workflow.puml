@@ -1,0 +1,113 @@
+@startuml import-workflow
+title Tune Lad - import workflow (draft for discussion)
+skinparam shadowing false
+skinparam ActivityBackgroundColor #FFF8F0
+skinparam NoteBackgroundColor #FFFBCC
+
+start
+:Account drops a file or selects a directory;
+note right
+  Q-A: does the directory shape the data?
+  (same folder = same Album hint,
+  folder name = Album title hint)
+end note
+:Queue one item per audio file;
+
+partition "Per file (client queue, one upload at a time)" {
+  if (Format and size accepted?) then (no)
+    :Reject the file, show why;
+    stop
+  else (yes)
+  endif
+  :Upload audio\n(Track created, uploader is Owner,\ntitle = file name for now);
+  fork
+    :Waveform;
+  fork again
+    :WMA rendition if needed;
+  fork again
+    :Read file tags\n(title, artist, album, comment);
+  end fork
+}
+
+partition "Kind of recording" {
+  if (Declared a Session recording\nby the Account?) then (yes)
+    :Track is a Session recording\n(no Album searched);
+    note right
+      Explicit choice, never derived
+      from "no Album found".
+      Q-B: declared per file, per batch,
+      or per directory?
+    end note
+  else (no)
+    :Track is an album Track\n(Album wanted, may stay unknown);
+  endif
+}
+
+partition "Artist" {
+  if (Artist in tags?) then (yes)
+    :Match Artist by name,\nor **store a new Artist**;
+  else (no)
+    :Artist unknown\n(asks the Account);
+  endif
+  if (Artist is a Band and members unknown?) then (yes)
+    :Ask sources for members\n(declared bands, Wikipedia, Spotify);
+    if (Members found?) then (yes)
+      :Classify as Band,\n**store the members as Musicians**;
+    else (no)
+      :Leave members empty;
+    endif
+  endif
+}
+
+if (Album track?) then (yes)
+  partition "Album" {
+    if (Matches an existing Catalogue Track\n(same Artist, matching title)?) then (yes)
+      :Attach audio to the Catalogue Track;
+    elseif (Album known by this Artist and title?) then (yes)
+      :Put the Track on that Album;
+    else (no)
+      :Ask sources for the Album\n(tag title, thesession.org, Wikipedia, Spotify);
+      if (Album title from tags or sources?) then (yes)
+        :**Store a new Album** unless Artist + title\nalready match, ignoring case and spaces;
+        note right: every stored value keeps its provenance
+        :Fill it with every detail found\n(title, cover, release date; missing ones stay empty);
+      else (no)
+        :Track has no Album yet\nand is flagged "to review";
+      endif
+    endif
+    if (Album known but cover or date empty?) then (yes)
+      :Fill the gaps from sources\n(never overwrite what is stored);
+    endif
+  }
+endif
+
+partition "Tunes" {
+  if (Set given by the Account?) then (yes)
+    :Identification proposes\nwhere each Tune starts;
+  else (no)
+    :Identification listens for any Tune\nand derives the Set;
+    if (Tune missing from the catalogue?) then (yes)
+      :**Store the Tune**: import from thesession.org\n(name, aliases, composer,\nreference transcription);
+      note right
+        Q-C: other sources for the composer
+        and the ABC when thesession.org
+        has no match?
+      end note
+    endif
+  endif
+  if (Any Tune recognised?) then (yes)
+    :Set attached, one Performance per Tune\n(Transcription stays hand-written, ADR 0001);
+  else (no)
+    :No Set, Track flagged "to review";
+  endif
+}
+
+:Index everything for search;
+:Live update to open browsers;
+if (Flagged "to review"?) then (yes)
+  :Show in a review queue\nwhere the Account completes it by hand;
+else (no)
+  :Track complete;
+endif
+stop
+@enduml
