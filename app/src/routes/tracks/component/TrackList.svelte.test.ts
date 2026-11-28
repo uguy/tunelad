@@ -180,7 +180,8 @@ describe('the details of a track without a set', () => {
 					danceType: 'reel',
 					startOffsetSeconds: 12,
 					identification: 'identified'
-				}
+				},
+				{ position: 2, listedName: 'The Mystery Reel', startOffsetSeconds: 90 }
 			]
 		};
 		source().emit('track.indexed', { type: 'track.indexed', id: 'track-1' });
@@ -188,6 +189,15 @@ describe('the details of a track without a set', () => {
 		await expect.element(page.getByRole('heading', { name: 'Tunes' })).toBeVisible();
 		await expect
 			.element(page.getByRole('list', { name: 'tunes of Knees Up' }))
-			.toHaveTextContent("1. Cooley's reel · starts at 0:12 Identified from the audio");
+			.toHaveTextContent(
+				"1. Cooley's reel · starts at 0:12 Identified from the audio 2. The Mystery Reel (not in the catalogue) · starts at 1:30"
+			);
+		await expect
+			.element(page.getByRole('link', { name: "Cooley's" }))
+			.toHaveAttribute('href', expect.stringMatching(/\/tunes\/tune-1$/));
+		await expect
+			.element(page.getByRole('link', { name: 'The Mystery Reel' }))
+			.not.toBeInTheDocument();
+		await expect.element(page.getByText('(not in the catalogue)')).toBeVisible();
 	});
 });

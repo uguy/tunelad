@@ -47,17 +47,22 @@
 	{:else}
 		<ul class="card divide-y divide-line" aria-label="sets">
 			{#each sets as set (set.id)}
-				<li>
+				<li class="relative px-4 py-3 hover:bg-surface-muted">
+					<!-- The whole row opens the set; the tune links sit above it, as anchors cannot nest. -->
 					<a
 						href={resolve('/sets/[id]', { id: set.id })}
-						class="block px-4 py-3 hover:bg-surface-muted"
-					>
-						<ol class="flex flex-wrap gap-x-2 font-medium" data-testid="set-tunes">
-							{#each set.tunes as tune, i (i)}
-								<li>{tune.name}{i < set.tunes.length - 1 ? ' ·' : ''}</li>
-							{/each}
-						</ol>
-					</a>
+						class="absolute inset-0"
+						aria-label="open the set {set.tunes.map((tune) => tune.name).join(', ')}"
+					></a>
+					<ol class="flex flex-wrap gap-x-2 font-medium" data-testid="set-tunes">
+						{#each set.tunes as tune, i (i)}
+							<li>
+								<a href={resolve('/tunes/[id]', { id: tune.id })} class="relative hover:underline">
+									{tune.name}
+								</a>{i < set.tunes.length - 1 ? ' ·' : ''}
+							</li>
+						{/each}
+					</ol>
 				</li>
 			{/each}
 		</ul>
