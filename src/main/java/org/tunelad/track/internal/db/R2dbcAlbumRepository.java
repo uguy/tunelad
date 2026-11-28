@@ -8,7 +8,11 @@ import reactor.core.publisher.Mono;
 
 public interface R2dbcAlbumRepository extends ReactiveCrudRepository<Album, String> {
 
-	Flux<Album> findAllByOrderByTitleAsc();
+	@Query("SELECT * FROM track_albums ORDER BY title, id LIMIT :limit")
+	Flux<Album> findFirstPage(int limit);
+
+	@Query("SELECT * FROM track_albums WHERE (title, id) > (:title, :id) ORDER BY title, id LIMIT :limit")
+	Flux<Album> findPageAfter(String title, String id, int limit);
 
 	@Query("""
 			SELECT DISTINCT a.* FROM track_albums a

@@ -11,10 +11,10 @@
 
 ## 3. Albums and album search (commit: `feat(track): page the albums and album search`)
 
-- [ ] 3.1 Liquibase indexes `track_albums (title, id)` and `search_albums (lower(title), id)` if missing
-- [ ] 3.2 `AlbumPage`, `AlbumCursor`; keyset query; `GET /api/albums` takes `limit`/`after`, 400s
-- [ ] 3.3 `GET /api/albums/search`: blank query by `(lower(title), id)` cursor, ranked query by offset cursor, cursor kind tag, 400s
-- [ ] 3.4 OpenAPI for both; tests: paging order, same-title ties, ranked paging, blank paging, wrong-kind cursor, 400s; update existing album tests
+- [x] 3.1 Liquibase indexes `track_albums (title, id)` and `search_albums (lower(title), id)` if missing
+- [x] 3.2 `AlbumPage`, `AlbumCursor`; keyset query; `GET /api/albums` takes `limit`/`after`, 400s
+- [x] 3.3 `GET /api/albums/search`: blank query by `(lower(title), id)` cursor, ranked query by offset cursor, cursor kind tag, 400s
+- [x] 3.4 OpenAPI for both; tests: paging order, same-title ties, ranked paging, blank paging, wrong-kind cursor, 400s; update existing album tests
 
 ## 4. Playlists (commit: `feat(playlist): page my playlists`)
 

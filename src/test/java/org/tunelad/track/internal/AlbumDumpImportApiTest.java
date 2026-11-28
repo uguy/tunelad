@@ -67,7 +67,7 @@ class AlbumDumpImportApiTest extends AbstractApiTest {
 	}
 
 	private AlbumDTO onlyAlbum() {
-		var list = client.get().uri("/api/albums").exchange().expectStatus().isOk().expectBodyList(AlbumDTO.class).returnResult().getResponseBody();
+		var list = client.get().uri("/api/albums").exchange().expectStatus().isOk().expectBody(org.tunelad.track.AlbumPage.class).returnResult().getResponseBody().items();
 		assertThat(list).hasSize(1);
 		return client.get().uri("/api/albums/{id}", list.get(0).id()).exchange().expectStatus().isOk()
 				.expectBody(AlbumDTO.class).returnResult().getResponseBody();
