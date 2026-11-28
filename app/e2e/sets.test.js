@@ -37,10 +37,18 @@ test('sets are listed with their tunes in order', async ({ page }) => {
 	await page.goto('/sets');
 
 	await expect(page.getByTestId('set-tunes').first()).toContainText("Cooley's");
-	await page.getByRole('link', { name: /Cooley's/ }).click();
+	await page.getByRole('link', { name: /open the set/ }).click();
 	await expect(
 		page.getByRole('list', { name: 'tunes of the set' }).getByRole('listitem')
 	).toHaveCount(2);
+});
+
+test('a tune of a set links to its page', async ({ page }) => {
+	await mockApi(page, { existing: [set('set-1', [COOLEYS, KESH])] });
+	await page.goto('/sets');
+
+	await page.getByTestId('set-tunes').getByRole('link', { name: 'The Kesh' }).click();
+	await expect(page).toHaveURL(new RegExp(`/tunes/${KESH.id}$`));
 });
 
 test('build a set, reorder it and create it', async ({ page }) => {

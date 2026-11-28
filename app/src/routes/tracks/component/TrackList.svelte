@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { Attachment } from 'svelte/attachments';
 	import Icon from '#lib/Icon.svelte';
 	import FavouriteButton from '#lib/FavouriteButton.svelte';
@@ -399,7 +400,17 @@
 									{#each details[track.id].performances ?? [] as performance (performance.position)}
 										<li>
 											<span class="text-ink-muted tabular-nums">{performance.position}.</span>
-											{performance.tuneName ?? performance.listedName}
+											{#if performance.tuneId}
+												<a
+													href={resolve('/tunes/[id]', { id: performance.tuneId })}
+													class="font-medium text-accent hover:underline"
+												>
+													{performance.tuneName ?? performance.listedName}
+												</a>
+											{:else}
+												{performance.listedName ?? performance.tuneName}
+												<span class="text-ink-muted">(not in the catalogue)</span>
+											{/if}
 											<span class="text-ink-muted capitalize">{performance.danceType ?? ''}</span>
 											<span class="text-ink-muted">
 												· starts at <span class="tabular-nums">
