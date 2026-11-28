@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { live } from './live.svelte.js';
 	import { session } from './session.svelte.js';
@@ -26,6 +26,9 @@
 	let busy = $state(false);
 	let editing = $state<string | null>(null);
 	let editText = $state('');
+	let composing = $state(false);
+	let field = $state<HTMLTextAreaElement>();
+	let opener = $state<HTMLButtonElement>();
 
 	const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -58,7 +61,22 @@
 	async function post(event: SubmitEvent) {
 		event.preventDefault();
 		if (!text.trim()) return;
-		if (await change(() => service.post(subject, id, text))) text = '';
+		if (await change(() => service.post(subject, id, text))) await closeForm();
+	}
+
+	async function openForm() {
+		composing = true;
+		await tick();
+		field?.focus();
+	}
+
+	/** Hides the form, drops what was typed and hands focus back to the button that opened it. */
+	async function closeForm() {
+		composing = false;
+		text = '';
+		error = '';
+		await tick();
+		opener?.focus();
 	}
 
 	function startEdit(comment: Comment) {
@@ -159,18 +177,30 @@
 	{/if}
 
 	{#if session.account}
-		<form class="flex flex-col gap-2" onsubmit={post}>
-			<label class="block text-sm font-medium">
-				Add a comment
-				<textarea
-					class={inputClass}
-					rows="3"
-					maxlength={MAX_COMMENT_LENGTH}
-					required
-					bind:value={text}></textarea>
-			</label>
-			<div><button type="submit" class="btn-accent" disabled={busy}>Post</button></div>
-		</form>
+		{#if composing}
+			<form class="flex flex-col gap-2" onsubmit={post}>
+				<label class="block text-sm font-medium">
+					Comment
+					<textarea
+						bind:this={field}
+						class={inputClass}
+						rows="3"
+						maxlength={MAX_COMMENT_LENGTH}
+						required
+						bind:value={text}></textarea>
+				</label>
+				<div class="flex gap-2">
+					<button type="submit" class="btn-accent" disabled={busy}>Post</button>
+					<button type="button" class="btn-quiet" onclick={closeForm}>Cancel</button>
+				</div>
+			</form>
+		{:else}
+			<div>
+				<button type="button" class="btn-quiet" bind:this={opener} onclick={openForm}>
+					Add a comment
+				</button>
+			</div>
+		{/if}
 	{:else if session.loaded}
 		<p class="text-sm text-ink-muted">
 			<a class="underline hover:text-ink" href={resolve('/login')}>Log in</a> to comment.

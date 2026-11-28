@@ -41,7 +41,8 @@ test('an anonymous visitor reads comments as text and is invited to log in', asy
 	await page.goto('/tunes/tune-2');
 
 	await expect(page.getByTestId('comment')).toContainText('<b>hi</b>');
-	await expect(page.getByRole('textbox', { name: 'Add a comment' })).toHaveCount(0);
+	await expect(page.getByRole('textbox')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Add a comment' })).toHaveCount(0);
 	await expect(
 		page.getByRole('region', { name: /Comments/ }).getByRole('link', { name: 'Log in' })
 	).toBeVisible();
@@ -51,10 +52,14 @@ test('post a comment, then delete it with the keyboard-reachable button', async 
 	await mockApi(page);
 	await page.goto('/tunes/tune-2');
 
-	await page.getByRole('textbox', { name: 'Add a comment' }).fill('Lovely tune');
+	await expect(page.getByRole('textbox', { name: 'Comment' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Add a comment' }).click();
+	await expect(page.getByRole('textbox', { name: 'Comment' })).toBeFocused();
+	await page.getByRole('textbox', { name: 'Comment' }).fill('Lovely tune');
 	await page.getByRole('button', { name: 'Post' }).click();
 	await expect(page.getByTestId('comment')).toContainText('Lovely tune');
-	await expect(page.getByRole('textbox', { name: 'Add a comment' })).toHaveValue('');
+	await expect(page.getByRole('textbox', { name: 'Comment' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Add a comment' })).toBeFocused();
 
 	await page.getByRole('button', { name: 'Delete comment by Alice Liddell' }).click();
 	await expect(page.getByTestId('comment')).toHaveCount(0);
