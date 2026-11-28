@@ -10,6 +10,7 @@ import org.tunelad.infrastructure.TransactionalEvents;
 import org.tunelad.tune.DanceType;
 import org.tunelad.tune.TuneCatalog;
 import org.tunelad.tune.TuneDTO;
+import org.tunelad.tune.TunePage;
 import org.tunelad.tune.event.TuneChanged;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -79,8 +80,15 @@ public class TuneService implements TuneCatalog {
 		return events.publish(new TuneChanged(tune.id())).thenReturn(tune);
 	}
 
-	public Flux<TuneDTO> list(DanceType type, String text) {
-		return tunes.search(type, text);
+	/** A page of at most {@code limit} Tunes after the cursor {@code after} (the first page when null). */
+	public Mono<TunePage> list(DanceType type, String text, String after, int limit) {
+		return Mono.fromSupplier(() -> after == null || after.isBlank() ? null : TuneCursor.decode(after))
+				.map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
+				.flatMap(cursor -> tunes.search(type, text, cursor.orElse(null), limit + 1).collectList()).map(found -> {
+			var page = found.subList(0, Math.min(limit, found.size()));
+			var next = found.size() > limit ? page.get(page.size() - 1).cursor().encode() : null;
+			return new TunePage(page.stream().map(Tunes.Positioned::tune).toList(), next);
+		});
 	}
 
 	@Override

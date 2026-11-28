@@ -1,4 +1,5 @@
 import { request } from '#lib/api.js';
+import type { Page } from '#lib/paging.svelte.js';
 import type { ArtistKind } from '#lib/artists.js';
 import type { IdentificationState } from '../tracks/Tracks.js';
 
@@ -86,8 +87,10 @@ export default class TuneService {
 		return res.ok ? res.json() : [];
 	}
 
-	async findAll(danceType = '', text = ''): Promise<Tune[]> {
+	/** A page of the tunes by name; `after` is the `nextCursor` of the previous page (none for the first). */
+	async findAll(danceType = '', text = '', after: string | null = null): Promise<Page<Tune>> {
 		const params = new URLSearchParams();
+		if (after) params.set('after', after);
 		if (danceType) params.set('danceType', danceType);
 		if (text.trim()) params.set('q', text.trim());
 		const res = await request(this.fetch, 'GET', `tunes?${params}`);

@@ -22,7 +22,7 @@
 
 	async function search() {
 		try {
-			found = await tuneService.findAll('', text);
+			found = (await tuneService.findAll('', text)).items;
 		} catch {
 			found = [];
 		}

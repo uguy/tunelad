@@ -4,33 +4,25 @@
 	import { session } from '#lib/session.svelte.js';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
+	import { PagedList } from '#lib/paging.svelte.js';
+	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
 	import DumpImport from './DumpImport.svelte';
-	import TuneService, { type Tune } from './Tunes.js';
+	import TuneService from './Tunes.js';
 
 	const service = new TuneService();
 
-	let tunes = $state.raw<Tune[]>([]);
 	let danceTypes = $state.raw<string[]>([]);
 	let danceType = $state('');
 	let text = $state('');
-	let status = $state<'loading' | 'ready' | 'error'>('loading');
-
-	async function refresh() {
-		try {
-			tunes = await service.findAll(danceType, text);
-			status = 'ready';
-		} catch {
-			status = 'error';
-		}
-	}
+	const list = new PagedList((after) => service.findAll(danceType, text, after));
 
 	onMount(async () => {
 		danceTypes = await service.danceTypes();
-		await refresh();
+		await list.reset();
 	});
 
 	// Tunes created or imported elsewhere, and what was missed while the live connection was down
-	onMount(() => refreshOnLive(live, ['tune.changed'], () => void refresh()));
+	onMount(() => refreshOnLive(live, ['tune.changed'], () => void list.reload()));
 
 	const inputClass =
 		'mt-1 block w-full rounded-md border-line text-sm focus:border-accent focus:ring-accent';
@@ -49,7 +41,7 @@
 	</div>
 
 	{#if session.account?.admin}
-		<DumpImport ondone={refresh} />
+		<DumpImport ondone={() => list.reset()} />
 	{/if}
 
 	<form
@@ -58,16 +50,27 @@
 		aria-label="filter tunes"
 		onsubmit={(e) => {
 			e.preventDefault();
-			void refresh();
+			void list.reset();
 		}}
 	>
 		<label class="block text-sm font-medium">
 			Search
-			<input class={inputClass} type="search" name="q" bind:value={text} oninput={refresh} />
+			<input
+				class={inputClass}
+				type="search"
+				name="q"
+				bind:value={text}
+				oninput={() => void list.reset()}
+			/>
 		</label>
 		<label class="block text-sm font-medium">
 			Dance type
-			<select class={inputClass} name="danceType" bind:value={danceType} onchange={refresh}>
+			<select
+				class={inputClass}
+				name="danceType"
+				bind:value={danceType}
+				onchange={() => void list.reset()}
+			>
 				<option value="">All</option>
 				{#each danceTypes as type (type)}
 					<option value={type}>{type}</option>
@@ -76,15 +79,15 @@
 		</label>
 	</form>
 
-	{#if status === 'error'}
+	{#if list.status === 'error' && list.items.length === 0}
 		<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
 			The tunes could not be loaded.
 		</p>
-	{:else if status === 'ready' && tunes.length === 0}
+	{:else if list.status === 'ready' && list.items.length === 0}
 		<p class="card p-6 text-ink-muted">No tunes found.</p>
 	{:else}
 		<ul class="card divide-y divide-line" aria-label="tunes">
-			{#each tunes as tune (tune.id)}
+			{#each list.items as tune (tune.id)}
 				<li>
 					<a
 						href={resolve('/tunes/[id]', { id: tune.id })}
@@ -96,5 +99,6 @@
 				</li>
 			{/each}
 		</ul>
+		<InfiniteScroll {list} label="tunes" />
 	{/if}
 </section>

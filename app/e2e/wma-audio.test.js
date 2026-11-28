@@ -69,7 +69,9 @@ async function mockApi(page, context, tracks) {
 	);
 	await page.route('**/api/tracks/search*', (route) => route.fulfill({ json: tracks }));
 	await page.route('**/api/sets?*', (route) => route.fulfill({ json: [REEL] }));
-	await page.route('**/api/tunes?*', (route) => route.fulfill({ json: [COOLEYS] }));
+	await page.route('**/api/tunes?*', (route) =>
+		route.fulfill({ json: { items: [COOLEYS], nextCursor: null } })
+	);
 	await page.route('**/api/tracks', (route) => {
 		if (route.request().method() !== 'POST') return route.fallback();
 		server.uploads.push(route.request());

@@ -1,6 +1,7 @@
 package org.tunelad.tune.web;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -21,7 +22,9 @@ import org.springframework.web.server.ResponseStatusException;
 import org.tunelad.account.AccountRef;
 import org.tunelad.account.CurrentAccount;
 import org.tunelad.tune.DanceType;
+import org.tunelad.infrastructure.BadRequestException;
 import org.tunelad.tune.TuneDTO;
+import org.tunelad.tune.TunePage;
 import org.tunelad.tune.internal.TuneDumpImport;
 import org.tunelad.tune.internal.TuneService;
 import org.tunelad.tune.internal.TuneSource.SourceUnavailableException;
@@ -38,6 +41,8 @@ public class TuneController {
 	@Schema(description = "A tune to import from thesession.org")
 	public record ImportRequest(@Schema(description = "thesession.org tune id", requiredMode = Schema.RequiredMode.REQUIRED) Integer id) {}
 
+	private static final int MAX_LIMIT = 100;
+
 	private final TuneService tunes;
 	private final TuneDumpImport dumpImport;
 	private final CurrentAccount currentAccount;
@@ -51,12 +56,17 @@ public class TuneController {
 	}
 
 	@GetMapping(value = "api/tunes", produces = MediaType.APPLICATION_JSON_VALUE)
-	@Operation(summary = "List tunes", description = "Tunes ordered by name, optionally of one dance type and matching a text in the name or an alias.")
-	@ApiResponse(responseCode = "200", description = "The tunes",
-			content = @Content(array = @ArraySchema(schema = @Schema(implementation = TuneDTO.class))))
-	@ApiResponse(responseCode = "400", description = "Unknown dance type", content = @Content)
-	public Flux<TuneDTO> list(@RequestParam(required = false) String danceType, @RequestParam(required = false) String q) {
-		return tunes.list(danceType == null || danceType.isBlank() ? null : DanceType.parse(danceType), q);
+	@Operation(summary = "List tunes", description = "A page of tunes ordered by name, optionally of one dance type and matching a text in the name or an alias. "
+			+ "Pass the nextCursor of a page as `after` to get the following one; nextCursor is null on the last page.")
+	@ApiResponse(responseCode = "200", description = "The page of tunes")
+	@ApiResponse(responseCode = "400", description = "Unknown dance type, a limit outside 1 to 100, or an after that is not a cursor", content = @Content)
+	public Mono<TunePage> list(@RequestParam(required = false) String danceType, @RequestParam(required = false) String q,
+			@Parameter(description = "Page size, 1 to 100") @RequestParam(defaultValue = "50") int limit,
+			@Parameter(description = "The nextCursor of the previous page; omit for the first page") @RequestParam(required = false) String after) {
+		if (limit < 1 || limit > MAX_LIMIT) {
+			return Mono.error(new BadRequestException("limit must be between 1 and " + MAX_LIMIT));
+		}
+		return tunes.list(danceType == null || danceType.isBlank() ? null : DanceType.parse(danceType), q, after, limit);
 	}
 
 	@GetMapping(value = "api/tunes/{id}", produces = MediaType.APPLICATION_JSON_VALUE)

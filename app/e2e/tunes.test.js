@@ -59,7 +59,10 @@ async function mockApi(page, { loggedIn = true, performances = [] } = {}) {
 		const url = new URL(route.request().url());
 		const type = url.searchParams.get('danceType');
 		return route.fulfill({
-			json: [COOLEYS, KESH].filter((t) => !type || t.danceType === type)
+			json: {
+				items: [COOLEYS, KESH].filter((t) => !type || t.danceType === type),
+				nextCursor: null
+			}
 		});
 	});
 	await page.route('**/api/tunes/import', (route) => {
@@ -84,6 +87,86 @@ test('tunes are listed and filtered by dance type', async ({ page }) => {
 	await page.getByLabel('Dance type').selectOption('jig');
 
 	await expect(page.getByTestId('tune-name')).toHaveText(['The Kesh']);
+});
+
+/** `count` tunes "Tune 001"..., served 50 at a time by a cursor that is the index of the next one. */
+async function mockManyTunes(page, state) {
+	state.count = 120;
+	state.requests = [];
+	await page.route('**/api/tunes?*', (route) => {
+		const url = new URL(route.request().url());
+		state.requests.push(url.search);
+		if (state.failAfter && url.searchParams.get('after') === state.failAfter) {
+			state.failAfter = null;
+			return route.fulfill({ status: 500 });
+		}
+		const type = url.searchParams.get('danceType');
+		const total = type ? 10 : state.count;
+		const from = Number(url.searchParams.get('after') ?? 0);
+		const to = Math.min(from + 50, total);
+		const items = Array.from({ length: to - from }, (_, i) => {
+			const n = from + i + 1;
+			return { ...KESH, id: `tune-${n}`, name: `Tune ${String(n).padStart(3, '0')}` };
+		});
+		return route.fulfill({ json: { items, nextCursor: to < total ? String(to) : null } });
+	});
+}
+
+test('scrolling to the end of the list loads the next page', async ({ page }) => {
+	await mockApi(page);
+	const state = {};
+	await mockManyTunes(page, state);
+	await page.goto('/tunes');
+	await expect(page.getByTestId('tune-name')).toHaveCount(50);
+
+	await page.getByTestId('more').scrollIntoViewIfNeeded();
+
+	await expect(page.getByTestId('tune-name')).toHaveCount(100);
+	await page.getByTestId('more').scrollIntoViewIfNeeded();
+	await expect(page.getByTestId('tune-name')).toHaveCount(120);
+	await expect(page.getByRole('button', { name: 'Load more tunes' })).toHaveCount(0);
+});
+
+test('the Load more button loads the next page from the keyboard', async ({ page }) => {
+	await mockApi(page);
+	await mockManyTunes(page, {});
+	await page.goto('/tunes');
+	await expect(page.getByTestId('tune-name')).toHaveCount(50);
+
+	await page.getByRole('button', { name: 'Load more tunes' }).focus();
+	await page.keyboard.press('Enter');
+
+	await expect(page.getByTestId('tune-name').nth(99)).toHaveText('Tune 100');
+});
+
+test('changing the dance type starts again from the first page', async ({ page }) => {
+	await mockApi(page);
+	await mockManyTunes(page, {});
+	await page.goto('/tunes');
+	await page.getByRole('button', { name: 'Load more tunes' }).click();
+	await expect(page.getByTestId('tune-name')).toHaveCount(100);
+
+	await page.getByLabel('Dance type').selectOption('jig');
+
+	await expect(page.getByTestId('tune-name')).toHaveCount(10);
+});
+
+test('a failing page keeps the loaded tunes and Load more retries it', async ({ page }) => {
+	await mockApi(page);
+	const state = {};
+	await mockManyTunes(page, state);
+	state.failAfter = '50';
+	await page.goto('/tunes');
+	await expect(page.getByTestId('tune-name')).toHaveCount(50);
+
+	await page.getByRole('button', { name: 'Load more tunes' }).click();
+	await expect(page.getByRole('alert')).toHaveText('More tunes could not be loaded.');
+	await expect(page.getByTestId('tune-name')).toHaveCount(50);
+
+	await page.getByRole('button', { name: 'Load more tunes' }).click();
+
+	await expect(page.getByTestId('tune-name')).toHaveCount(100);
+	await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('import from the UI', async ({ page }) => {

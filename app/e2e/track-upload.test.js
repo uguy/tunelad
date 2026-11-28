@@ -48,7 +48,9 @@ async function mockApi(page, context, account) {
 	await page.route('**/api/tracks/search*', (route) => route.fulfill({ json: [MOSSY_BANKS] }));
 	// The sets to choose from, and the tunes and set creation of the set builder
 	await page.route('**/api/sets?*', (route) => route.fulfill({ json: [REEL_AND_JIG] }));
-	await page.route('**/api/tunes?*', (route) => route.fulfill({ json: [COOLEYS, KESH] }));
+	await page.route('**/api/tunes?*', (route) =>
+		route.fulfill({ json: { items: [COOLEYS, KESH], nextCursor: null } })
+	);
 	await page.route('**/api/sets', (route) => {
 		const ids = route.request().postDataJSON().tuneIds;
 		const tunes = ids.map((id) => [COOLEYS, KESH].find((tune) => tune.id === id));

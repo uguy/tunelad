@@ -69,25 +69,37 @@ class Tunes {
 		return client.sql("SELECT " + COLUMNS + " FROM tune_tunes WHERE source_id = :source").bind("source", sourceId).map(Tunes::map).one();
 	}
 
-	/** Tunes by name, optionally of a Dance type and with the text in the name or an alias, ignoring case. */
-	Flux<TuneDTO> search(DanceType type, String text) {
-		var sql = new StringBuilder("SELECT " + COLUMNS + " FROM tune_tunes WHERE true");
+	/**
+	 * The Tunes after the cursor (from the start when null), by name, optionally of a Dance type and with the text in
+	 * the name or an alias, ignoring case. Reads up to {@code limit} Tunes with their cursors.
+	 */
+	Flux<Positioned> search(DanceType type, String text, TuneCursor after, int limit) {
+		var sql = new StringBuilder("SELECT " + COLUMNS + ", lower(name) AS sort_name FROM tune_tunes WHERE true");
 		if (type != null) {
 			sql.append(" AND dance_type = :type");
 		}
 		if (text != null && !text.isBlank()) {
 			sql.append(" AND (name ILIKE :q OR EXISTS (SELECT 1 FROM unnest(aliases) alias WHERE alias ILIKE :q))");
 		}
-		sql.append(" ORDER BY lower(name), id");
-		var spec = client.sql(sql.toString());
+		if (after != null) {
+			sql.append(" AND (lower(name), id) > (:afterName, :afterId)");
+		}
+		sql.append(" ORDER BY lower(name), id LIMIT :limit");
+		var spec = client.sql(sql.toString()).bind("limit", limit);
 		if (type != null) {
 			spec = spec.bind("type", type.value());
 		}
 		if (text != null && !text.isBlank()) {
 			spec = spec.bind("q", "%" + text.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
 		}
-		return spec.map(Tunes::map).all();
+		if (after != null) {
+			spec = spec.bind("afterName", after.name()).bind("afterId", after.id());
+		}
+		return spec.map(row -> new Positioned(map(row), new TuneCursor(row.get("sort_name", String.class), row.get("id", String.class)))).all();
 	}
+
+	/** A Tune and the cursor that comes right after it. */
+	record Positioned(TuneDTO tune, TuneCursor cursor) {}
 
 	private static TuneDTO map(Readable row) {
 		var aliases = row.get("aliases", String[].class);
