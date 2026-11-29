@@ -22,6 +22,6 @@
 ## 5. Finish
 
 - [ ] 5.1 Run `cd app && bun run format`; check both themes and a phone width for the card title row
-- [ ] 5.2 Confirm no `GLOSSARY.md` term changes; update `README.adoc` features if user-visible
-- [ ] 5.3 Run `./mvnw clean verify`
+- [x] 5.2 Confirm no `GLOSSARY.md` term changes; update `README.adoc` features if user-visible
+- [x] 5.3 Run `./mvnw clean verify`
 - [ ] 5.4 Archive the change on the branch (`/openspec-archive-change`), then push and open the PR titled `feat(ui): group owner actions behind a menu`, body with `Closes #886`
