@@ -57,4 +57,14 @@ describe('Menu', () => {
 
 		await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
 	});
+
+	it('ends its button with a chevron by default', async () => {
+		render(MenuHarness);
+		expect(document.querySelector('button svg')).not.toBeNull();
+	});
+
+	it('drops the chevron on request', async () => {
+		render(MenuHarness, { chevron: false });
+		expect(document.querySelector('button svg')).toBeNull();
+	});
 });
