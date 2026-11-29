@@ -13,6 +13,6 @@
 ## 3. Wrap-up
 
 - [x] 3.1 Update `GLOSSARY.md` only if a term changed (none expected)
-- [ ] 3.2 Run `./mvnw clean verify`; README.adoc features need no update (not user-visible as a feature)
-- [ ] 3.3 Archive the change on the branch (`/openspec-archive-change`)
+- [x] 3.2 Run `./mvnw clean verify`; README.adoc features need no update (not user-visible as a feature)
+- [x] 3.3 Archive the change on the branch (`/openspec-archive-change`)
 - [ ] 3.4 Push and open the PR titled `fix(ui): wrap the track title on mobile`, body ending with `Closes #883`
