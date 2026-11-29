@@ -61,7 +61,8 @@ test('post a comment, then delete it with the keyboard-reachable button', async 
 	await expect(page.getByRole('textbox', { name: 'Comment' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Add a comment' })).toBeFocused();
 
-	await page.getByRole('button', { name: 'Delete comment by Alice Liddell' }).click();
+	await page.getByRole('button', { name: 'actions for comment by Alice Liddell' }).click();
+	await page.getByRole('menuitem', { name: 'Delete comment by Alice Liddell' }).click();
 	await expect(page.getByTestId('comment')).toHaveCount(0);
 });
 
@@ -71,8 +72,9 @@ test('edit and delete are offered on own comments only', async ({ page }) => {
 	});
 	await page.goto('/tunes/tune-2');
 
-	await expect(page.getByRole('button', { name: 'Edit comment by Alice Liddell' })).toBeVisible();
-	await expect(page.getByRole('button', { name: /comment by Bob/ })).toHaveCount(0);
+	await page.getByRole('button', { name: 'actions for comment by Alice Liddell' }).click();
+	await expect(page.getByRole('menuitem', { name: 'Edit comment by Alice Liddell' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'actions for comment by Bob' })).toHaveCount(0);
 });
 
 // --- Track cards: the thread stays closed until asked for -------------------------------------

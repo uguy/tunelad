@@ -10,14 +10,14 @@
 
 ## 3. Track card actions
 
-- [ ] 3.1 In `TrackList.svelte`, replace the Edit/Delete pills by a `Menu` (kebab, `label` "actions for track {title}") with Edit then Delete (`text-danger`) items keeping the aria-labels "edit track {title}" / "delete track {title}"
-- [ ] 3.2 Update `TrackList*.svelte.test.ts` and the Playwright tests (`track-ownership`, `track-performances`, `responsive`, `wma-audio`) to open the menu; add a test for order, danger colour and keyboard (Escape returns focus)
-- [ ] 3.3 Run `svelte-autofixer` on `TrackList.svelte`; commit `feat(ui): group a track's owner actions behind a menu`
+- [x] 3.1 In `TrackList.svelte`, replace the Edit/Delete pills by a `Menu` (kebab, `label` "actions for track {title}") with Edit then Delete (`text-danger`) items keeping the aria-labels "edit track {title}" / "delete track {title}"
+- [x] 3.2 Update `TrackList*.svelte.test.ts` and the Playwright tests (`track-ownership`, `track-performances`, `responsive`, `wma-audio`) to open the menu; add a test for order, danger colour and keyboard (Escape returns focus)
+- [x] 3.3 Run `svelte-autofixer` on `TrackList.svelte`; commit `feat(ui): group a track's owner actions behind a menu`
 
 ## 4. Comment actions
 
-- [ ] 4.1 In `Comments.svelte`, replace the Edit/Delete buttons by the same menu (label "actions for comment by {author}"), items keeping "Edit comment by X" / "Delete comment by X"
-- [ ] 4.2 Update `Comments.svelte.test.ts` and `e2e/comments.test.js`; run `svelte-autofixer`; commit `feat(ui): group a comment's actions behind a menu`
+- [x] 4.1 In `Comments.svelte`, replace the Edit/Delete buttons by the same menu (label "actions for comment by {author}"), items keeping "Edit comment by X" / "Delete comment by X"
+- [x] 4.2 Update `Comments.svelte.test.ts` and `e2e/comments.test.js`; run `svelte-autofixer`; commit `feat(ui): group a comment's actions behind a menu`
 
 ## 5. Finish
 
