@@ -37,7 +37,7 @@ const LISTED = {
 };
 const WHOLE = { ...LISTED, set: SET, performances: PERFORMANCES };
 
-async function openTracks(page, context) {
+async function openTracks(page, context, whole = WHOLE) {
 	await page.route('**/api/tracks/*/waveform', (route) =>
 		route.fulfill({ json: { status: 'FAILED', peaks: [] } })
 	);
@@ -53,10 +53,10 @@ async function openTracks(page, context) {
 	await page.route('**/api/tracks/track-1', (route) => {
 		if (route.request().method() === 'PUT') {
 			return route.fulfill({
-				json: { ...WHOLE, performances: route.request().postDataJSON().performances }
+				json: { ...whole, performances: route.request().postDataJSON().performances }
 			});
 		}
-		return route.fulfill({ json: WHOLE });
+		return route.fulfill({ json: whole });
 	});
 	await page.goto('/tracks');
 	await expect(page.getByText('Knees Up')).toBeVisible();
@@ -77,10 +77,7 @@ test('performances shown with the track', async ({ page, context }) => {
 });
 
 test('a track without a set shows no tunes', async ({ page, context }) => {
-	await openTracks(page, context);
-	await page.route('**/api/tracks/track-1', (route) =>
-		route.fulfill({ json: { ...LISTED, set: null, performances: [] } })
-	);
+	await openTracks(page, context, { ...LISTED, set: null, performances: [] });
 
 	await page.getByRole('button', { name: 'show track Knees Up detail button' }).click();
 
@@ -159,8 +156,7 @@ const IDENTIFIED = {
 };
 
 test('each performance says where it stands in identification', async ({ page, context }) => {
-	await openTracks(page, context);
-	await page.route('**/api/tracks/track-1', (route) => route.fulfill({ json: IDENTIFIED }));
+	await openTracks(page, context, IDENTIFIED);
 
 	await page.getByRole('button', { name: 'show track Knees Up detail button' }).click();
 
@@ -170,8 +166,7 @@ test('each performance says where it stands in identification', async ({ page, c
 });
 
 test('the edit form shows the state next to each tune', async ({ page, context }) => {
-	await openTracks(page, context);
-	await page.route('**/api/tracks/track-1', (route) => route.fulfill({ json: IDENTIFIED }));
+	await openTracks(page, context, IDENTIFIED);
 
 	await page.getByRole('button', { name: 'actions for track Knees Up' }).click();
 	await page.getByRole('menuitem', { name: 'edit track Knees Up' }).click();
@@ -182,8 +177,7 @@ test('the edit form shows the state next to each tune', async ({ page, context }
 });
 
 test('the owner asks for identification again', async ({ page, context }) => {
-	await openTracks(page, context);
-	await page.route('**/api/tracks/track-1', (route) => route.fulfill({ json: IDENTIFIED }));
+	await openTracks(page, context, IDENTIFIED);
 	const posts = [];
 	await page.route('**/api/tracks/track-1/identification', (route) => {
 		posts.push(route.request().headers()['x-xsrf-token']);
@@ -200,8 +194,7 @@ test('the owner asks for identification again', async ({ page, context }) => {
 });
 
 test('a refused request is reported', async ({ page, context }) => {
-	await openTracks(page, context);
-	await page.route('**/api/tracks/track-1', (route) => route.fulfill({ json: IDENTIFIED }));
+	await openTracks(page, context, IDENTIFIED);
 	await page.route('**/api/tracks/track-1/identification', (route) =>
 		route.fulfill({ status: 403 })
 	);
