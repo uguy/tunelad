@@ -61,3 +61,44 @@ test('the player bar does not cover the end of the page', async ({ page }) => {
 	const end = await footer.boundingBox();
 	expect(end.y + end.height).toBeLessThanOrEqual(bar.y + 1);
 });
+
+test('a track title is readable in full on a phone', async ({ page }) => {
+	const longTitle = 'The Humours of Lissadell, Kesh Jig and Tobin\u2019s Favourite at the Fleadh';
+	await page.setViewportSize({ width: 390, height: 844 });
+	// the owner sees the most controls: Favourite, add to Playlist, Edit and Delete
+	await page.route('**/api/me', (route) =>
+		route.fulfill({ json: { ...TRACK.owner, email: 'alice@example.org' } })
+	);
+	await page.route('**/api/favourites*', (route) => route.fulfill({ json: [] }));
+	await page.route('**/api/playlists*', (route) => route.fulfill({ json: [] }));
+	await page.route('**/api/tracks/search*', (route) =>
+		route.fulfill({ json: { items: [{ ...TRACK, title: longTitle }], nextCursor: null } })
+	);
+	await page.goto('/tracks');
+	const title = page.getByTestId('track-title').first();
+	await expect(title).toHaveText(longTitle);
+	// wrapped over at most two lines, and not cut off by a clamp or an ellipsis
+	const { lines, clipped } = await title.evaluate((element) => {
+		const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
+		return {
+			lines: Math.round(element.getBoundingClientRect().height / lineHeight),
+			clipped: element.scrollHeight > element.clientHeight + 1
+		};
+	});
+	expect(lines).toBeLessThanOrEqual(2);
+	expect(clipped).toBe(false);
+	// the controls sit below the title
+	const favourite = await page
+		.getByRole('button', { name: /^favourite track/i })
+		.first()
+		.boundingBox();
+	const heading = await title.boundingBox();
+	expect(favourite.y).toBeGreaterThanOrEqual(heading.y + heading.height - 1);
+	const remove = await page.getByRole('button', { name: /^delete track/i }).boundingBox();
+	expect(remove.y).toBeGreaterThanOrEqual(heading.y + heading.height - 1);
+	expect(remove.x + remove.width).toBeLessThanOrEqual(390);
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+	);
+	expect(overflow).toBeLessThanOrEqual(0);
+});
