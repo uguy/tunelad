@@ -78,7 +78,8 @@ async function openTracks(page, { account = ALICE, tracks = [KNEES_UP, MOSSY_BAN
 		library: tracks,
 		waveform: { status: 'PENDING', peaks: [] },
 		searches: [],
-		waveformRequests: 0
+		waveformRequests: 0,
+		commentCounts: {}
 	};
 	await fakeLiveStream(page);
 	await page.route('**/api/me', (route) =>
@@ -88,6 +89,9 @@ async function openTracks(page, { account = ALICE, tracks = [KNEES_UP, MOSSY_BAN
 		server.waveformRequests++;
 		return route.fulfill({ json: server.waveform });
 	});
+	await page.route('**/api/tracks/comment-counts*', (route) =>
+		route.fulfill({ json: server.commentCounts })
+	);
 	await page.route('**/api/tracks/search*', (route) => {
 		server.searches.push(new URL(route.request().url()).searchParams.get('q'));
 		return route.fulfill({ json: { items: server.library, nextCursor: null } });
@@ -97,6 +101,20 @@ async function openTracks(page, { account = ALICE, tracks = [KNEES_UP, MOSSY_BAN
 	await page.waitForFunction(() => window.__live?.opened() === 1);
 	return server;
 }
+
+test.describe('comment counts', () => {
+	test('a count follows a comment posted elsewhere', async ({ page }) => {
+		const server = await openTracks(page, { tracks: [KNEES_UP] });
+		server.commentCounts = { [KNEES_UP.id]: 2 };
+		await emit(page, 'comment.changed', KNEES_UP.id);
+		await expect(page.getByRole('button', { name: 'Comments (2)' })).toBeVisible();
+
+		server.commentCounts = { [KNEES_UP.id]: 3 };
+		await emit(page, 'comment.changed', KNEES_UP.id);
+
+		await expect(page.getByRole('button', { name: 'Comments (3)' })).toBeVisible();
+	});
+});
 
 test.describe('waveforms', () => {
 	test('a waveform appears without a reload once it is computed', async ({ page }) => {

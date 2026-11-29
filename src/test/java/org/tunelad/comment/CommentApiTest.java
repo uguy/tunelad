@@ -50,6 +50,41 @@ class CommentApiTest extends AbstractApiTest {
         }
     }
 
+    // --- Requirement: Count the Comments of several Tracks ----------------------------------
+
+    @Test
+    void counts_for_a_page_of_tracks() {
+        var kneesUp = uploadOk("Knees Up", "A reel and a song", KNEES_UP_MP3);
+        var quiet = uploadOk("Quiet One", "A slow air", KNEES_UP_MP3);
+        post("tracks", kneesUp.id(), "One", UPLOADER_TOKEN).expectStatus().isCreated();
+        post("tracks", kneesUp.id(), "Two", BOB_TOKEN).expectStatus().isCreated();
+
+        var counts = counts(kneesUp.id(), quiet.id());
+
+        assertThat(counts).containsEntry(kneesUp.id(), 2).containsEntry(quiet.id(), 0).hasSize(2);
+    }
+
+    @Test
+    void unknown_track_has_no_comments() {
+        assertThat(counts("unknown")).containsEntry("unknown", 0);
+    }
+
+    @Test
+    void too_many_ids() {
+        var ids = java.util.stream.IntStream.range(0, 101).mapToObj(i -> "t" + i).toList();
+
+        client.get().uri(b -> b.path("/api/tracks/comment-counts").queryParam("ids", ids).build())
+                .exchange().expectStatus().isBadRequest();
+        client.get().uri("/api/tracks/comment-counts").exchange().expectStatus().isBadRequest();
+    }
+
+    Map<String, Integer> counts(String... ids) {
+        return client.get().uri(b -> b.path("/api/tracks/comment-counts").queryParam("ids", (Object[]) ids).build())
+                .exchange().expectStatus().isOk()
+                .expectBody(new org.springframework.core.ParameterizedTypeReference<Map<String, Integer>>() { })
+                .returnResult().getResponseBody();
+    }
+
     // --- Requirement: Post a comment ---------------------------------------------------------
 
     @Test

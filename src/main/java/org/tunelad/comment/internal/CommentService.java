@@ -41,6 +41,16 @@ public class CommentService {
         return requireSubject(type, subjectId).thenMany(comments.findBySubject(type, subjectId));
     }
 
+    /** The number of Comments on each of the Tracks, 0 for a Track without any or that does not exist. */
+    @ReactiveTransactional(readOnly = true)
+    public Mono<java.util.Map<String, Long>> countOfTracks(java.util.Collection<String> trackIds) {
+        return comments.countBySubjects(SubjectType.TRACK, trackIds).map(found -> {
+            var counts = new java.util.LinkedHashMap<String, Long>();
+            trackIds.forEach(id -> counts.put(id, found.getOrDefault(id, 0L)));
+            return counts;
+        });
+    }
+
     /** Posts a Comment on the subject for the account, and announces it once committed. */
     @ReactiveTransactional
     public Mono<CommentDTO> post(AccountRef author, SubjectType type, String subjectId, String text) {

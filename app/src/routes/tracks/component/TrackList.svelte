@@ -4,6 +4,8 @@
 	import Icon from '#lib/Icon.svelte';
 	import FavouriteButton from '#lib/FavouriteButton.svelte';
 	import Comments from '#lib/Comments.svelte';
+	import CommentService from '#lib/comments.js';
+	import { refreshOnLive } from '#lib/liveRefresh.js';
 	import AddToPlaylist from '#lib/AddToPlaylist.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Waveform from '#lib/Waveform.svelte';
@@ -155,6 +157,30 @@
 		if (!playable(tracks[index])) return;
 		player.playFrom(tracks, index, fraction);
 	}
+
+	const commentService = new CommentService();
+	/** The number of comments of each displayed track, known once fetched. */
+	let commentCounts = $state<Record<string, number>>({});
+	/** Track ids whose comments are shown. */
+	let commentsOpen = $state<Record<string, boolean>>({});
+
+	async function loadCommentCounts() {
+		const ids = tracks.map((track) => track.id);
+		if (!ids.length) return;
+		try {
+			const counts = await commentService.countTracks(ids);
+			if (alive) commentCounts = { ...commentCounts, ...counts };
+		} catch {
+			// The toggle then shows no count; the comments themselves still open
+		}
+	}
+
+	// Counted again when the displayed tracks change, and when anyone comments
+	$effect(() => {
+		void tracks.map((track) => track.id).join();
+		void loadCommentCounts();
+	});
+	$effect(() => refreshOnLive(live, ['comment.changed'], () => void loadCommentCounts()));
 
 	/** Track ids whose description is shown. */
 	let expanded = $state<Record<string, boolean>>({});
@@ -374,6 +400,15 @@
 						<button
 							type="button"
 							class="ml-auto inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink"
+							aria-expanded={!!commentsOpen[track.id]}
+							aria-controls="track-comments-{track.id}"
+							onclick={() => (commentsOpen[track.id] = !commentsOpen[track.id])}
+						>
+							Comments{commentCounts[track.id] === undefined ? '' : ` (${commentCounts[track.id]})`}
+						</button>
+						<button
+							type="button"
+							class="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink"
 							aria-label="show track {track.title} detail button"
 							aria-expanded={!!expanded[track.id]}
 							onclick={() => toggle(track.id)}
@@ -492,9 +527,11 @@
 						<p role="alert" class="mt-2 text-sm text-danger">{errors[track.id]}</p>
 					{/if}
 
-					<div class="mt-4 border-t border-line pt-3">
-						<Comments subject="tracks" id={track.id} />
-					</div>
+					{#if commentsOpen[track.id]}
+						<div id="track-comments-{track.id}" class="mt-3 border-t border-line pt-3">
+							<Comments subject="tracks" id={track.id} />
+						</div>
+					{/if}
 				</div>
 			</article>
 		{/each}
