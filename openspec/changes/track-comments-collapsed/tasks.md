@@ -14,17 +14,17 @@
 
 ## 3. Frontend: collapsed comments on the Track card
 
-- [ ] 3.1 Add `counts(ids)` to `app/src/lib/comments.ts` with a unit test in `comments.test.ts`
-- [ ] 3.2 In `TrackList.svelte`, load counts for the displayed Tracks, refresh them with `refreshOnLive` on `comment.changed`, and render the `Comments (N)` disclosure button on the card; mount `<Comments>` only when open (use `svelte-autofixer`)
-- [ ] 3.3 Update `Comments.svelte` (optional change callback) and `Comments.svelte.test.ts` as needed
-- [ ] 3.4 Update Playwright: `comments.test.js` (closed by default, count, keyboard open, post updates count, live update) and the track e2e mocks that stub `**/api/tracks/*/comments` (`track-ownership`, `track-performances`, `live-updates`, `recorded-by`, `tune-heard-in`) so they also stub the counts route
-- [ ] 3.5 `cd app && bun run format`; check `palette.test.ts` passes (theme tokens only)
-- [ ] 3.6 Commit: `feat(ui): collapse the comments of a track card`
+- [x] 3.1 Add `counts(ids)` to `app/src/lib/comments.ts` with a unit test in `comments.test.ts`
+- [x] 3.2 In `TrackList.svelte`, load counts for the displayed Tracks, refresh them with `refreshOnLive` on `comment.changed`, and render the `Comments (N)` disclosure button on the card; mount `<Comments>` only when open (use `svelte-autofixer`)
+- [x] 3.3 Update `Comments.svelte` (optional change callback) and `Comments.svelte.test.ts` as needed
+- [x] 3.4 Update Playwright: `comments.test.js` (closed by default, count, keyboard open, post updates count, live update) and the track e2e mocks that stub `**/api/tracks/*/comments` (`track-ownership`, `track-performances`, `live-updates`, `recorded-by`, `tune-heard-in`) so they also stub the counts route
+- [x] 3.5 `cd app && bun run format`; check `palette.test.ts` passes (theme tokens only)
+- [x] 3.6 Commit: `feat(ui): collapse the comments of a track card`
 
 ## 4. Docs
 
-- [ ] 4.1 Check `GLOSSARY.md` (Comment, Live update); update only if a term changed
-- [ ] 4.2 Update `README.adoc` features if user-visible, and retake the screenshot only if it shows comments
+- [x] 4.1 Check `GLOSSARY.md` (Comment, Live update); update only if a term changed
+- [x] 4.2 Update `README.adoc` features if user-visible, and retake the screenshot only if it shows comments
 
 ## 5. Verify and ship
 
