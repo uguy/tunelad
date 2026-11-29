@@ -28,6 +28,6 @@
 
 ## 5. Verify and ship
 
-- [ ] 5.1 Run `./mvnw clean verify` until green
-- [ ] 5.2 Archive the change on the branch (`/openspec-archive-change`)
-- [ ] 5.3 Push and open the PR titled `feat(ui): collapse the comments of a track card`, body ending with `Closes #884`
+- [x] 5.1 Run `./mvnw clean verify` until green
+- [x] 5.2 Archive the change on the branch (`/openspec-archive-change`)
+- [x] 5.3 Push and open the PR titled `feat(ui): collapse the comments of a track card`, body ending with `Closes #884`
