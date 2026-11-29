@@ -19,6 +19,6 @@
 ## 4. Docs and finish
 
 - [x] 4.1 Check `GLOSSARY.md` (no term change expected) and update `README.adoc` features
-- [ ] 4.2 Run `./mvnw clean verify` and fix failures
-- [ ] 4.3 Archive the change on the branch (`/openspec-archive-change`)
+- [x] 4.2 Run `./mvnw clean verify` and fix failures
+- [x] 4.3 Archive the change on the branch (`/openspec-archive-change`)
 - [ ] 4.4 Push and open the PR titled `feat(track): list the tracks where a tune can be heard`, body with `Closes #879`
