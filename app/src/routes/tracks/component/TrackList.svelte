@@ -284,7 +284,7 @@
 				></div>
 
 				<div class="flex min-w-0 flex-1 flex-col">
-					<div class="flex items-start gap-3">
+					<div class="flex flex-wrap items-start gap-3 sm:flex-nowrap">
 						<button
 							id="play-track-{track.id}-btn"
 							type="button"
@@ -303,7 +303,7 @@
 								</p>
 							{/if}
 							<h2
-								class="truncate font-medium {loaded ? 'text-accent-ink' : ''}"
+								class="line-clamp-2 font-medium break-words {loaded ? 'text-accent-ink' : ''}"
 								data-testid="track-title"
 							>
 								{track.title}
@@ -322,29 +322,32 @@
 							{/if}
 						</div>
 
-						<FavouriteButton trackId={track.id} title={track.title} />
-						<AddToPlaylist trackId={track.id} title={track.title} />
+						<!-- Below the title on a phone (indented under it), beside it from `sm` up -->
+						<div class="flex basis-full items-center gap-3 pl-14 sm:basis-auto sm:pl-0">
+							<FavouriteButton trackId={track.id} title={track.title} />
+							<AddToPlaylist trackId={track.id} title={track.title} />
 
-						{#if canChange(session.account, track)}
-							<div class="flex shrink-0 gap-2">
-								<button
-									type="button"
-									aria-label="edit track {track.title}"
-									class="rounded-full border border-line px-3 py-1 text-xs font-medium hover:border-ink-muted"
-									onclick={() => startEdit(track)}
-								>
-									Edit
-								</button>
-								<button
-									type="button"
-									aria-label="delete track {track.title}"
-									class="rounded-full border border-danger-line px-3 py-1 text-xs font-medium text-danger hover:bg-danger-soft"
-									onclick={() => deleteTrack(track)}
-								>
-									Delete
-								</button>
-							</div>
-						{/if}
+							{#if canChange(session.account, track)}
+								<div class="flex shrink-0 gap-2">
+									<button
+										type="button"
+										aria-label="edit track {track.title}"
+										class="rounded-full border border-line px-3 py-1 text-xs font-medium hover:border-ink-muted"
+										onclick={() => startEdit(track)}
+									>
+										Edit
+									</button>
+									<button
+										type="button"
+										aria-label="delete track {track.title}"
+										class="rounded-full border border-danger-line px-3 py-1 text-xs font-medium text-danger hover:bg-danger-soft"
+										onclick={() => deleteTrack(track)}
+									>
+										Delete
+									</button>
+								</div>
+							{/if}
+						</div>
 					</div>
 
 					{#if !track.catalogue}
