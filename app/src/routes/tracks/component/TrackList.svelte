@@ -8,6 +8,8 @@
 	import { refreshOnLive } from '#lib/liveRefresh.js';
 	import AddToPlaylist from '#lib/AddToPlaylist.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import Menu from '#lib/ui/Menu.svelte';
+	import { kebabClass, menuItemClass, menuItemDangerClass } from '#lib/ui/menuItem.js';
 	import Waveform from '#lib/Waveform.svelte';
 	import { artworkGradient } from '#lib/artwork.js';
 	import { canChange } from '#lib/permissions.js';
@@ -354,24 +356,31 @@
 							<AddToPlaylist trackId={track.id} title={track.title} />
 
 							{#if canChange(session.account, track)}
-								<div class="flex shrink-0 gap-2">
+								<Menu
+									label="actions for track {track.title}"
+									triggerClass={kebabClass}
+									chevron={false}
+								>
+									{#snippet trigger()}<Icon name="more" class="h-5 w-5" />{/snippet}
 									<button
 										type="button"
+										role="menuitem"
 										aria-label="edit track {track.title}"
-										class="rounded-full border border-line px-3 py-1 text-xs font-medium hover:border-ink-muted"
+										class={menuItemClass}
 										onclick={() => startEdit(track)}
 									>
 										Edit
 									</button>
 									<button
 										type="button"
+										role="menuitem"
 										aria-label="delete track {track.title}"
-										class="rounded-full border border-danger-line px-3 py-1 text-xs font-medium text-danger hover:bg-danger-soft"
+										class="{menuItemClass} {menuItemDangerClass}"
 										onclick={() => deleteTrack(track)}
 									>
 										Delete
 									</button>
-								</div>
+								</Menu>
 							{/if}
 						</div>
 					</div>

@@ -57,11 +57,15 @@ describe('Comments', () => {
 		session.loaded = true;
 		await render(Comments, { subject: 'tunes', id: 't1' });
 
+		await page.getByRole('button', { name: 'actions for comment by Alice' }).click();
 		await expect
-			.element(page.getByRole('button', { name: /Delete comment by Alice/ }))
+			.element(page.getByRole('menuitem', { name: /Edit comment by Alice/ }))
 			.toBeVisible();
 		await expect
-			.element(page.getByRole('button', { name: /Delete comment by Bob/ }))
+			.element(page.getByRole('menuitem', { name: /Delete comment by Alice/ }))
+			.toHaveClass(/text-danger/);
+		await expect
+			.element(page.getByRole('button', { name: 'actions for comment by Bob' }))
 			.not.toBeInTheDocument();
 	});
 
@@ -70,7 +74,10 @@ describe('Comments', () => {
 		session.loaded = true;
 		await render(Comments, { subject: 'tunes', id: 't1' });
 
-		await expect.element(page.getByRole('button', { name: /Delete comment by Bob/ })).toBeVisible();
+		await page.getByRole('button', { name: 'actions for comment by Bob' }).click();
+		await expect
+			.element(page.getByRole('menuitem', { name: /Delete comment by Bob/ }))
+			.toBeVisible();
 	});
 
 	it('hides the form until asked, then focuses the field', async () => {

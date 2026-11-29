@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { live } from '#lib/live.svelte.js';
 import { FakeEventSource } from '#lib/live.testing.js';
 import { player } from '#lib/player.svelte.js';
@@ -91,12 +91,34 @@ describe('audio of the tracks the server converts', () => {
 			.element(page.getByRole('status').filter({ hasText: 'Audio could not be prepared' }))
 			.toBeVisible();
 		await expect.element(playButton('Touching Cloth')).toBeDisabled();
+		await page.getByRole('button', { name: 'actions for track Touching Cloth' }).click();
 		await expect
-			.element(page.getByRole('button', { name: 'edit track Touching Cloth' }))
+			.element(page.getByRole('menuitem', { name: 'edit track Touching Cloth' }))
 			.toBeVisible();
 		await expect
-			.element(page.getByRole('button', { name: 'delete track Touching Cloth' }))
+			.element(page.getByRole('menuitem', { name: 'delete track Touching Cloth' }))
 			.toBeVisible();
+		session.account = null;
+	});
+
+	it('offers edit then delete in the actions menu, delete in the danger colour, and Escape returns to the button', async () => {
+		const { session } = await import('#lib/session.svelte.js');
+		session.account = { id: 'account-bob', displayName: 'Bob Smith' } as typeof session.account;
+		await render(TrackList, { tracks: [track('track-1', 'Knees Up', 'MP3')] });
+
+		const kebab = page.getByRole('button', { name: 'actions for track Knees Up' });
+		await kebab.click();
+
+		const items = page.getByRole('menuitem');
+		await expect.element(items.nth(0)).toHaveTextContent('Edit');
+		await expect.element(items.nth(0)).toHaveFocus();
+		await expect.element(items.nth(1)).toHaveTextContent('Delete');
+		await expect.element(items.nth(1)).toHaveClass(/text-danger/);
+		await expect.element(items.nth(0)).not.toHaveClass(/text-danger/);
+
+		await userEvent.keyboard('{Escape}');
+		await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+		await expect.element(kebab).toHaveFocus();
 		session.account = null;
 	});
 

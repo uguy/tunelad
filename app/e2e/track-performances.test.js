@@ -95,7 +95,8 @@ test('edit the performances of a track', async ({ page, context }) => {
 		if (request.method() === 'PUT') puts.push(request.postDataJSON());
 	});
 
-	await page.getByRole('button', { name: 'edit track Knees Up' }).click();
+	await page.getByRole('button', { name: 'actions for track Knees Up' }).click();
+	await page.getByRole('menuitem', { name: 'edit track Knees Up' }).click();
 	const second = page.getByRole('group', { name: /The Kesh/ });
 	await expect(second.getByLabel(/Starts at/)).toHaveValue('1:35.5');
 	await second.getByLabel(/Starts at/).fill('2:00');
@@ -117,7 +118,8 @@ test('write a performance transcription', async ({ page, context }) => {
 		if (request.method() === 'PUT') puts.push(request.postDataJSON());
 	});
 
-	await page.getByRole('button', { name: 'edit track Knees Up' }).click();
+	await page.getByRole('button', { name: 'actions for track Knees Up' }).click();
+	await page.getByRole('menuitem', { name: 'edit track Knees Up' }).click();
 	await page
 		.getByRole('group', { name: /The Kesh/ })
 		.getByLabel(/Transcription/)
@@ -134,7 +136,8 @@ test('an invalid start is refused before sending', async ({ page, context }) => 
 	const puts = [];
 	page.on('request', (request) => request.method() === 'PUT' && puts.push(request));
 
-	await page.getByRole('button', { name: 'edit track Knees Up' }).click();
+	await page.getByRole('button', { name: 'actions for track Knees Up' }).click();
+	await page.getByRole('menuitem', { name: 'edit track Knees Up' }).click();
 	await page
 		.getByRole('group', { name: /Cooley's/ })
 		.getByLabel(/Starts at/)
@@ -170,7 +173,8 @@ test('the edit form shows the state next to each tune', async ({ page, context }
 	await openTracks(page, context);
 	await page.route('**/api/tracks/track-1', (route) => route.fulfill({ json: IDENTIFIED }));
 
-	await page.getByRole('button', { name: 'edit track Knees Up' }).click();
+	await page.getByRole('button', { name: 'actions for track Knees Up' }).click();
+	await page.getByRole('menuitem', { name: 'edit track Knees Up' }).click();
 
 	await expect(page.getByRole('group', { name: /The Kesh/ })).toContainText(
 		'Identified from the audio'

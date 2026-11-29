@@ -8,6 +8,7 @@
 		children,
 		align = 'right',
 		triggerClass = '',
+		chevron = true,
 		onopen
 	}: {
 		/** The accessible name of the button, when `trigger` is only an icon. */
@@ -18,6 +19,8 @@
 		children: Snippet;
 		align?: 'left' | 'right';
 		triggerClass?: string;
+		/** Whether the button ends with a chevron; an icon-only trigger such as a kebab drops it. */
+		chevron?: boolean;
 		/** Called each time the menu opens, to load what it lists. */
 		onopen?: () => void;
 	} = $props();
@@ -97,10 +100,12 @@
 		onkeydown={onButtonKeydown}
 	>
 		{@render trigger()}
-		<Icon
-			name="chevron"
-			class="h-4 w-4 opacity-70 transition-transform {open ? 'rotate-180' : ''}"
-		/>
+		{#if chevron}
+			<Icon
+				name="chevron"
+				class="h-4 w-4 opacity-70 transition-transform {open ? 'rotate-180' : ''}"
+			/>
+		{/if}
 	</button>
 
 	{#if open}
