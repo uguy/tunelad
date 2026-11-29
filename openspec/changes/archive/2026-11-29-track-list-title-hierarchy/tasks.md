@@ -11,7 +11,7 @@
 
 ## 3. Finish
 
-- [ ] 3.1 Run `cd app && bun run format`
-- [ ] 3.2 Confirm no `GLOSSARY.md` term changes (Track, Owner, Artist, Album, Performance, Tune are used as defined); update `README.adoc` features and retake the screenshot if user-visible
-- [ ] 3.3 Run `./mvnw clean verify`
+- [x] 3.1 Run `cd app && bun run format`
+- [x] 3.2 Confirm no `GLOSSARY.md` term changes (Track, Owner, Artist, Album, Performance, Tune are used as defined); update `README.adoc` features and retake the screenshot if user-visible
+- [x] 3.3 Run `./mvnw clean verify`
 - [ ] 3.4 Archive the change on the branch (`/openspec-archive-change`), then push and open the PR titled `feat(ui): strengthen the title hierarchy of the track card`, body with `Closes #885`
