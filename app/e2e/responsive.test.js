@@ -95,7 +95,7 @@ test('a track title is readable in full on a phone', async ({ page }) => {
 		.boundingBox();
 	const heading = await title.boundingBox();
 	expect(favourite.y).toBeGreaterThanOrEqual(heading.y + heading.height - 1);
-	const remove = await page.getByRole('button', { name: /^delete track/i }).boundingBox();
+	const remove = await page.getByRole('button', { name: /^actions for track/i }).boundingBox();
 	expect(remove.y).toBeGreaterThanOrEqual(heading.y + heading.height - 1);
 	expect(remove.x + remove.width).toBeLessThanOrEqual(390);
 	const overflow = await page.evaluate(
