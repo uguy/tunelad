@@ -26,6 +26,18 @@ test.beforeEach(async ({ page }) => {
 	await page.route('**/api/tracks/*/waveform', (route) =>
 		route.fulfill({ json: { status: 'FAILED', peaks: [] } })
 	);
+	// The track whole, which the card fetches for its Tune preview
+	await page.route('**/api/tracks/track-1', (route) =>
+		route.fulfill({
+			json: {
+				...TRACK,
+				performances: [
+					{ position: 1, tuneId: 'tune-1', tuneName: "Cooley's", startOffsetSeconds: 0 },
+					{ position: 2, listedName: 'Mystery Jig', startOffsetSeconds: 60 }
+				]
+			}
+		})
+	);
 });
 
 for (const path of ['/', '/tracks', '/account', '/login']) {
@@ -102,4 +114,27 @@ test('a track title is readable in full on a phone', async ({ page }) => {
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 	);
 	expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('a track card shows the title above the owner and a one-line tune preview on a phone', async ({
+	page
+}) => {
+	await page.goto('/tracks');
+	const card = page.getByTestId('track-track-1');
+	const tunes = card.getByTestId('track-tunes');
+	await expect(tunes).toHaveText("Cooley's, Mystery Jig");
+
+	const [title, owner, preview] = await Promise.all([
+		card.getByTestId('track-title').boundingBox(),
+		card.getByTestId('track-owner').boundingBox(),
+		tunes.boundingBox()
+	]);
+	expect(title.y + title.height).toBeLessThanOrEqual(owner.y + 1);
+	expect(owner.y).toBeLessThanOrEqual(preview.y);
+	// one line: truncated, not wrapped
+	const lines = await tunes.evaluate(
+		(element) =>
+			element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)
+	);
+	expect(Math.round(lines)).toBe(1);
 });

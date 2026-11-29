@@ -32,6 +32,24 @@ async function openTracks(page, context, account) {
 	await page.route('**/api/tracks/*/waveform', (route) =>
 		route.fulfill({ json: { status: 'FAILED', peaks: [] } })
 	);
+	// The track whole, which the card fetches for its Tune preview: two Performances for Knees Up, none for the other
+	await page.route('**/api/tracks/track-*', (route) => {
+		if (route.request().method() !== 'GET') return route.fallback();
+		const id = new URL(route.request().url()).pathname.split('/').pop();
+		const track = id === KNEES_UP.id ? KNEES_UP : MOSSY_BANKS;
+		return route.fulfill({
+			json: {
+				...track,
+				performances:
+					id === KNEES_UP.id
+						? [
+								{ position: 1, tuneId: 'tune-1', tuneName: "Cooley's", startOffsetSeconds: 0 },
+								{ position: 2, listedName: 'Mystery Jig', startOffsetSeconds: 60 }
+							]
+						: []
+			}
+		});
+	});
 	// Comments are not under test here either
 	await page.route('**/api/tracks/*/comments', (route) => route.fulfill({ json: [] }));
 	await context.addCookies([
@@ -118,7 +136,9 @@ test('save an edit', async ({ page, context }) => {
 		title: 'Knees Up (live)',
 		description: 'A reel and a song',
 		artist: 'Breabach',
-		album: null
+		album: null,
+		// the Performances the card fetched, sent back unchanged
+		performances: [{}, { startOffsetSeconds: 60 }]
 	});
 });
 
@@ -188,4 +208,23 @@ test('deletion rejected', async ({ page, context }) => {
 
 	await expect(page.getByRole('alert')).toHaveText('You may not change this track.');
 	await expect(trackTitles(page)).toHaveText(['Knees Up', 'Mossy Banks']);
+});
+
+test('a card gives the title first, then the owner and a preview of the tunes', async ({
+	page,
+	context
+}) => {
+	await openTracks(page, context, ALICE);
+	const card = page.getByTestId(`track-${KNEES_UP.id}`);
+
+	await expect(card.getByTestId('track-meta')).toContainText('2 tunes');
+	await expect(card.getByTestId('track-tunes')).toHaveText("Cooley's, Mystery Jig");
+	const [title, owner] = await Promise.all([
+		card.getByTestId('track-title').boundingBox(),
+		card.getByTestId('track-owner').boundingBox()
+	]);
+	expect(title.y).toBeLessThan(owner.y);
+	await expect(page.getByTestId(`track-${MOSSY_BANKS.id}`).getByTestId('track-tunes')).toHaveCount(
+		0
+	);
 });

@@ -149,6 +149,26 @@
 		};
 	}
 
+	/** Fetches the track whole (its Performances) once its card comes near the viewport; none for a Catalogue Track. */
+	function detailWhenVisible(trackId: string, catalogue = false): Attachment {
+		return (element) => {
+			if (catalogue) return;
+			const observer = new IntersectionObserver(
+				(entries) => {
+					if (!entries.some((entry) => entry.isIntersecting)) return;
+					observer.disconnect();
+					if (!details[trackId] && !detailRequested.has(trackId)) {
+						detailRequested.add(trackId);
+						void loadDetail(trackId);
+					}
+				},
+				{ rootMargin: '200px' }
+			);
+			observer.observe(element);
+			return () => observer.disconnect();
+		};
+	}
+
 	function peaksOf(trackId: string): number[] | null {
 		const waveform = waveforms[trackId];
 		return waveform?.status === 'READY' ? waveform.peaks : null;
@@ -189,6 +209,31 @@
 
 	/** The tracks as `GET /api/tracks/{id}` gives them, with their set and performances, fetched when needed. */
 	let details = $state<Record<string, Track>>({});
+
+	/** Tracks whose detail has been asked for by the list itself, so each is fetched once. Bookkeeping only. */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- deliberately not reactive
+	const detailRequested = new Set<string>();
+
+	/** The names of the Tunes of a track, in order: the Tune's name, else the name the source listed. */
+	function tuneNames(track: Track): string[] {
+		return (details[track.id]?.performances ?? [])
+			.map((performance) => performance.tuneName ?? performance.listedName ?? '')
+			.filter(Boolean);
+	}
+
+	/** The parts of the meta line under the title, each only when known. */
+	function metaOf(track: Track): { text: string; testid?: string }[] {
+		const count = details[track.id]?.performances?.length ?? 0;
+		return [
+			{ text: track.owner?.displayName ?? '', testid: 'track-owner' },
+			{ text: track.artist ?? '' },
+			{ text: track.album ?? '' },
+			{
+				text: count ? `${count} ${count === 1 ? 'tune' : 'tunes'}` : '',
+				testid: 'track-tune-count'
+			}
+		].filter((part) => part.text);
+	}
 
 	async function loadDetail(trackId: string): Promise<Track | null> {
 		const track = await trackService.findOne(trackId);
@@ -304,6 +349,7 @@
 					? 'border-accent'
 					: 'border-transparent'}"
 				{@attach waveformWhenVisible(track.id, track.catalogue)}
+				{@attach detailWhenVisible(track.id, track.catalogue)}
 			>
 				<div
 					class="hidden h-36 w-36 shrink-0 rounded-sm sm:block"
@@ -325,17 +371,34 @@
 						</button>
 
 						<div class="min-w-0 flex-1 leading-tight">
-							{#if track.owner}
-								<p class="truncate text-sm text-ink-muted" data-testid="track-owner">
-									{track.owner.displayName}
-								</p>
-							{/if}
 							<h2
-								class="line-clamp-2 font-medium break-words {loaded ? 'text-accent-ink' : ''}"
+								class="line-clamp-2 text-lg font-semibold break-words {loaded
+									? 'text-accent-ink'
+									: ''}"
 								data-testid="track-title"
 							>
 								{track.title}
 							</h2>
+							{#if metaOf(track).length}
+								<p class="mt-0.5 truncate text-sm text-ink-muted" data-testid="track-meta">
+									{#each metaOf(track) as part, i (i)}
+										{#if i > 0}<span aria-hidden="true" class="mx-1">·</span>{/if}<span
+											data-testid={part.testid}
+										>
+											{part.text}
+										</span>
+									{/each}
+								</p>
+							{/if}
+							{#if tuneNames(track).length}
+								<p
+									class="truncate text-sm text-ink-muted"
+									data-testid="track-tunes"
+									title={tuneNames(track).join(', ')}
+								>
+									{tuneNames(track).join(', ')}
+								</p>
+							{/if}
 							{#if track.catalogue}
 								<p class="text-xs text-ink-muted" data-testid="no-audio">No audio yet</p>
 							{/if}

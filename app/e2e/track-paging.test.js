@@ -33,6 +33,12 @@ async function mockApi(
 	await page.route('**/api/tracks/*/waveform', (route) =>
 		route.fulfill({ json: { status: 'FAILED', peaks: [] } })
 	);
+	// The track whole, which each card near the viewport fetches: no Performances
+	await page.route('**/api/tracks/track-*', (route) => {
+		const id = new URL(route.request().url()).pathname.split('/').pop();
+		const track = server.library.find((t) => t.id === id);
+		return track ? route.fulfill({ json: track }) : route.fulfill({ status: 404 });
+	});
 	await page.route('**/api/tracks/search*', (route) => {
 		const url = route.request().url();
 		const q = new URL(url).searchParams.get('q') ?? '';
