@@ -30,6 +30,20 @@ export interface TunePerformance {
 	identification?: IdentificationState;
 }
 
+/** A Track that contains a tune in a resolved Performance, as the API lists it on the tune: once per Track. */
+export interface TuneTrack {
+	id: string;
+	title: string;
+	artist?: string | null;
+	artistId?: string | null;
+	album?: string | null;
+	albumId?: string | null;
+	/** Where the tune starts in the Track (its first Performance there). */
+	startOffsetSeconds: number;
+	/** A Catalogue Track has no audio yet. */
+	catalogue: boolean;
+}
+
 /** A new tune as the form sends it: an empty optional field is left out. */
 export interface TuneInput {
 	name: string;
@@ -110,6 +124,19 @@ export default class TuneService {
 	async performances(id: string): Promise<TunePerformance[]> {
 		const res = await request(this.fetch, 'GET', `tunes/${encodeURIComponent(id)}/performances`);
 		return res.ok ? res.json() : [];
+	}
+
+	/** A page of the Tracks that contain the tune, by title; `after` is the `nextCursor` of the previous page. */
+	async tracks(id: string, after: string | null = null): Promise<Page<TuneTrack>> {
+		const params = new URLSearchParams();
+		if (after) params.set('after', after);
+		const res = await request(
+			this.fetch,
+			'GET',
+			`tunes/${encodeURIComponent(id)}/tracks?${params}`
+		);
+		if (!res.ok) throw new TuneError(res.status);
+		return res.json();
 	}
 
 	async create(input: TuneInput): Promise<Tune> {
