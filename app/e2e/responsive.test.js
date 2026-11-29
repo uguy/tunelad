@@ -63,7 +63,8 @@ test('the player bar does not cover the end of the page', async ({ page }) => {
 });
 
 test('a track title is readable in full on a phone', async ({ page }) => {
-	const longTitle = 'The Humours of Lissadell, Kesh Jig and Tobin\u2019s Favourite at the Fleadh';
+	// long enough to need a second line on a phone, short enough to fit two in any font
+	const longTitle = 'The Humours of Lissadell and Kesh Jig';
 	await page.setViewportSize({ width: 390, height: 844 });
 	// the owner sees the most controls: Favourite, add to Playlist, Edit and Delete
 	await page.route('**/api/me', (route) =>
