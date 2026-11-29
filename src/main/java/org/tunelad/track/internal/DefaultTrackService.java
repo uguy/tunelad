@@ -485,6 +485,21 @@ class DefaultTrackService implements TrackService {
 
     @ReactiveTransactional(readOnly = true)
     @Override
+    public Mono<org.tunelad.track.TuneTrackPage> findTracksByTune(String tuneId, String after, int limit) {
+        return Mono.fromSupplier(() -> after == null || after.isBlank() ? java.util.Optional.<TuneTrackCursor>empty()
+                        : java.util.Optional.of(TuneTrackCursor.decode(after)))
+                .flatMap(cursor -> tracks.findTracksByTune(tuneId, cursor.map(TuneTrackCursor::sortKey).orElse(null),
+                        cursor.map(TuneTrackCursor::id).orElse(null), limit + 1).collectList())
+                .map(found -> {
+                    var page = found.subList(0, Math.min(limit, found.size()));
+                    var last = page.isEmpty() ? null : page.get(page.size() - 1);
+                    var next = found.size() > limit ? new TuneTrackCursor(last.sortKey(), last.track().id()).encode() : null;
+                    return new org.tunelad.track.TuneTrackPage(page.stream().map(Tracks.TuneTrackRow::track).toList(), next);
+                });
+    }
+
+    @ReactiveTransactional(readOnly = true)
+    @Override
     public Mono<TrackDTO> findById(String id) {
         return tracks.findById(id)
 //				.switchIfEmpty(Mono.error(new NotFoundException("Not tracks found for id: " + id)))

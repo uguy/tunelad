@@ -32,6 +32,15 @@ public interface Tracks {
 	/** Every Performance of the Tune across Tracks, ordered by Track title. */
 	Flux<org.tunelad.track.TunePerformanceDTO> findPerformancesByTune(String tuneId);
 
+	/** A Track of a Tune and its sort key (lower-cased title), which is where a page ends. */
+	record TuneTrackRow(org.tunelad.track.TuneTrackDTO track, String sortKey) {}
+
+	/**
+	 * Up to {@code limit} Tracks with a resolved Performance of the Tune, one row per Track (the offset of its first
+	 * Performance), by (lower-cased title, id), those after that position when {@code afterId} is given.
+	 */
+	Flux<TuneTrackRow> findTracksByTune(String tuneId, String afterSortKey, String afterId, int limit);
+
 	/** The tracks with these ids; ids that match no track are ignored, and the order is unspecified. */
 	Flux<Track> findAllById(java.util.Collection<String> ids);
 
