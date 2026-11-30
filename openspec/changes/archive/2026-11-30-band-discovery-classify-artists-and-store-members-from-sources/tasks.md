@@ -24,5 +24,5 @@
 
 ## 5. Ship
 
-- [ ] 5.1 Run `./mvnw clean verify` and fix failures
-- [ ] 5.2 Archive the change on the branch, push, open the PR `feat(enrichment): discover bands and their members from sources` with `Closes #868`
+- [x] 5.1 Run `./mvnw clean verify` and fix failures
+- [x] 5.2 Archive the change on the branch, push, open the PR `feat(enrichment): discover bands and their members from sources` with `Closes #868`
