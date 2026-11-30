@@ -9,7 +9,7 @@ start
 note right
   Q-A: does the directory shape the data?
   (same folder = same Album hint,
-  folder name = Album title hint)
+  folder name = Album title hint) => yes
 end note
 :Queue one item per audio file;
 
@@ -36,7 +36,7 @@ partition "Kind of recording" {
       Explicit choice, never derived
       from "no Album found".
       Q-B: declared per file, per batch,
-      or per directory?
+      or per directory? => per file
     end note
   else (no)
     :Track is an album Track\n(Album wanted, may stay unknown);
@@ -47,7 +47,7 @@ partition "Artist" {
   if (Artist in tags?) then (yes)
     :Match Artist by name,\nor **store a new Artist**;
   else (no)
-    :Artist unknown\n(asks the Account);
+    :Artist unknown\n(Track flagged "to review");
   endif
   if (Artist is a Band and members unknown?) then (yes)
     :Ask sources for members\n(declared bands, Wikipedia, Spotify);
@@ -91,7 +91,7 @@ partition "Tunes" {
       note right
         Q-C: other sources for the composer
         and the ABC when thesession.org
-        has no match?
+        has no match? => every available sources
       end note
     endif
   endif
