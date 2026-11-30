@@ -186,10 +186,10 @@ class WikipediaSourceTest {
     }
 
     @Test
-    void requests_name_the_project_without_any_personal_contact() {
+    void requests_name_a_generic_client_without_any_personal_contact() {
         source.findArtist("Dervish").block();
 
-        assertThat(userAgents).isNotEmpty().allSatisfy(agent -> assertThat(agent).startsWith("TuneLad/").doesNotContain("@"));
+        assertThat(userAgents).isNotEmpty().allSatisfy(agent -> assertThat(agent).startsWith("MusicCollectionEnricher/").doesNotContain("@", "tunelad", "uguy"));
     }
 
     @Test
