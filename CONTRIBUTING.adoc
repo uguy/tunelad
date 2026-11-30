@@ -206,20 +206,23 @@ not migrated: wipe the local data once when upgrading past that change.
 
 === Observability (traces, metrics, logs)
 
-The application exports its traces, metrics and logs with OpenTelemetry, over OTLP/HTTP to `http://localhost:4318`.
-`docker compose up -d` starts a local stack to look at them, all on the compose network:
+The application and the identification sidecar export their traces, metrics and logs with OpenTelemetry, over OTLP/HTTP
+to `http://localhost:4318`. A request is one trace from the browser (when the UI is built with tracing, see below)
+through the application to the sidecar and PostgreSQL: the W3C `traceparent` header carries it, and every R2DBC and
+JDBC statement is a client span (its SQL with placeholders, never the bind values). `docker compose up -d` starts a
+local stack to look at them, all on the compose network:
 
 [cols="2,3,5"]
 |===
 |Service |Reachable at |Role
 
 |OpenTelemetry Collector
-|OTLP on `localhost:4318` (HTTP) and `localhost:4317` (gRPC)
-|The only door in: the application sends everything here, and it forwards traces to Tempo, logs to Loki and metrics to Prometheus
+|OTLP on `localhost:4318` (HTTP, with CORS for `localhost:5173` and `:8080`) and `localhost:4317` (gRPC)
+|The only door in: the services send everything here, and it forwards traces to Tempo, logs to Loki and metrics to Prometheus
 
 |Tempo
 |inside the compose network only
-|Traces
+|Traces; its metrics generator derives the service graph and the span metrics (`traces_service_graph_*`, `traces_spanmetrics_*`) and remote-writes them to Prometheus
 
 |Loki
 |inside the compose network only
@@ -227,27 +230,50 @@ The application exports its traces, metrics and logs with OpenTelemetry, over OT
 
 |Prometheus
 |http://localhost:9090
-|Metrics, received over OTLP from the collector (nothing is scraped)
+|Metrics, received over OTLP from the collector (nothing is scraped) and by remote write from Tempo. The OTLP metrics are labelled `job` (the service name: `tunelad`, `identification`); the application also tags `application`
 
 |Grafana
 |http://localhost:3000 (`admin` / `admin`)
 |Reads the three, with the dashboards below
 |===
 
-Open Grafana, then _Dashboards_ and the _Tune Lad_ folder: _Overview_ (traffic, latency, resources, then the logs and
-traces behind them), _HTTP and API_ (with database connection pool usage), _JVM and runtime_ and _Live and library_ (open live
-connections, live events published and delivered by type, and the favourites and playlists traffic). They fill up as the
-application gets requests.
+Open Grafana, then _Dashboards_ and the _Tune Lad_ folder:
+
+* _Overview_ (traffic, latency, resources, then the logs and traces behind them), _HTTP and API_ (with the database
+  connection pools and the R2DBC query timer), _JVM and runtime_ and _Live and library_ (open live connections, live
+  events published and delivered by type, and the favourites and playlists traffic) are the application's.
+* _Services_ draws the service map (browser, application, sidecar, PostgreSQL) from the traces, with the rate, errors
+  and 95th percentile of each service and of the database queries.
+* _Identification_ is the sidecar's: requests, analysis duration, audio analysed, tunes detected, then its traces and logs.
+* _Request drill-down_ lists the slow and the failed requests of a service (choose it and the threshold at the top), the
+  traces that reached the sidecar or the database, the slow queries and the warnings and errors of every service. Open a
+  trace id to see its spans.
+
+The latency and error panels link to the traces or the logs of the same service and time range: click a point of a
+series, or the value of a stat, and choose the link. They fill up as the application gets requests.
 
 The live connections are metrics of their own (`tunelad.live.connections`, `tunelad.live.events.published` and
 `tunelad.live.events.delivered`, tagged by event type only, never by id or account). The `/api/live` stream is a request that
-lasts as long as the browser tab is open: the latency panels leave it out, and so does _Requests in flight_, which would
-otherwise count one request per open tab.
+lasts as long as the browser tab is open: the latency panels leave it out.
 
-The three are linked. In _Explore_, choose Tempo and search `{resource.service.name="tunelad"}`: open a trace, select a
-span, and _Related logs_, _Request rate_ and _Latency, 95th percentile_ open its logs and the service's metrics. The other
-way round, choose Loki and query `{service_name="tunelad"}`: a log line written while handling a request has an
-_Open trace_ link. The console shows the same ids, as `[Tune Lad,<trace id>,<span id>]`.
+The three signals are linked. In _Explore_, choose Tempo and search `{resource.service.name="tunelad"}` (or switch to the
+_Service Graph_ query: select a node, then _Request rate_, _Error rate_ or _Traces_): open a trace, select a span, and
+_Related logs_, _Request rate_, _Latency, 95th percentile_ and _Analysis time, 95th percentile_ open its logs and its
+service's metrics. A database span (`{span.db.system="postgresql"}`) shows its SQL. The other way round, choose Loki and
+query `{service_name="tunelad"}` or `{service_name="identification"}`: a log line written while handling a request has
+an _Open trace_ link, and the exemplars of the span metrics open their trace. The console shows the same ids, as
+`[Tune Lad,<trace id>,<span id>]`.
+
+To trace the browser as well, build or serve the UI with the collector's address (it stays off, and out of the build,
+without it):
+
+[source,bash]
+----
+cd app && VITE_TRACING_ENDPOINT=http://localhost:4318 bun run dev
+----
+
+Each `fetch` to `/api` then becomes a `tunelad-web` span that the application's spans continue, so _Request
+drill-down_ can show a trace from the browser to the database.
 
 NOTE: Tests never export anything, so none of them needs the stack. The stack keeps nothing between recreations.
 

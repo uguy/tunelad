@@ -85,7 +85,7 @@ For the overview see link:README.adoc[the README]; to build and run it, link:CON
 * Share a link that starts a track at a given time (`/tracks?play=<id>&t=<seconds>`)
 * OpenAPI v3 endpoint
 * Spring boot actuator features (health, info, etc.)
-* Traces, metrics and logs exported with OpenTelemetry, to a local Grafana stack (Tempo, Loki, Prometheus) that `docker compose up -d` starts
+* Traces, metrics and logs exported with OpenTelemetry by the application and the identification sidecar, to a local Grafana stack (Tempo, Loki, Prometheus) that `docker compose up -d` starts: one trace from the browser (opt-in) through the services to PostgreSQL, a service map, and dashboards that drill down from a slow or failed request to its traces and logs
 * Mobile friendly
 * PWA support
 * Lighthouse score follow up

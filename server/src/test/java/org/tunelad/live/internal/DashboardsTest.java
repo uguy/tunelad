@@ -21,6 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DashboardsTest {
 
     private static final Path DIR = Path.of("../docker/observability/grafana/provisioning/dashboards");
+    /** The dashboards of one application's metrics: every query is scoped to the application variable. */
+    private static final List<String> APPLICATION_DASHBOARDS = List.of("overview.json", "http.json", "jvm.json", "live.json");
     private static final Pattern LIVE_METRIC = Pattern.compile("tunelad_live_[a-z_]+");
     private final JsonMapper json = JsonMapper.builder().build();
 
@@ -33,7 +35,7 @@ class DashboardsTest {
     @Test
     void every_dashboard_parses_and_has_a_title_a_uid_and_panels() throws IOException {
         assertThat(dashboards()).extracting(p -> p.getFileName().toString())
-                .contains("overview.json", "http.json", "jvm.json", "live.json");
+                .contains("overview.json", "http.json", "jvm.json", "live.json", "services.json", "identification.json", "drilldown.json");
         for (var file : dashboards()) {
             var dashboard = json.readTree(Files.readString(file));
             assertThat(dashboard.path("title").asString()).as(file + " title").isNotBlank();
@@ -53,6 +55,7 @@ class DashboardsTest {
     @Test
     void every_query_is_scoped_to_the_application_variable() throws IOException {
         for (var file : dashboards()) {
+            if (!APPLICATION_DASHBOARDS.contains(file.getFileName().toString())) continue;
             var dashboard = json.readTree(Files.readString(file));
             assertThat(variables(dashboard)).as(file + " variables").contains("application");
             for (var expr : exprs(dashboard)) {
@@ -86,6 +89,35 @@ class DashboardsTest {
         assertThat(used).isNotEmpty().isSubsetOf(exported);
         assertThat(used).containsExactlyInAnyOrder("tunelad_live_connections",
                 "tunelad_live_events_published_total", "tunelad_live_events_delivered_total");
+    }
+
+    @Test
+    void the_identification_dashboard_only_queries_the_sidecar() throws IOException {
+        var dashboard = json.readTree(Files.readString(DIR.resolve("identification.json")));
+        var metrics = Pattern.compile("(http_server_request_duration|identification_[a-z_]+)");
+        var queried = new HashSet<String>();
+        for (var expr : exprs(dashboard)) {
+            if (expr.startsWith("sum") || expr.contains("histogram_quantile") || expr.startsWith("(")) {
+                assertThat(expr).contains("job=\"identification\"");
+                metrics.matcher(expr).results().forEach(m -> queried.add(m.group()));
+            }
+        }
+        // OpenTelemetry names of the sidecar (src/telemetry.rs), as Prometheus's OTLP receiver writes them
+        assertThat(queried).contains("http_server_request_duration", "identification_audio_seconds_total",
+                "identification_analysis_duration_seconds_bucket", "identification_detections_total");
+    }
+
+    @Test
+    void the_services_dashboard_draws_the_service_map_from_tempo() throws IOException {
+        var dashboard = json.readTree(Files.readString(DIR.resolve("services.json")));
+        var found = false;
+        for (var panel : dashboard.path("panels")) {
+            found |= panel.path("type").asString().equals("nodeGraph")
+                    && panel.path("targets").get(0).path("queryType").asString().equals("serviceMap");
+        }
+        assertThat(found).isTrue();
+        assertThat(exprs(dashboard)).anyMatch(e -> e.contains("traces_spanmetrics_calls_total"))
+                .anyMatch(e -> e.contains("traces_service_graph_request_total"));
     }
 
     @Test

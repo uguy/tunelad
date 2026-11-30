@@ -1,5 +1,8 @@
-# Metrics: the collector pushes them in through Prometheus's OTLP receiver (--web.enable-otlp-receiver), so there is
-# nothing of the application to scrape. Prometheus only scrapes itself.
+# Metrics: the collector pushes those of the application and the sidecar in through Prometheus's OTLP receiver
+# (--web.enable-otlp-receiver), so there is nothing of them to scrape; Tempo remote-writes the metrics it derives from
+# traces (--web.enable-remote-write-receiver). Prometheus only scrapes itself.
+# Both OTLP services get the label job=<service.name> ("tunelad", "identification"); the application also tags its
+# metrics application=tunelad.
 global:
   scrape_interval: 15s
 

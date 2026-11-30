@@ -13,7 +13,7 @@
 	import { favourites } from '#lib/favourites.svelte.js';
 	import { playlists } from '#lib/playlists.svelte.js';
 	import { theme } from '#lib/theme.svelte.js';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 
 	import { pwaInfo } from 'virtual:pwa-info';
 
@@ -31,8 +31,11 @@
 			void favourites.load();
 			void playlists.load();
 		} else {
-			favourites.clear();
-			playlists.clear();
+			// clear() reads and writes the stores' state: untracked, or this effect depends on what it writes
+			untrack(() => {
+				favourites.clear();
+				playlists.clear();
+			});
 		}
 	});
 

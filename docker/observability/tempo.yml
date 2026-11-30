@@ -9,6 +9,36 @@ distributor:
         grpc:
           endpoint: 0.0.0.0:4317
 
+# Derives metrics from the traces it receives and remote-writes them to Prometheus (--web.enable-remote-write-receiver):
+#   service-graphs: traces_service_graph_request_* between a caller and its callee, which is Grafana's service map; a
+#                   database appears as a node when a client span carries one of the peer attributes below
+#   span-metrics:   traces_spanmetrics_* (calls, latency) per service and span, the RED metrics of the Services dashboard
+metrics_generator:
+  registry:
+    external_labels:
+      source: tempo
+  storage:
+    path: /tmp/tempo/generator/wal
+    remote_write:
+      - url: http://prometheus:9090/api/v1/write
+        send_exemplars: true
+  processor:
+    service_graphs:
+      # A client span that names one of these (the R2DBC and JDBC spans do) is a call to a node of its own: the database
+      peer_attributes: [peer.service, db.name, db.system, db.system.name]
+      # How long a client span waits for its server span before it counts as a call to a node that is not traced. An
+      # identification takes tens of seconds: the default 10 s would draw the sidecar as an unknown service.
+      wait: 2m
+    span_metrics:
+      # Labels of traces_spanmetrics_*, in addition to service, span_name, span_kind and status_code
+      dimensions: [http.route, http.request.method, db.system]
+      enable_target_info: false
+
+overrides:
+  defaults:
+    metrics_generator:
+      processors: [service-graphs, span-metrics]
+
 storage:
   trace:
     backend: local

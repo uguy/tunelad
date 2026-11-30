@@ -1,7 +1,9 @@
 apiVersion: 1
 
 # The three backends, with explicit uids so they can point at each other:
-#   a trace opens its logs (Tempo -> Loki), and a log's trace id opens the trace (Loki -> Tempo).
+#   a trace opens its logs (Tempo -> Loki), a log's trace id opens the trace (Loki -> Tempo), a span metric's exemplar
+#   opens the trace (Prometheus -> Tempo), and the service map is drawn from the metrics derived from traces
+#   (Tempo -> Prometheus).
 # `$$` escapes Grafana's own variables from the environment-variable expansion done on provisioning files.
 datasources:
   - name: Prometheus
@@ -13,6 +15,10 @@ datasources:
     editable: false
     jsonData:
       httpMethod: POST
+      # The exemplars of the span metrics (Tempo remote-writes them) carry a trace id: open that trace
+      exemplarTraceIdDestinations:
+        - name: trace_id
+          datasourceUid: tempo
 
   - name: Tempo
     uid: tempo
@@ -23,6 +29,13 @@ datasources:
     jsonData:
       nodeGraph:
         enabled: true
+      # The service map is drawn from the metrics Tempo derives from traces (traces_service_graph_*), kept in Prometheus
+      serviceMap:
+        datasourceUid: prometheus
+      search:
+        hide: false
+      streamingEnabled:
+        search: true
       # The logs of a trace: Loki's structured metadata carries the trace id of each record
       tracesToLogsV2:
         datasourceUid: loki
@@ -32,19 +45,23 @@ datasources:
         filterBySpanID: false
         customQuery: true
         query: '{service_name="$${__span.tags["service.name"]}"} | trace_id=~"0*$${__trace.traceId}"'
-      # The metrics of a trace's service: the span's service.name is the `application` label of the metrics
+      # The metrics of a span's service: its service.name is the `job` of the metrics of both OTLP services (the
+      # application also tags its own `application`, the identification sidecar does not), so `job` serves for both
       tracesToMetrics:
         datasourceUid: prometheus
         spanStartTimeShift: '-5m'
         spanEndTimeShift: '5m'
         tags:
           - key: service.name
-            value: application
+            value: job
         queries:
+          # The application names its HTTP server timer http_server_requests, the sidecar http_server_request_duration
           - name: Request rate
-            query: 'sum(rate(http_server_requests_seconds_count{$$__tags}[$$__rate_interval]))'
+            query: 'sum(rate(http_server_requests_seconds_count{uri!="/api/live",$$__tags}[$$__rate_interval])) or sum(rate(http_server_request_duration_seconds_count{$$__tags}[$$__rate_interval]))'
           - name: Latency, 95th percentile
-            query: 'histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{$$__tags}[$$__rate_interval])))'
+            query: 'histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{uri!="/api/live",$$__tags}[$$__rate_interval]))) or histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{$$__tags}[$$__rate_interval])))'
+          - name: Analysis time, 95th percentile
+            query: 'histogram_quantile(0.95, sum by (le) (rate(identification_analysis_duration_seconds_bucket{$$__tags}[$$__rate_interval])))'
 
   - name: Loki
     uid: loki

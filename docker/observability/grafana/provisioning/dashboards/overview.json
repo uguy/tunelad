@@ -56,7 +56,19 @@
   "annotations": {
     "list": []
   },
-  "links": [],
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "Tune Lad",
+      "tags": [
+        "tunelad"
+      ],
+      "asDropdown": true,
+      "includeVars": false,
+      "keepTime": true,
+      "icon": "external link"
+    }
+  ],
   "panels": [
     {
       "id": 1,
@@ -169,7 +181,19 @@
               }
             ]
           },
-          "decimals": 1
+          "decimals": 1,
+          "links": [
+            {
+              "title": "Failed traces of $application",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22queryType%22%3A%22traceql%22%2C%22query%22%3A%22%7Bresource.service.name%3D%5C%22${application:percentencode}%5C%22%20%26%26%20status%3Derror%7D%22%2C%22limit%22%3A20%2C%22tableType%22%3A%22traces%22%2C%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22tempo%22%2C%22uid%22%3A%22tempo%22%7D%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            },
+            {
+              "title": "Warnings and errors in the logs",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22expr%22%3A%22%7Bservice_name%3D%5C%22${application:percentencode}%5C%22%7D%20%7C%20detected_level%3D~%5C%22warn%7Cerror%5C%22%22%2C%22queryType%22%3A%22range%22%2C%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -229,7 +253,14 @@
               }
             ]
           },
-          "decimals": 3
+          "decimals": 3,
+          "links": [
+            {
+              "title": "Slow traces of $application",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22queryType%22%3A%22traceql%22%2C%22query%22%3A%22%7Bresource.service.name%3D%5C%22${application:percentencode}%5C%22%20%26%26%20kind%3Dserver%20%26%26%20duration%20%3E%20500ms%7D%22%2C%22limit%22%3A20%2C%22tableType%22%3A%22traces%22%2C%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22tempo%22%2C%22uid%22%3A%22tempo%22%7D%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -464,7 +495,19 @@
               "mode": "normal",
               "group": "A"
             }
-          }
+          },
+          "links": [
+            {
+              "title": "Failed traces of $application",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22queryType%22%3A%22traceql%22%2C%22query%22%3A%22%7Bresource.service.name%3D%5C%22${application:percentencode}%5C%22%20%26%26%20status%3Derror%7D%22%2C%22limit%22%3A20%2C%22tableType%22%3A%22traces%22%2C%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22tempo%22%2C%22uid%22%3A%22tempo%22%7D%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            },
+            {
+              "title": "Warnings and errors in the logs",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22expr%22%3A%22%7Bservice_name%3D%5C%22${application:percentencode}%5C%22%7D%20%7C%20detected_level%3D~%5C%22warn%7Cerror%5C%22%22%2C%22queryType%22%3A%22range%22%2C%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },
@@ -539,7 +582,14 @@
             "fillOpacity": 15,
             "showPoints": "never",
             "spanNulls": true
-          }
+          },
+          "links": [
+            {
+              "title": "Slow traces of $application",
+              "url": "/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22queryType%22%3A%22traceql%22%2C%22query%22%3A%22%7Bresource.service.name%3D%5C%22${application:percentencode}%5C%22%20%26%26%20kind%3Dserver%20%26%26%20duration%20%3E%20500ms%7D%22%2C%22limit%22%3A20%2C%22tableType%22%3A%22traces%22%2C%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22tempo%22%2C%22uid%22%3A%22tempo%22%7D%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D",
+              "targetBlank": false
+            }
+          ]
         },
         "overrides": []
       },

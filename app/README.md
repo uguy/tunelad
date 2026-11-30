@@ -41,6 +41,13 @@ with `refreshOnLive(live, ['type'], refresh)` (`liveRefresh.ts`), which also ref
 The track list follows `track.*`; favourites and playlists follow `favourite.changed` and `playlist.changed`, which the
 server only sends to the account's own connections.
 
+## Tracing
+
+Browser tracing is opt-in. `bun run dev` (or a build) with `VITE_TRACING_ENDPOINT=http://localhost:4318`, the collector's
+OTLP/HTTP address, loads the OpenTelemetry web SDK (`tracing.ts`, imported lazily from the layout) and traces every
+`fetch` to `/api`, sending the W3C `traceparent` header so the server's spans join the trace. Without the variable the
+SDK is not even in the build. `tracing.test.ts` and `tracing.svelte.test.ts` cover both states.
+
 ## Playlists
 
 `playlists.svelte.ts` is the API client and the shared list of playlists. Reordering is native HTML5 drag and drop
