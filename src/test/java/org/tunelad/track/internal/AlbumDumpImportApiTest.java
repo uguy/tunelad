@@ -25,7 +25,7 @@ import static org.awaitility.Awaitility.await;
 @Import(AlbumDumpImportApiTest.FakeDump.class)
 class AlbumDumpImportApiTest extends AbstractApiTest {
 
-	static final AtomicReference<Flux<Map<String, String>>> DUMP = new AtomicReference<>(Flux.empty());
+	static final AtomicReference<Flux<RecordingRow>> DUMP = new AtomicReference<>(Flux.empty());
 
 	@TestConfiguration(proxyBeanMethods = false)
 	static class FakeDump {
@@ -47,12 +47,12 @@ class AlbumDumpImportApiTest extends AbstractApiTest {
 		DUMP.set(Flux.empty());
 	}
 
-	private static Map<String, String> row(int id, String artist, String recording, int track, int number, String tune, Integer tuneId) {
-		return Map.of("id", String.valueOf(id), "artist", artist, "recording", recording, "track", String.valueOf(track),
-				"number", String.valueOf(number), "tune", tune, "tune_id", tuneId == null ? "" : String.valueOf(tuneId));
+	private static RecordingRow row(int id, String artist, String recording, int track, int number, String tune, Integer tuneId) {
+		return new RecordingRow(String.valueOf(id), artist, recording, String.valueOf(track), String.valueOf(number), tune,
+				tuneId == null ? "" : String.valueOf(tuneId));
 	}
 
-	private void dump(Map<String, String>... rows) {
+	private void dump(RecordingRow... rows) {
 		DUMP.set(Flux.just(rows));
 	}
 
@@ -174,7 +174,7 @@ class AlbumDumpImportApiTest extends AbstractApiTest {
 
 	@Test
 	void download_fails_midway_and_the_albums_already_created_are_kept() {
-		var rows = new ArrayList<Map<String, String>>();
+		var rows = new ArrayList<RecordingRow>();
 		for (var i = 1; i <= 60; i++) { // more than a batch, which is written once complete
 			rows.add(row(i, "Dervish", "Album " + i, 1, 1, "A", null));
 		}

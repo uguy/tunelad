@@ -11,8 +11,8 @@ class TuneDumpImportTest {
 
 	@Test
 	void maps_a_row_to_a_tune_with_its_composer_and_aliases() {
-		var tune = TuneDumpImport.toTune(Map.of("tune_id", "27", "name", "Cooley's", "type", "reel", "mode", "Edorian",
-				"abc", "EBBA B2 EB|", "composer", "Unknown"), Map.of(27, List.of("Cooley's Reel", "cooley's")));
+		var tune = TuneDumpImport.toTune(new TuneSettingRow("27", "1", "Cooley's", "reel", "4/4", "Edorian",
+				"EBBA B2 EB|", "Unknown"), Map.of(27, List.of("Cooley's Reel", "cooley's")));
 
 		assertThat(tune.sourceId()).isEqualTo(27);
 		assertThat(tune.author()).isEqualTo("Unknown");
@@ -22,7 +22,7 @@ class TuneDumpImportTest {
 
 	@Test
 	void skips_an_unknown_dance_type_and_an_empty_name() {
-		assertThat(TuneDumpImport.toTune(Map.of("tune_id", "1", "name", "X", "type", "foxtrot"), Map.of())).isNull();
-		assertThat(TuneDumpImport.toTune(Map.of("tune_id", "1", "name", " ", "type", "jig"), Map.of())).isNull();
+		assertThat(TuneDumpImport.toTune(new TuneSettingRow("1", null, "X", "foxtrot", null, null, null, null), Map.of())).isNull();
+		assertThat(TuneDumpImport.toTune(new TuneSettingRow("1", null, " ", "jig", null, null, null, null), Map.of())).isNull();
 	}
 }

@@ -213,7 +213,7 @@ When open-ended Identification recognises a Tune that the catalogue does not hav
 
 ### Requirement: Bulk import of thesession.org Tunes
 The system SHALL let an Administrator start a bulk import with `POST /api/tunes/import-dump`, which downloads
-`tunes.csv` and `aliases.csv` from adactio/TheSession-data at run time and answers 202 Accepted. For each thesession.org
+`json/tunes.json` and `json/aliases.json` from adactio/TheSession-data at run time and answers 202 Accepted. For each thesession.org
 tune id not yet in the catalogue it SHALL create a Tune from the first setting of that id only (name, Dance type, usual
 key, Reference transcription), with the dump's aliases and its composer as author, and no popularity. A Tune already in
 the catalogue SHALL be left unchanged. A row with an empty name or an unknown Dance type SHALL be skipped. A request

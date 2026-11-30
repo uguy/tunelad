@@ -30,16 +30,16 @@ class TuneDumpImportApiTest extends AbstractApiTest {
 	static HttpServer serve() {
 		try {
 			var server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
-			server.createContext("/tunes.csv", exchange -> reply(exchange, """
-					tune_id,setting_id,name,type,meter,mode,abc,date,username,composer
-					27,1,Cooley's,reel,4/4,Edorian,"EBBA B2 EB|\r\nB2 AB dBAG|",2001,someone,Unknown
-					27,2,Cooley's,reel,4/4,Gmajor,"SECOND SETTING",2002,other,
-					28,3,Odd One,foxtrot,4/4,Gmajor,"abc",2002,other,
-					29,4,The Kesh,jig,6/8,Gmajor,"GAB c2A|",2003,other,
+			server.createContext("/tunes.json", exchange -> reply(exchange, """
+					[
+					{"tune_id":"27","setting_id":"1","name":"Cooley's","type":"reel","meter":"4/4","mode":"Edorian","abc":"EBBA B2 EB|\\r\\nB2 AB dBAG|","date":"2001","username":"someone","composer":"Unknown"},
+					{"tune_id":"27","setting_id":"2","name":"Cooley's","type":"reel","meter":"4/4","mode":"Gmajor","abc":"SECOND SETTING","date":"2002","username":"other","composer":""},
+					{"tune_id":"28","setting_id":"3","name":"Odd One","type":"foxtrot","meter":"4/4","mode":"Gmajor","abc":"abc","date":"2002","username":"other","composer":""},
+					{"tune_id":"29","setting_id":"4","name":"The Kesh","type":"jig","meter":"6/8","mode":"Gmajor","abc":"GAB c2A|","date":"2003","username":"other","composer":""}
+					]
 					"""));
-			server.createContext("/aliases.csv", exchange -> reply(exchange, """
-					tune_id,alias,name
-					27,Cooley's Reel,Cooley's
+			server.createContext("/aliases.json", exchange -> reply(exchange, """
+					[{"tune_id":"27","alias":"Cooley's Reel","name":"Cooley's"}]
 					"""));
 			server.start();
 			return server;

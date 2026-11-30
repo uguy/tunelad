@@ -113,7 +113,7 @@ public class TuneController {
 	@PostMapping(value = "api/tunes/import-dump", produces = MediaType.APPLICATION_JSON_VALUE)
 	@org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.ACCEPTED)
 	@Operation(summary = "Import the thesession.org tune dump",
-			description = "Administrators only. Downloads tunes.csv and aliases.csv from adactio/TheSession-data and creates the Tunes the catalogue lacks "
+			description = "Administrators only. Downloads json/tunes.json and json/aliases.json from adactio/TheSession-data and creates the Tunes the catalogue lacks "
 					+ "(first setting only, with aliases and composer); Tunes already known are left unchanged, so running it again resumes an interrupted run. "
 					+ "The import runs in the background: read its progress with GET.",
 			security = @SecurityRequirement(name = "bearerAuth"))

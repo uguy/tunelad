@@ -4,7 +4,7 @@
 autonumber
 
 Admin -> App : Start the thesession.org import
-App -> App : Download tunes.csv, aliases.csv and recordings.csv at run time (nothing stored in git)
+App -> App : Download json/tunes.json, json/aliases.json and json/recordings.json at run time (nothing stored in git)
 App -> App : Create or update Tunes by thesession.org id\n(first setting only, aliases, composer)
 App -> App : Create Albums with unclassified Artists and catalogue Tracks\n(no audio; Performances unresolved when the tune is unidentified)
 App -> App : Give a Track a Set only when all its Performances are resolved
