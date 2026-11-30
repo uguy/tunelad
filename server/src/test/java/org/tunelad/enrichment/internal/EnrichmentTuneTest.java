@@ -41,6 +41,7 @@ class EnrichmentTuneTest {
     void commandsSucceed() {
         when(tracks.execute(any(FillAlbum.class))).thenReturn(Mono.empty());
         when(tracks.execute(any(ClassifyArtist.class))).thenReturn(Mono.empty());
+        when(tracks.findArtist(any())).thenReturn(Mono.empty());
         when(catalog.execute(any(FillTune.class))).thenReturn(Mono.empty());
     }
 

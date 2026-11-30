@@ -36,6 +36,7 @@ class EnrichmentCoverTest {
     @BeforeEach
     void commandsSucceed() {
         when(tracks.execute(any(ClassifyArtist.class))).thenReturn(Mono.empty());
+        when(tracks.findArtist(any())).thenReturn(Mono.empty());
         when(store.store(any(), any(), any())).thenReturn(Mono.empty());
         when(fetcher.fetch(SOURCE_URL)).thenReturn(Mono.just(new CoverFetcher.Image(BYTES, "image/jpeg")));
     }

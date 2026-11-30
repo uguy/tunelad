@@ -12,15 +12,15 @@
 
 ## 3. enrichment: declared-bands source
 
-- [ ] 3.1 Add `DeclaredBandsSource` (id `declared-bands`) answering `findArtist` from `findDeclaredBands`; default `tunelad.enrichment.sources` becomes `declared-bands,thesession`
-- [ ] 3.2 Skip the Artist lookup in `EnrichmentPipeline` when the Artist is a Band with members
-- [ ] 3.3 Tests: order (declared before external), same Band other spelling, declared Band without members, declared kind/members kept, complete Artist not asked, Band-in-Band skipped, source down skipped
-- [ ] 3.4 Commit `feat(enrichment): discover bands from declared bands first`
+- [x] 3.1 Add `DeclaredBandsSource` (id `declared-bands`) answering `findArtist` from `findDeclaredBands`; default `tunelad.enrichment.sources` becomes `declared-bands,thesession`
+- [x] 3.2 Skip the Artist lookup in `EnrichmentPipeline` when the Artist is a Band with members
+- [x] 3.3 Tests: order (declared before external), same Band other spelling, declared Band without members, declared kind/members kept, complete Artist not asked, Band-in-Band skipped, source down skipped
+- [x] 3.4 Commit `feat(enrichment): discover bands from declared bands first`
 
 ## 4. Docs
 
-- [ ] 4.1 Update `GLOSSARY.md` (Source: declared Bands among the first sources; Provenance) if a term changed
-- [ ] 4.2 Update `README.adoc` features if user-visible
+- [x] 4.1 Update `GLOSSARY.md` (Source: declared Bands among the first sources; Provenance) if a term changed
+- [x] 4.2 Update `README.adoc` features if user-visible
 
 ## 5. Ship
 

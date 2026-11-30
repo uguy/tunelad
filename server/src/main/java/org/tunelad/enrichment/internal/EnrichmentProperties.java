@@ -13,7 +13,7 @@ import java.util.List;
  * @param cover   the limits of a cover download
  */
 @ConfigurationProperties("tunelad.enrichment")
-public record EnrichmentProperties(@DefaultValue("thesession") List<String> sources,
+public record EnrichmentProperties(@DefaultValue({"declared-bands", "thesession"}) List<String> sources,
                                    @DefaultValue("10s") Duration timeout,
                                    @DefaultValue Cover cover) {
 

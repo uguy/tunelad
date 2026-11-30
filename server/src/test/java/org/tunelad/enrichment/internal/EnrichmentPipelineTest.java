@@ -3,6 +3,7 @@ package org.tunelad.enrichment.internal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.tunelad.track.ArtistDTO;
 import org.tunelad.track.ArtistKind;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.track.TrackService;
@@ -34,6 +35,7 @@ class EnrichmentPipelineTest {
     void commandsSucceed() {
         when(tracks.execute(any(FillAlbum.class))).thenReturn(Mono.empty());
         when(tracks.execute(any(ClassifyArtist.class))).thenReturn(Mono.empty());
+        when(tracks.findArtist(any())).thenReturn(Mono.empty());
     }
 
     /** A source that answers the same for every lookup, counting how often it is asked. */
@@ -186,5 +188,61 @@ class EnrichmentPipelineTest {
         pipeline().enrich(track(false, "a1")).block();
 
         verify(tracks, never()).execute(any(FillAlbum.class));
+    }
+
+    private static ArtistDTO artist(ArtistKind kind, String... members) {
+        return new ArtistDTO("a1", "Dervish", kind, kind == null ? null : "declared",
+                java.util.Arrays.stream(members).map(name -> new ArtistDTO.Ref("m-" + name, name)).toList(), List.of());
+    }
+
+    @Test
+    void a_band_with_members_is_not_asked_about() {
+        when(tracks.findArtist("Dervish")).thenReturn(Mono.just(artist(ArtistKind.BAND, "Cathy Jordan")));
+        var source = knows("first", DATE, ArtistKind.BAND);
+
+        pipeline(source).enrich(track(false, null)).block();
+
+        assertThat(source.asked.get()).isZero();
+        verify(tracks, never()).execute(any(ClassifyArtist.class));
+    }
+
+    @Test
+    void a_band_without_members_or_an_unclassified_artist_is_asked_about() {
+        when(tracks.findArtist("Dervish")).thenReturn(Mono.just(artist(ArtistKind.BAND)));
+        var source = knows("first", DATE, ArtistKind.BAND);
+
+        pipeline(source).enrich(track(false, null)).block();
+
+        verify(tracks).execute(any(ClassifyArtist.class));
+        when(tracks.findArtist("Dervish")).thenReturn(Mono.just(artist(null)));
+        pipeline(source).enrich(track(false, null)).block();
+        verify(tracks, org.mockito.Mockito.times(2)).execute(any(ClassifyArtist.class));
+    }
+
+    @Test
+    void declared_bands_are_asked_before_an_external_source() {
+        var declared = new FakeSource("declared-bands", Mono.empty(), Mono.just(new ArtistFinding(ArtistKind.BAND, List.of("Matt Molloy"))));
+        var external = knows("thesession", DATE, ArtistKind.BAND);
+
+        pipeline(declared, external).enrich(track(false, null)).block();
+
+        assertThat(external.asked.get()).isZero();
+        var artist = ArgumentCaptor.forClass(ClassifyArtist.class);
+        verify(tracks).execute(artist.capture());
+        assertThat(artist.getValue().source()).isEqualTo("declared-bands");
+        assertThat(artist.getValue().members()).containsExactly("Matt Molloy");
+        // A later external value never replaces it
+        assertThat(artist.getValue().outranks()).isEqualTo(Set.of("thesession"));
+    }
+
+    @Test
+    void the_next_source_is_asked_when_declared_bands_know_nothing() {
+        var external = knows("thesession", DATE, ArtistKind.BAND);
+
+        pipeline(knowsNothing("declared-bands"), external).enrich(track(false, null)).block();
+
+        var artist = ArgumentCaptor.forClass(ClassifyArtist.class);
+        verify(tracks).execute(artist.capture());
+        assertThat(artist.getValue().source()).isEqualTo("thesession");
     }
 }
