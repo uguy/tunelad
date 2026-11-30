@@ -302,7 +302,7 @@
 				Audio file (required: mp3, m4a, ogg, flac, wav or wma, up to 100 MB)
 				<input
 					aria-describedby="upload-hint"
-					class="mt-2 block w-full rounded-md border border-dashed border-line bg-canvas p-4 text-sm text-ink-muted file:mr-4 file:rounded-full file:border-0 file:bg-accent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-on-accent hover:file:bg-accent-strong"
+					class="mt-2 block w-full rounded-md border border-dashed border-line bg-canvas p-4 text-sm text-ink-muted file:mr-4 file:rounded-full file:border-0 file:bg-accent-strong file:px-4 file:py-2 file:text-sm file:font-semibold file:text-on-accent hover:file:bg-accent-deep"
 					name="file"
 					type="file"
 					accept={ACCEPTED_FILES}
