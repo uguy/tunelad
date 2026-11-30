@@ -13,5 +13,5 @@
 ## 3. Wrap-up
 
 - [x] 3.1 Update `GLOSSARY.md` if a term changed (none expected)
-- [ ] 3.2 Run `./mvnw clean verify`; update `README.adoc` features and the screenshot if user-visible
-- [ ] 3.3 Archive the change on the branch, push and open the PR titled `fix(ui): use the full card width for the track details` with `Closes #888` in the body
+- [x] 3.2 Run `./mvnw clean verify`; update `README.adoc` features and the screenshot if user-visible
+- [x] 3.3 Archive the change on the branch, push and open the PR titled `fix(ui): use the full card width for the track details` with `Closes #888` in the body
