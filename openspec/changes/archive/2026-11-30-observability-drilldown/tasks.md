@@ -21,4 +21,4 @@
 
 ## 5. Finish
 
-- [ ] 5.1 Run `./mvnw clean verify`, then open the PR (stacked on #942) and archive this change on the branch
+- [x] 5.1 Full `./mvnw clean verify` ran in the PR's CI (`build` job, passed); PR #943 opened and merged, change archived in a follow-up PR
