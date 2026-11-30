@@ -345,18 +345,12 @@
 			{@const loaded = player.isLoaded(track.id)}
 			<article
 				data-testid="track-{track.id}"
-				class="card flex gap-4 border-l-4 p-4 transition-shadow hover:shadow-md {loaded
+				class="card border-l-4 p-4 transition-shadow hover:shadow-md {loaded
 					? 'border-accent'
 					: 'border-transparent'}"
 				{@attach waveformWhenVisible(track.id, track.catalogue)}
 				{@attach detailWhenVisible(track.id, track.catalogue)}
 			>
-				<div
-					class="hidden h-36 w-36 shrink-0 rounded-sm sm:block"
-					style:background-image={artworkGradient(track.id)}
-					aria-hidden="true"
-				></div>
-
 				<div class="flex min-w-0 flex-1 flex-col">
 					<div class="flex flex-wrap items-start gap-3 sm:flex-nowrap">
 						<button
@@ -369,6 +363,13 @@
 						>
 							<Icon name={playing ? 'pause' : 'play'} class="h-6 w-6" />
 						</button>
+
+						<div
+							class="hidden h-14 w-14 shrink-0 rounded-sm sm:block"
+							style:background-image={artworkGradient(track.id)}
+							aria-hidden="true"
+							data-testid="track-artwork"
+						></div>
 
 						<div class="min-w-0 flex-1 leading-tight">
 							<h2

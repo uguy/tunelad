@@ -138,3 +138,44 @@ test('a track card shows the title above the owner and a one-line tune preview o
 	);
 	expect(Math.round(lines)).toBe(1);
 });
+
+// --- Requirement: Track card layout (track spec) ------------------------------------------------------------
+
+for (const width of [1280, 375]) {
+	test(`track card uses the full width and keeps a small artwork on wide screens at ${width} px`, async ({
+		page
+	}) => {
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto('/tracks');
+		const card = page.getByTestId('track-track-1');
+		const title = card.getByTestId('track-title');
+		await expect(title).toBeVisible();
+
+		// A small artwork beside the play button from 640 px up; none on a phone, where the title needs the room
+		const artwork = card.getByTestId('track-artwork');
+		if (width >= 640) {
+			const box = await artwork.boundingBox();
+			expect(box.width).toBeLessThanOrEqual(64);
+			expect(box.height).toBeLessThanOrEqual(64);
+		} else {
+			await expect(artwork).toBeHidden();
+		}
+
+		const titleLeft = (await title.boundingBox()).x;
+		await card.getByRole('button', { name: /detail button/ }).click();
+		const details = card.locator('.details');
+		await expect(details).toBeVisible();
+
+		// The details start at the card's left padding edge, not after an artwork column
+		const cardBox = await card.boundingBox();
+		const detailsBox = await details.boundingBox();
+		expect(detailsBox.x - cardBox.x).toBeLessThanOrEqual(24);
+		expect(detailsBox.width).toBeGreaterThan(cardBox.width * 0.85);
+
+		// No layout jump on More/Less
+		expect((await title.boundingBox()).x).toBe(titleLeft);
+		await card.getByRole('button', { name: /detail button/ }).click();
+		await expect(details).toBeHidden();
+		expect((await title.boundingBox()).x).toBe(titleLeft);
+	});
+}
