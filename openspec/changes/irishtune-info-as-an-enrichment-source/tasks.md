@@ -13,8 +13,8 @@
 
 ## 3. Album discovery
 
-- [ ] 3.1 Parse an album search result page into rows (page code, year, Artist, title, musicians) in `IrishtuneSearchPage` and pick the row for an Artist and title, matching on the normalised names shared with `declared-bands` (none or several means unknown); verify with unit tests on the fixture: exact match, leading "The", accents, ambiguous, absent, Artist longer than 15 characters
-- [ ] 3.2 Commit: `feat(enrichment): find irishtune.info albums by search`
+- [x] 3.1 Parse an album search result page into rows (page code, year, Artist, title, musicians) in `IrishtuneSearchPage` and pick the row for an Artist and title, matching on the normalised names shared with `declared-bands` (none or several means unknown); verify with unit tests on the fixture: exact match, leading "The", accents, ambiguous, absent, Artist longer than 15 characters
+- [x] 3.2 Commit: `feat(enrichment): find irishtune.info albums by search`
 
 ## 4. The Source
 
