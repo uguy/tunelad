@@ -30,5 +30,5 @@
 
 ## 7. Verify and open the PR
 
-- [ ] 7.1 Run `./mvnw clean verify` and `cd app && bun run format`; fix failures.
+- [x] 7.1 Run `./mvnw clean verify` and `cd app && bun run format`; fix failures.
 - [ ] 7.2 Archive this change on the branch (`/openspec-archive-change`), then push and open the PR titled `feat(infrastructure): run the stack in containers behind traefik with a scalable identification sidecar`, body ending with `Closes #946`.
