@@ -55,7 +55,7 @@ Drop a file, or import a whole directory of audio files, and the app analyzes th
 * the album (unless it is a session recording), with its cover and release date
 * each tune's composer and ABC transcription
 
-It draws on every available source to complete this information, including declared bands, albums and tunes, thesession.org, Wikipedia and Spotify. Everything is stored and searchable in the app.
+It draws on every available source to complete this information, including declared bands, albums and tunes, thesession.org, irishtune.info, Wikipedia and Spotify. Everything is stored and searchable in the app.
 
 Once tunes are annotated, people can discover, compare and learn them, build new sets from them and share those sets with others.
 

@@ -67,6 +67,12 @@
 			<version>${jnats.version}</version>
 		</dependency>
 		<dependency>
+			<!-- Reads the HTML of irishtune.info pages -->
+			<groupId>org.jsoup</groupId>
+			<artifactId>jsoup</artifactId>
+			<version>${jsoup.version}</version>
+		</dependency>
+		<dependency>
 			<groupId>org.jmolecules.integrations</groupId>
 			<artifactId>jmolecules-starter-ddd</artifactId>
 		</dependency>

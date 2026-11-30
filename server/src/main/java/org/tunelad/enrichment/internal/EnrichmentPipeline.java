@@ -144,7 +144,7 @@ class EnrichmentPipeline {
 
     /**
      * Stores the Tunes a source lists for the Track's place on its Album that the catalogue lacks, for the Track's owner
-     * like an Account's import, and fills the gaps in their author and Reference transcription. Asked only when a
+     * like an Account's import, and fills the gaps in their author, Reference transcription and usual key. Asked only when a
      * Performance of the Track is unresolved or a Tune it resolves to lacks an author or a transcription. Performances
      * are never linked to the Tunes found: that is Identification's job.
      */
@@ -161,7 +161,7 @@ class EnrichmentPipeline {
                         findings -> !findings.isEmpty()))
                 .flatMapMany(answer -> Flux.fromIterable(answer.finding()))
                 .concatMap(finding -> tuneCatalog.findOrImport(owner, finding.sourceId())
-                        .flatMap(tune -> tuneCatalog.execute(new FillTune(tune.id(), finding.author(), finding.abc())))
+                        .flatMap(tune -> tuneCatalog.execute(new FillTune(tune.id(), finding.author(), finding.abc(), finding.key())))
                         .onErrorResume(error -> logged("tune " + finding.sourceId() + " of track " + track.id(), error).then(Mono.empty())))
                 .then();
     }

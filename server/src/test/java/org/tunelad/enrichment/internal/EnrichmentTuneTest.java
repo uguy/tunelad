@@ -96,6 +96,15 @@ class EnrichmentTuneTest {
     }
 
     @Test
+    void a_found_usual_key_is_passed_on_to_fill_the_tune() {
+        when(catalog.findOrImport(any(), eq(27))).thenReturn(Mono.just(tune("k1", null, null)));
+
+        enrich(track(performance(null)), listing("irishtune", Flux.just(new TuneFinding(27, null, null, "Edorian"))));
+
+        verify(catalog).execute(new FillTune("k1", null, null, "Edorian"));
+    }
+
+    @Test
     void a_resolved_tune_lacking_its_author_is_filled_but_not_linked() {
         when(catalog.findAllById(any())).thenReturn(Flux.just(tune("k1", null, ABC)));
         when(catalog.findOrImport(any(), eq(27))).thenReturn(Mono.just(tune("k1", null, ABC)));

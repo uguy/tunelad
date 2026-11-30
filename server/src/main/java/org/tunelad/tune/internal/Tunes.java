@@ -47,10 +47,10 @@ class Tunes {
 	}
 
 	/**
-	 * Sets the author and the ABC where they are empty or blank, in one conditional statement so that concurrent runs
+	 * Sets the author, the ABC and the usual key where they are empty or blank, in one conditional statement so that concurrent runs
 	 * cannot overwrite. Empty when nothing was set (or there is no such Tune).
 	 */
-	Mono<TuneDTO> fillGaps(String id, String author, String abc) {
+	Mono<TuneDTO> fillGaps(String id, String author, String abc, String key) {
 		var sets = new ArrayList<String>();
 		var needs = new ArrayList<String>();
 		if (author != null) {
@@ -61,6 +61,10 @@ class Tunes {
 			sets.add("reference_abc = CASE WHEN reference_abc IS NULL OR btrim(reference_abc) = '' THEN :abc ELSE reference_abc END");
 			needs.add("reference_abc IS NULL OR btrim(reference_abc) = ''");
 		}
+		if (key != null) {
+			sets.add("usual_key = CASE WHEN usual_key IS NULL OR btrim(usual_key) = '' THEN :key ELSE usual_key END");
+			needs.add("usual_key IS NULL OR btrim(usual_key) = ''");
+		}
 		var spec = client.sql("UPDATE tune_tunes SET " + String.join(", ", sets) + " WHERE id = :id AND ("
 				+ String.join(" OR ", needs) + ")").bind("id", id);
 		if (author != null) {
@@ -68,6 +72,9 @@ class Tunes {
 		}
 		if (abc != null) {
 			spec = spec.bind("abc", abc);
+		}
+		if (key != null) {
+			spec = spec.bind("key", key);
 		}
 		return spec.fetch().rowsUpdated().filter(rows -> rows > 0).flatMap(rows -> findById(id));
 	}

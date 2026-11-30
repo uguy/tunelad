@@ -90,7 +90,7 @@ Who set a stored value: an Account (declared) or a Source (found). A found value
 _Avoid_: Origin, author
 
 **Source**:
-A place enrichment asks, in the background, for what a Track lacks: declared data, declared Albums, then thesession.org, Wikipedia and Spotify, in a fixed order. The first Source that answers wins and answers are never merged; a Source that is down is skipped.
+A place enrichment asks, in the background, for what a Track lacks: declared data, declared Albums, then thesession.org, irishtune.info, Wikipedia and Spotify, in a fixed order. The first Source that answers wins and answers are never merged; a Source that is down is skipped.
 _Avoid_: Provider, origin
 
 **Session recording**:

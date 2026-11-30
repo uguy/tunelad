@@ -245,4 +245,40 @@ class EnrichmentPipelineTest {
         verify(tracks).execute(artist.capture());
         assertThat(artist.getValue().source()).isEqualTo("thesession");
     }
+
+    @Test
+    void irishtune_is_asked_after_thesession_and_before_wikipedia() {
+        var irishtune = knows("irishtune", DATE, ArtistKind.BAND);
+        var wikipedia = knows("wikipedia", LocalDate.of(1999, 1, 1), ArtistKind.MUSICIAN);
+
+        pipeline(knowsNothing("declared-bands"), knowsNothing("thesession"), irishtune, wikipedia).enrich(track(false, "a1")).block();
+
+        assertThat(wikipedia.asked.get()).isZero();
+        var album = ArgumentCaptor.forClass(FillAlbum.class);
+        verify(tracks).execute(album.capture());
+        assertThat(album.getValue().source()).isEqualTo("irishtune");
+        assertThat(album.getValue().outranks()).isEqualTo(Set.of("wikipedia"));
+        var artist = ArgumentCaptor.forClass(ClassifyArtist.class);
+        verify(tracks).execute(artist.capture());
+        assertThat(artist.getValue().source()).isEqualTo("irishtune");
+    }
+
+    @Test
+    void irishtune_never_replaces_what_an_earlier_source_found() {
+        var thesession = knows("thesession", DATE, ArtistKind.BAND);
+        var irishtune = knows("irishtune", LocalDate.of(1999, 1, 1), ArtistKind.MUSICIAN);
+
+        pipeline(knowsNothing("declared-bands"), thesession, irishtune).enrich(track(false, "a1")).block();
+
+        assertThat(irishtune.asked.get()).isZero();
+    }
+
+    @Test
+    void a_session_recording_is_not_asked_of_irishtune_for_an_album() {
+        var irishtune = new FakeSource("irishtune", Mono.just(new AlbumFinding(DATE, null)), Mono.empty());
+
+        pipeline(irishtune).enrich(track(true, "a1")).block();
+
+        verify(tracks, never()).execute(any(FillAlbum.class));
+    }
 }
