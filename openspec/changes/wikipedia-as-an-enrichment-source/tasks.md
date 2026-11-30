@@ -25,8 +25,8 @@
 
 ## 5. Docs
 
-- [ ] 5.1 Update `GLOSSARY.md` if a term changed (Source order already names Wikipedia; check the wording)
-- [ ] 5.2 Update `README.adoc` features if user-visible
+- [x] 5.1 Update `GLOSSARY.md` if a term changed (Source order already names Wikipedia; check the wording)
+- [x] 5.2 Update `README.adoc` features if user-visible
 
 ## 6. Ship
 

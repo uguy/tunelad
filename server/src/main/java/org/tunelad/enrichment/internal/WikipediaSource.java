@@ -27,7 +27,7 @@ class WikipediaSource implements EnrichmentSource {
 
     static final String ID = "wikipedia";
 
-    static final String USER_AGENT = "TuneLad/1.0 (enrichment of an Irish music collection; +https://github.com/uguy/tunelad)";
+    static final String USER_AGENT = "MusicCollectionEnricher/1.0 (self-hosted music collection)";
 
     private static final String API = "/w/api.php?format=json&formatversion=2&";
 
