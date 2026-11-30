@@ -25,7 +25,10 @@ function contrast(a: string, b: string): number {
 	return (hi + 0.05) / (lo + 0.05);
 }
 
-/** [foreground, background, minimum ratio]: 4.5 for text, 3 for large text and icons. */
+/**
+ * [foreground, background, minimum ratio]: 4.5 for text, 3 for large text and icons. Fills (chip, nested) only need
+ * to stand apart from what they sit on; the unplayed waveform must differ from the played accent in lightness too.
+ */
 const pairs: [string, string, number][] = [
 	['ink', 'canvas', 4.5],
 	['ink', 'surface', 4.5],
@@ -37,11 +40,21 @@ const pairs: [string, string, number][] = [
 	['danger', 'danger-soft', 4.5],
 	['ink', 'accent-soft', 4.5],
 	['on-header', 'header', 4.5],
+	// Icon-only controls (play buttons) and large text
 	['on-accent', 'accent', 3],
+	// Text buttons: resting and hover
 	['on-accent', 'accent-strong', 4.5],
+	['on-accent', 'accent-deep', 4.5],
 	['success', 'surface', 3],
-	['wave', 'surface', 3],
-	['accent', 'surface', 3]
+	['ink-muted', 'chip', 4.5],
+	['ink', 'nested', 4.5],
+	['ink-muted', 'nested', 4.5],
+	['wave', 'surface', 4.5],
+	['wave', 'accent', 1.4],
+	['accent', 'surface', 3],
+	['chip', 'surface', 1.3],
+	['nested', 'surface', 1.15],
+	['nested', 'canvas', 1.08]
 ];
 
 describe.each([

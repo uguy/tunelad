@@ -69,6 +69,35 @@ describe('playFrom', () => {
 	});
 });
 
+describe('playFromOffset', () => {
+	it('loads the track starting at the offset, with the list as queue', () => {
+		const player = newPlayer();
+
+		player.playFromOffset(LIST, 1, 95.5);
+
+		expect(player.source).toEqual({ trackId: 'track-2', start: 95.5 });
+		expect(player.queue).toBe(LIST);
+		expect(player.index).toBe(1);
+		expect(player.currentTime).toBe(95.5);
+		expect(player.paused).toBe(false);
+	});
+
+	it('seeks within the loaded track and plays it', () => {
+		const player = newPlayer();
+		player.playFrom(LIST, 0);
+		player.metadataLoaded(200);
+		player.currentTime = 10;
+		player.paused = true;
+		const source = player.source;
+
+		player.playFromOffset(LIST, 0, 95.5);
+
+		expect(player.source).toBe(source);
+		expect(player.currentTime).toBe(95.5);
+		expect(player.paused).toBe(false);
+	});
+});
+
 describe('next', () => {
 	it('loads the next track of the queue', () => {
 		const player = newPlayer();

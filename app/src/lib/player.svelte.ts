@@ -103,6 +103,23 @@ export class PlayerState {
 		this.#pendingFraction = fraction ?? null;
 	}
 
+	/**
+	 * Plays the track at `index` of `queue` from `seconds`, which becomes the player's queue: loads it starting there,
+	 * or seeks there and plays when it is already loaded.
+	 */
+	playFromOffset(queue: PlayerTrack[], index: number, seconds: number) {
+		const track = queue[index];
+		if (!track) return;
+		this.queue = queue;
+		this.index = index;
+		if (this.isLoaded(track.id)) {
+			this.seek(seconds);
+			this.paused = false;
+			return;
+		}
+		this.#load(track.id, Math.max(0, seconds), track);
+	}
+
 	/** Plays or pauses the loaded track. */
 	toggle() {
 		if (this.source) this.paused = !this.paused;
