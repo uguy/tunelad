@@ -96,7 +96,7 @@ public class AlbumDumpImport {
 	/** The import itself, completing when the whole dump has been read. Recordings are written as they are read. */
 	Mono<Void> execute(AccountRef by) {
 		return dump.recordings()
-				.bufferUntilChanged(row -> String.valueOf(row.get("id"))) // the dump lists a recording's rows together
+				.bufferUntilChanged(row -> String.valueOf(row.id())) // the dump lists a recording's rows together
 				.concatMapIterable(rows -> {
 					var recordings = new LinkedHashMap<String, Recording>();
 					rows.forEach(row -> group(recordings, row));
@@ -120,20 +120,20 @@ public class AlbumDumpImport {
 		return ids;
 	}
 
-	private void group(Map<String, Recording> recordings, Map<String, String> row) {
-		var id = text(row, "id");
-		var artist = text(row, "artist");
-		var title = text(row, "recording");
-		var track = number(row, "track");
-		var name = text(row, "tune");
-		var position = number(row, "number");
+	private void group(Map<String, Recording> recordings, RecordingRow row) {
+		var id = text(row.id());
+		var artist = text(row.artist());
+		var title = text(row.recording());
+		var track = number(row.track());
+		var name = text(row.tune());
+		var position = number(row.number());
 		if (id == null || artist == null || title == null || track == null || track < 1 || name == null) {
 			add(0, 0, 1);
 			return;
 		}
 		var recording = recordings.computeIfAbsent(id, key -> new Recording(artist, title, new TreeMap<>()));
 		var entries = recording.tracks().computeIfAbsent(track, key -> new ArrayList<>());
-		entries.add(new Entry(position == null ? Integer.MAX_VALUE : position, name, number(row, "tune_id")));
+		entries.add(new Entry(position == null ? Integer.MAX_VALUE : position, name, number(row.tuneId())));
 		entries.sort(Comparator.comparingInt(Entry::number)); // stable: rows with the same number keep the dump's order
 	}
 
@@ -170,14 +170,13 @@ public class AlbumDumpImport {
 				c.skipped() + skipped, c.reason()));
 	}
 
-	private static String text(Map<String, String> row, String column) {
-		var value = row.get(column);
+	private static String text(String value) {
 		return value == null || value.isBlank() ? null : value.strip();
 	}
 
-	private static Integer number(Map<String, String> row, String column) {
+	private static Integer number(String value) {
 		try {
-			return Integer.valueOf(row.getOrDefault(column, "").trim());
+			return Integer.valueOf(value == null ? "" : value.trim());
 		} catch (NumberFormatException e) {
 			return null;
 		}

@@ -2,14 +2,12 @@ package org.tunelad.tune.internal;
 
 import reactor.core.publisher.Flux;
 
-import java.util.Map;
-
-/** The thesession.org data dump: one map per CSV row, keyed by the column names. */
+/** The thesession.org data dump: one record per element of its JSON arrays. */
 interface TuneDump {
 
-	/** tunes.csv: one row per setting. */
-	Flux<Map<String, String>> tunes();
+	/** tunes.json: one element per setting. */
+	Flux<TuneSettingRow> tunes();
 
-	/** aliases.csv: one row per alias. */
-	Flux<Map<String, String>> aliases();
+	/** aliases.json: one element per alias. */
+	Flux<AliasRow> aliases();
 }

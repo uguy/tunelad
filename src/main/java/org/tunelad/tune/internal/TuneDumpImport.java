@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Fills the catalogue from the thesession.org dump. Only the first setting of each Tune is read. Tunes already
+ * Fills the catalogue from the thesession.org dump (its JSON files). Only the first setting of each Tune is read. Tunes already
  * in the catalogue are left alone, so a run that stopped early is resumed by running it again.
  */
 @Slf4j
@@ -105,35 +105,35 @@ public class TuneDumpImport {
 		run.updateAndGet(current -> new Run(current.state(), current.created() + created, current.skipped() + skipped, current.reason()));
 	}
 
-	private static void addAlias(Map<Integer, List<String>> aliases, Map<String, String> row) {
-		var id = id(row);
-		var alias = row.getOrDefault("alias", "").trim();
+	private static void addAlias(Map<Integer, List<String>> aliases, AliasRow row) {
+		var id = id(row.tuneId());
+		var alias = row.alias() == null ? "" : row.alias().trim();
 		if (id != null && !alias.isEmpty()) {
 			aliases.computeIfAbsent(id, key -> new ArrayList<>()).add(alias);
 		}
 	}
 
-	private static Integer id(Map<String, String> row) {
+	private static Integer id(String value) {
 		try {
-			return Integer.valueOf(row.getOrDefault("tune_id", "").trim());
+			return Integer.valueOf(value == null ? "" : value.trim());
 		} catch (NumberFormatException e) {
 			return null;
 		}
 	}
 
 	/** The Tune a row describes; null when the row has no id, no name or an unknown Dance type. */
-	static TuneDTO toTune(Map<String, String> row, Map<Integer, List<String>> aliases) {
-		var id = id(row);
-		var name = row.getOrDefault("name", "").trim();
-		var type = DanceType.fromValue(row.get("type"));
+	static TuneDTO toTune(TuneSettingRow row, Map<Integer, List<String>> aliases) {
+		var id = id(row.tuneId());
+		var name = row.name() == null ? "" : row.name().trim();
+		var type = DanceType.fromValue(row.type());
 		if (id == null || name.isEmpty() || type.isEmpty()) {
 			return null;
 		}
-		var key = blankToNull(row.get("mode"));
-		var body = blankToNull(row.get("abc"));
+		var key = blankToNull(row.mode());
+		var body = blankToNull(row.abc());
 		var names = aliases.getOrDefault(id, List.of()).stream()
 				.filter(alias -> !alias.equalsIgnoreCase(name)).distinct().toList();
-		return new TuneDTO(null, name, names, blankToNull(row.get("composer")), type.get(), key, id,
+		return new TuneDTO(null, name, names, blankToNull(row.composer()), type.get(), key, id,
 				body == null ? null : ThesessionTuneSource.abc(name, type.get(), key, body));
 	}
 
