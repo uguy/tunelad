@@ -838,7 +838,7 @@ and the UI SHALL show it with the text "No audio yet" and no player.
 - **THEN** the response status is 404 Not Found
 
 ### Requirement: Import Albums from thesession.org recordings
-The system SHALL let an Administrator start an import with `POST /api/albums/import-dump`, which downloads `recordings.csv`
+The system SHALL let an Administrator start an import with `POST /api/albums/import-dump`, which downloads `json/recordings.json`
 from adactio/TheSession-data at run time and answers 202 Accepted. For each recording it SHALL create the Album (matched by
 Artist and title ignoring case) with one Catalogue Track per track, and one Performance per listed tune in order. The Artist
 SHALL be found or created unclassified. A tune whose thesession.org id is in the Tune catalogue SHALL resolve to that Tune;
