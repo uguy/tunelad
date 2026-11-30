@@ -1,0 +1,37 @@
+= Load tests
+
+https://docs.gatling.io/[Gatling] simulations (Java DSL), run by hand against the local stack to explore how the app behaves under load.
+The module is black box (REST API only) and is *not* part of `./mvnw clean verify`: it is built only with the `load` profile.
+
+== Run
+
+. Start the stack: `docker compose up -d`, then the backend with `./mvnw spring-boot:run -pl server`.
+. Run a simulation:
++
+[source,bash]
+----
+./mvnw -Pload -pl load gatling:test -Dgatling.simulationClass=org.tunelad.load.SmokeSimulation
+----
+
+Without `-Dgatling.simulationClass` Gatling asks which simulation to run.
+Targets are overridable: `-Dtunelad.baseUrl=http://localhost:8080` (the default) and `-Dtunelad.keycloakUrl=http://localhost:8180` (the default).
+
+Gatling runs on Java 25 (verified with Gatling 3.16.1 and plugin 4.22.3).
+
+== Authentication
+
+Reads are anonymous. For authenticated calls, `KeycloakToken` gets a password-grant bearer token for `alice` from the local Keycloak (realm `tunelad`, client `tunelad`, whose secret is public in `docker/keycloak/tunelad-realm.json`). A simulation fetches it once in its `before()` hook.
+
+== Simulations
+
+`SmokeSimulation`:: one user reads `GET /api/tracks` anonymously, then calls `GET /api/me` as alice. Proves the setup; fails unless every request succeeds.
+
+== Reading the report
+
+The console prints a summary; the HTML report is written to `load/target/gatling/<simulation>-<timestamp>/index.html`. Open it in a browser:
+
+* *Global* (top): requests count, OK/KO, and response time percentiles (min, 50th, 75th, 95th, 99th, max). Look at the high percentiles, not the mean.
+* *Details*: the same per request name, plus charts.
+* *Active users over time* and *Responses per second*: whether the injected load really reached the app.
+* *Response time distribution*: a long right tail means a few slow requests hide behind a good mean.
+* Assertions (bottom of the console output) decide success or failure of the run.

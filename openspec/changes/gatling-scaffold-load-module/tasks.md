@@ -9,10 +9,10 @@
 - [ ] 2.5 Commit: `build(load): scaffold gatling load module with smoke simulation`
 
 ## 3. Docs
-- [ ] 3.1 `load/README.adoc`: prerequisites, run command, report location, how to read the report
-- [ ] 3.2 Link it from `README.adoc`/`CONTRIBUTING.adoc` where modules or commands are listed; update `AGENTS.md` commands if appropriate
-- [ ] 3.3 Update `GLOSSARY.md` if a term changed (none expected)
-- [ ] 3.4 Commit: `docs(load): explain how to run the gatling simulations`
+- [x] 3.1 `load/README.adoc`: prerequisites, run command, report location, how to read the report
+- [x] 3.2 Link it from `README.adoc`/`CONTRIBUTING.adoc` where modules or commands are listed; update `AGENTS.md` commands if appropriate
+- [x] 3.3 Update `GLOSSARY.md` if a term changed (none expected)
+- [x] 3.4 Commit: `docs(load): explain how to run the gatling simulations`
 
 ## 4. Finish
 - [ ] 4.1 Run `./mvnw clean verify` (load module must stay out of it)
