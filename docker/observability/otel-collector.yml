@@ -8,11 +8,12 @@ receivers:
       http:
         endpoint: 0.0.0.0:4318
         # The browser (app/, when built with VITE_TRACING_ENDPOINT) posts its spans straight here, from the origin of the
-        # dev server (5173) or of the application serving the built UI (8080). Preflight needs traceparent allowed.
+        # dev server (5173) of the application serving the built UI (8080) or of Traefik's tunelad.localhost. Preflight needs traceparent allowed.
         cors:
           allowed_origins:
             - http://localhost:5173
             - http://localhost:8080
+            - http://tunelad.localhost # the application behind Traefik (compose profile full)
           allowed_headers: ['*']
 
 processors:

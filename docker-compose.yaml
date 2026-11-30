@@ -92,10 +92,16 @@ services:
   traefik:
     image: traefik:v3.6
     profiles: [full]
+    depends_on:
+      - otel-collector
     command:
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
       - --entrypoints.web.address=:80
+      # Traefik forwards the browser's traceparent untouched; with tracing on it also continues the trace with its own span
+      # (service `traefik`), so the application's spans are its children and the service map shows the hop.
+      - --tracing.otlp.http.endpoint=http://otel-collector:4318/v1/traces
+      - --tracing.serviceName=traefik
     ports:
       - '80:80'
     volumes:
