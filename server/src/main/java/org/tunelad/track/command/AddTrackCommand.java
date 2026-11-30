@@ -24,5 +24,24 @@ public record AddTrackCommand(
         List<PerformanceInput> performances,
         Publisher<DataBuffer> data,
         TrackFormat format,
-        @NotNull TrackOwner owner) implements TrackCommand {
+        @NotNull TrackOwner owner,
+        /** True: store the track even when its audio is the audio of a Track already stored. */
+        boolean allowDuplicate,
+        /** Declared by the Account, never inferred. A Session recording is on no Album: the hint is ignored. */
+        boolean sessionRecording,
+        /** The title suggested by the folder of the file: it fills only an Album that the tags lack. Null or blank: none. */
+        String albumHint) implements TrackCommand {
+
+    public AddTrackCommand(String title, String fileName, String artist, String album, String description, String setId,
+                           List<PerformanceInput> performances, Publisher<DataBuffer> data, TrackFormat format,
+                           TrackOwner owner, boolean allowDuplicate) {
+        this(title, fileName, artist, album, description, setId, performances, data, format, owner, allowDuplicate, false, null);
+    }
+
+    /** A command that refuses audio already stored. */
+    public AddTrackCommand(String title, String fileName, String artist, String album, String description, String setId,
+                           List<PerformanceInput> performances, Publisher<DataBuffer> data, TrackFormat format,
+                           TrackOwner owner) {
+        this(title, fileName, artist, album, description, setId, performances, data, format, owner, false, false, null);
+    }
 }

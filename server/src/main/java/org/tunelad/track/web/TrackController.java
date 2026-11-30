@@ -85,7 +85,14 @@ public class TrackController {
                     + "characters) and `notes` (at most 2000), e.g. `[{\"startOffsetSeconds\":0,\"key\":\"Em\"},{\"startOffsetSeconds\":95.5,\"key\":\"G\"}]`. "
                     + "The optional `catalogueTrackId` attaches the file to that catalogue track instead of creating a track, exactly like "
                     + "`POST /api/tracks/{id}/audio` (the catalogue track keeps its title, album, performances and set, so the other text parts, "
-                    + "`setId` and `performances` are ignored) and answers 201 with that track.",
+                    + "`setId` and `performances` are ignored) and answers 201 with that track. The server computes the SHA-256 of the audio: audio "
+                    + "identical to that of a track already stored is refused with 409, naming the existing track's id, and nothing is stored, "
+                    + "unless the optional part `allowDuplicate` is `true`. The optional part `sessionRecording` (`true` or `false`, default `false`) declares "
+                    + "the track a Session recording, shown as `sessionRecording` in the track; it is never inferred, and such a track gets no album from "
+                    + "`albumHint`. The optional part `albumHint` is the title of the folder the file came from: when the file's tags have been read "
+                    + "and neither `album` nor the tags give an album, the track takes an album of that title by its artist (shared by the tracks "
+                    + "of that artist with the same hint, ignoring case and surrounding whitespace); it is ignored when there is no artist. Both parts "
+                    + "are ignored with `catalogueTrackId`.",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Track stored",
@@ -95,7 +102,7 @@ public class TrackController {
             @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content),
             @ApiResponse(responseCode = "403", description = "Browser session request without a valid CSRF token", content = @Content),
             @ApiResponse(responseCode = "404", description = "`catalogueTrackId` names no track", content = @Content),
-            @ApiResponse(responseCode = "409", description = "`catalogueTrackId` names a track that has audio already", content = @Content),
+            @ApiResponse(responseCode = "409", description = "`catalogueTrackId` names a track that has audio already, or the audio is the audio of a track already stored (the message names that track's id) and `allowDuplicate` is not `true`", content = @Content),
             @ApiResponse(responseCode = "413", description = "The audio file is larger than 100 MB", content = @Content),
             @ApiResponse(responseCode = "415", description = "The file is not an mp3, m4a, ogg, flac, wav or wma file", content = @Content)
     })
@@ -108,6 +115,12 @@ public class TrackController {
             @RequestPart(name = "performances", required = false) String performances,
             @RequestPart(name = "artist", required = false) String artist,
             @RequestPart(name = "album", required = false) String album,
+            @Parameter(description = "`true` to store the track although its audio is that of a track already stored; any other value, or none, refuses it with 409")
+            @RequestPart(name = "allowDuplicate", required = false) String allowDuplicate,
+            @Parameter(description = "`true` to declare the track a Session recording (recorded at a session): it gets no album from `albumHint`. Declared, never inferred; default `false`")
+            @RequestPart(name = "sessionRecording", required = false) String sessionRecording,
+            @Parameter(description = "The title suggested by the folder the file came from. Kept with the track, and used as its album only if no `album` is given, the file's tags give none and the track is not a Session recording; tracks of one artist with the same hint (ignoring case and surrounding whitespace) share one album")
+            @RequestPart(name = "albumHint", required = false) String albumHint,
             @RequestPart("file") FilePart filePart) {
         List<PerformanceInput> inputs;
         try {
@@ -125,14 +138,15 @@ public class TrackController {
         if (StringUtils.hasText(catalogueTrackId)) {
             return authenticatedAccount()
                     .map(account -> new AttachAudio(catalogueTrackId.trim(), filePart.content(), format.get(),
-                            new TrackOwner(account.id(), account.displayName())))
+                            new TrackOwner(account.id(), account.displayName()), isTrue(allowDuplicate)))
                     .flatMap(service::execute)
                     .map(track -> ResponseEntity.created(URI.create("/api/tracks/" + track.id())).body(track));
         }
         return authenticatedAccount()
                 .map(account -> new AddTrackCommand(title, filePart.filename(), artist, album, description,
                         StringUtils.hasText(setId) ? setId.trim() : null, inputs, filePart.content(),
-                        format.get(), new TrackOwner(account.id(), account.displayName())))
+                        format.get(), new TrackOwner(account.id(), account.displayName()), isTrue(allowDuplicate),
+                        isTrue(sessionRecording), albumHint))
                 .flatMap(service::execute)
                 .map(track -> ResponseEntity.created(URI.create("/api/tracks/" + track.id())).body(track));
     }
@@ -142,7 +156,8 @@ public class TrackController {
             description = "Stores the `file` as the audio of a catalogue track (a track on an album that has no audio yet), under the same "
                     + "formats (mp3, m4a, ogg, flac, wav or wma) and 100 MB limit as an upload. The authenticated user becomes its owner and "
                     + "the track becomes an ordinary track that keeps its album, album position, title, performances and set. Its tags are "
-                    + "read like an upload's, without replacing its title or artist.",
+                    + "read like an upload's, without replacing its title or artist. Audio identical to that of another track is refused with 409, "
+                    + "naming it, unless the optional part `allowDuplicate` is `true`.",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Audio attached", content = @Content(schema = @Schema(implementation = TrackDTO.class))),
@@ -150,11 +165,13 @@ public class TrackController {
             @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content),
             @ApiResponse(responseCode = "403", description = "Browser session request without a valid CSRF token", content = @Content),
             @ApiResponse(responseCode = "404", description = "Track not found", content = @Content),
-            @ApiResponse(responseCode = "409", description = "The track has audio already (it is not a catalogue track)", content = @Content),
+            @ApiResponse(responseCode = "409", description = "The track has audio already (it is not a catalogue track), or the audio is the audio of another track (the message names that track's id) and `allowDuplicate` is not `true`", content = @Content),
             @ApiResponse(responseCode = "413", description = "The audio file is larger than 100 MB", content = @Content),
             @ApiResponse(responseCode = "415", description = "The file is not an mp3, m4a, ogg, flac, wav or wma file", content = @Content)
     })
     public Mono<TrackDTO> attachAudio(@Parameter(description = "Catalogue track ID", required = true) @PathVariable String id,
+                                      @Parameter(description = "`true` to attach the file although its audio is that of a track already stored; any other value, or none, refuses it with 409")
+                                      @RequestPart(name = "allowDuplicate", required = false) String allowDuplicate,
                                       @RequestPart("file") FilePart filePart) {
         var format = TrackFormat.forFile(filePart.filename());
         if (format.isEmpty()) {
@@ -163,7 +180,7 @@ public class TrackController {
         }
         return authenticatedAccount()
                 .map(account -> new AttachAudio(id, filePart.content(), format.get(),
-                        new TrackOwner(account.id(), account.displayName())))
+                        new TrackOwner(account.id(), account.displayName()), isTrue(allowDuplicate)))
                 .flatMap(service::execute);
     }
 
@@ -218,6 +235,10 @@ public class TrackController {
         return authenticatedAccount()
                 .map(account -> new DeleteTrackCommand(id, account))
                 .flatMap(service::execute);
+    }
+
+    private static boolean isTrue(String part) {
+        return part != null && part.strip().equalsIgnoreCase("true");
     }
 
     /** Security only lets authenticated requests through: the error guards against a misconfiguration. */

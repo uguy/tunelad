@@ -65,7 +65,7 @@ Players browse, search and play recordings; contributors upload and annotate the
 
 Highlights:
 
-* Upload recordings and play them in the browser, with waveforms
+* Upload recordings, one by one or a whole directory with a queue, and play them in the browser, with waveforms
 * Tunes, sets, artists, albums and thesession.org imports
 * Automatic identification of the tunes in a recording
 * Favourites, playlists, comments, live updates, light and dark themes

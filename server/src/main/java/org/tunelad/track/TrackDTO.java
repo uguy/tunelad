@@ -30,17 +30,26 @@ public record TrackDTO(
 		@Schema(description = "The album this track is on; absent when it is on none", nullable = true)
 		String albumId,
 		@Schema(description = "The track's place on its album, from 1; absent when it is on no album", nullable = true)
-		Integer albumPosition
+		Integer albumPosition,
+		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "True for a Session recording: declared by the account that uploaded it, never inferred; it is on no album from an album hint")
+		Boolean sessionRecording
 ) {
 
-	/** Never null: a search result, which does not carry the flag yet, reads as an ordinary track. */
+	/** Never null: a search result, which does not carry the flags yet, reads as an ordinary track. */
 	public TrackDTO {
 		catalogue = Boolean.TRUE.equals(catalogue);
+		sessionRecording = Boolean.TRUE.equals(sessionRecording);
+	}
+
+	public TrackDTO(String id, String title, String artist, String album, String description, TrackFormat format,
+					TrackOwner owner, SetDTO set, List<PerformanceDTO> performances, Boolean catalogue, String albumId,
+					Integer albumPosition) {
+		this(id, title, artist, album, description, format, owner, set, performances, catalogue, albumId, albumPosition, false);
 	}
 
 	public TrackDTO(String id, String title, String artist, String album, String description, TrackFormat format,
 					TrackOwner owner, SetDTO set, List<PerformanceDTO> performances) {
-		this(id, title, artist, album, description, format, owner, set, performances, false, null, null);
+		this(id, title, artist, album, description, format, owner, set, performances, false, null, null, false);
 	}
 }
 

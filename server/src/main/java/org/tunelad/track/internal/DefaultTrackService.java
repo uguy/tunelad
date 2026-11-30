@@ -113,6 +113,8 @@ class DefaultTrackService implements TrackService {
         track.setProvidedTextFields(providedTextFields(command));
         track.setFormat(command.format());
         track.setOwner(command.owner());
+        track.setSessionRecording(command.sessionRecording());
+        track.setAlbumHint(hintOf(command.albumHint()));
         var id = track.getId();
 
         var saveAndAnnounce = artists.findOrCreate(command.artist())
@@ -125,10 +127,21 @@ class DefaultTrackService implements TrackService {
                 .as(transactionalOperator::transactional);
 
         return mediaStore.store(id, command.data(), command.format().mimeType())
+                .flatMap(hash -> refuseDuplicate(hash, id, command.allowDuplicate()).thenReturn(hash))
+                .doOnNext(track::setContentHash)
                 .then(saveAndAnnounce)
                 .onErrorResume(error -> deleteAudio(id).then(Mono.error(error)))
                 // Nobody waits for the result of a cancelled upload: the deletion runs on its own
                 .doOnCancel(() -> deleteAudio(id).subscribe());
+    }
+
+    /** Fails with {@link DuplicateAudioException} when another Track has this audio, unless duplicates are allowed. */
+    private Mono<Void> refuseDuplicate(String hash, String id, boolean allowDuplicate) {
+        if (allowDuplicate) {
+            return Mono.empty();
+        }
+        return tracks.findIdByContentHash(hash, id)
+                .flatMap(existing -> Mono.<Void>error(new DuplicateAudioException(existing)));
     }
 
     /**
@@ -216,6 +229,12 @@ class DefaultTrackService implements TrackService {
         if (blankToNull(command.artist()) != null) provided.add("artist");
         if (blankToNull(command.album()) != null) provided.add("album");
         return provided;
+    }
+
+    /** The hint without surrounding whitespace, and with inner runs of whitespace as one space; null when blank. */
+    private static String hintOf(String hint) {
+        var cleaned = blankToNull(hint);
+        return cleaned == null ? null : cleaned.strip().replaceAll("\\s+", " ");
     }
 
     private static String blankToNull(String value) {
@@ -336,18 +355,39 @@ class DefaultTrackService implements TrackService {
                         track.setAlbum(album);
                     }
                     var artistName = blankToNull(command.artist());
-                    if (artistName == null || provided.contains("artist")) {
-                        return changed ? tracks.save(track) : Mono.<Track>empty();
-                    }
-                    var anyChange = changed;
-                    return artists.findOrCreate(artistName).flatMap(artist -> {
-                        var artistChanged = track.getArtist() == null || !track.getArtist().id().equals(artist.id());
-                        track.setArtist(artist);
-                        return anyChange || artistChanged ? tracks.save(track) : Mono.<Track>empty();
-                    });
+                    var tagsChanged = changed;
+                    Mono<Boolean> artistStep = artistName == null || provided.contains("artist") ? Mono.just(tagsChanged)
+                            : artists.findOrCreate(artistName).map(artist -> {
+                                var artistChanged = track.getArtist() == null || !track.getArtist().id().equals(artist.id());
+                                track.setArtist(artist);
+                                return tagsChanged || artistChanged;
+                            }).defaultIfEmpty(tagsChanged);
+                    return artistStep.flatMap(anyChange -> hintedAlbum(track)
+                                    .map(hinted -> {
+                                        track.setAlbum(hinted.getTitle());
+                                        track.setAlbumId(hinted.getId());
+                                        return java.util.Optional.of(hinted);
+                                    })
+                                    .defaultIfEmpty(java.util.Optional.empty())
+                                    .flatMap(hinted -> anyChange || hinted.isPresent() ? tracks.save(track)
+                                            .flatMap(saved -> hinted.isEmpty() ? Mono.just(saved)
+                                                    : events.publish(new AlbumChanged(albumMapper.toDto(hinted.get(), List.of()))).thenReturn(saved))
+                                            : Mono.<Track>empty()));
                 })
                 .map(trackMapper::toDto)
                 .flatMap(updated -> events.publish(new TrackUpdated(updated)).thenReturn(updated));
+    }
+
+    /**
+     * The Album the Track's hint names, found or created for the Track's Artist, when the Track may take it: it has
+     * no Album (from an Account or the tags), is not a Session recording and has an Artist (an Album has one).
+     */
+    private Mono<Album> hintedAlbum(Track track) {
+        if (track.getAlbumHint() == null || track.isSessionRecording() || track.getProvidedTextFields().contains("album")
+                || track.getAlbum() != null || track.getAlbumId() != null || track.getArtist() == null) {
+            return Mono.empty();
+        }
+        return albums.findOrCreate(track.getArtist(), track.getAlbumHint());
     }
 
     @ReactiveTransactional
@@ -371,17 +411,20 @@ class DefaultTrackService implements TrackService {
                 .switchIfEmpty(Mono.error(() -> new NotFoundException("No track found for id: " + id)))
                 .doOnNext(DefaultTrackService::requireCatalogue)
                 .then(Mono.defer(() -> mediaStore.store(id, command.data(), command.format().mimeType())))
-                .then(Mono.defer(() -> attach(command)))
-                .onErrorResume(error -> (isConflict(error) ? Mono.<Void>empty() : deleteAudio(id)).then(Mono.error(error)))
+                .flatMap(hash -> refuseDuplicate(hash, id, command.allowDuplicate()).thenReturn(hash))
+                .flatMap(hash -> attach(command, hash))
+                // A conflict of the checks leaves the audio the Track has; a duplicate is refused after the audio was written
+                .onErrorResume(error -> (isConflict(error) && !(error instanceof DuplicateAudioException) ? Mono.<Void>empty() : deleteAudio(id)).then(Mono.error(error)))
                 .doOnCancel(() -> deleteAudio(id).subscribe());
     }
 
-    private Mono<TrackDTO> attach(AttachAudio command) {
+    private Mono<TrackDTO> attach(AttachAudio command, String contentHash) {
         return tracks.findByIdForUpdate(command.trackId())
                 .switchIfEmpty(Mono.error(() -> new NotFoundException("No track found for id: " + command.trackId())))
                 .doOnNext(DefaultTrackService::requireCatalogue)
                 .flatMap(track -> {
                     track.setCatalogue(false);
+                    track.setContentHash(contentHash);
                     track.setFormat(command.format());
                     track.setOwner(command.owner());
                     // Tags read from the audio must not replace what the Catalogue Track already says

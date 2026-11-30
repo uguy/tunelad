@@ -55,8 +55,9 @@ public class ChunkedMediaStore implements MediaStore {
      * under a key that is already used replaces the audio.
      */
     @Override
-    public Mono<Void> store(String key, Publisher<DataBuffer> audio, String contentType) {
-        return write(key, audio, contentType).then(Mono.defer(() -> awaitWaveform(key, contentType)));
+    public Mono<String> store(String key, Publisher<DataBuffer> audio, String contentType) {
+        return write(key, audio, contentType)
+                .flatMap(hash -> Mono.defer(() -> awaitWaveform(key, contentType)).thenReturn(hash));
     }
 
     /**
@@ -64,12 +65,14 @@ public class ChunkedMediaStore implements MediaStore {
      * audio that has them. It lives and goes with that audio.
      */
     Mono<Void> storeRendition(String key, Publisher<DataBuffer> rendition) {
-        return write(Playable.renditionKey(key), rendition, Playable.RENDITION_CONTENT_TYPE);
+        return write(Playable.renditionKey(key), rendition, Playable.RENDITION_CONTENT_TYPE).then();
     }
 
-    private Mono<Void> write(String key, Publisher<DataBuffer> audio, String contentType) {
+    /** Writes the chunks and emits the SHA-256 of what was written, digested chunk by chunk as they are stored. */
+    private Mono<String> write(String key, Publisher<DataBuffer> audio, String contentType) {
         return Mono.defer(() -> {
             var type = contentType(contentType);
+            var digest = sha256();
             return delete(key)
                     .then(client.sql("""
                             INSERT INTO media_files (file_key, length, chunk_size, content_type)
@@ -78,13 +81,25 @@ public class ChunkedMediaStore implements MediaStore {
                             .then())
                     .then(chunks(Flux.from(audio))
                             .index()
-                            .concatMap(chunk -> insertChunk(key, chunk.getT1().intValue(), chunk.getT2())
-                                    .thenReturn((long) chunk.getT2().length))
+                            .concatMap(chunk -> {
+                                digest.update(chunk.getT2());
+                                return insertChunk(key, chunk.getT1().intValue(), chunk.getT2())
+                                        .thenReturn((long) chunk.getT2().length);
+                            })
                             .reduce(0L, Long::sum))
                     .flatMap(length -> client.sql("UPDATE media_files SET length = :length WHERE file_key = :key")
                             .bind("length", length).bind("key", key)
-                            .then());
+                            .then())
+                    .then(Mono.fromSupplier(() -> java.util.HexFormat.of().formatHex(digest.digest())));
         }).as(transactionalOperator::transactional);
+    }
+
+    private static java.security.MessageDigest sha256() {
+        try {
+            return java.security.MessageDigest.getInstance("SHA-256");
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Every Java platform has SHA-256", e);
+        }
     }
 
     private Mono<Void> insertChunk(String key, int n, byte[] data) {

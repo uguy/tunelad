@@ -157,7 +157,7 @@ class FailedUploadTest extends AbstractApiTest {
         }
 
         @Override
-        public Mono<Void> store(String key, Publisher<DataBuffer> audio, String contentType) {
+        public Mono<String> store(String key, Publisher<DataBuffer> audio, String contentType) {
             if (!failNextStore) return delegate.store(key, audio, contentType);
             failNextStore = false;
             var read = new AtomicLong();

@@ -129,10 +129,15 @@ class DbTracks implements Tracks {
         var catalogue = track.isCatalogue();
         var albumId = track.getAlbumId();
         var albumPosition = track.getAlbumPosition();
+        var contentHash = track.getContentHash();
+        var sessionRecording = track.isSessionRecording();
+        var albumHint = track.getAlbumHint();
         track.setArtistId(artist == null ? null : artist.id());
         return trackRepository.save(track)
                 .flatMap(saved -> storeSetId(saved.getId(), setId)
                         .then(storeAlbumPlace(saved.getId(), catalogue, albumId, albumPosition))
+                        .then(storeContentHash(saved.getId(), contentHash))
+                        .then(storeDeclared(saved.getId(), sessionRecording, albumHint))
                         .then(storeProvidedFields(saved.getId(), provided))
                         .then(replacePerformances(saved.getId(), performances)).thenReturn(saved))
                 .doOnNext(saved -> {
@@ -140,6 +145,9 @@ class DbTracks implements Tracks {
                     saved.setCatalogue(catalogue);
                     saved.setAlbumId(albumId);
                     saved.setAlbumPosition(albumPosition);
+                    saved.setContentHash(contentHash);
+                    saved.setSessionRecording(sessionRecording);
+                    saved.setAlbumHint(albumHint);
                     saved.setArtist(artist);
                     saved.setTuneSet(set);
                     saved.setPerformances(performances);
@@ -170,6 +178,13 @@ class DbTracks implements Tracks {
     }
 
     @Override
+    public Mono<String> findIdByContentHash(String contentHash, String exceptId) {
+        return client.sql("SELECT id FROM track_tracks WHERE content_hash = :hash AND id <> :except ORDER BY created_at, id LIMIT 1")
+                .bind("hash", contentHash).bind("except", exceptId)
+                .map(row -> row.get("id", String.class)).one();
+    }
+
+    @Override
     public Mono<Track> findByIdForUpdate(String id) {
         return client.sql("SELECT id FROM track_tracks WHERE id = :id FOR UPDATE").bind("id", id).fetch().first()
                 .then(Mono.defer(() -> findById(id)));
@@ -186,6 +201,19 @@ class DbTracks implements Tracks {
         return trackRepository.delete(track);
     }
 
+    /** Only a hash that is set is written: a Track loaded without its hash and saved again keeps the one it has. */
+    private Mono<Void> storeContentHash(String trackId, String contentHash) {
+        return contentHash == null ? Mono.empty()
+                : client.sql("UPDATE track_tracks SET content_hash = :hash WHERE id = :track")
+                .bind("track", trackId).bind("hash", contentHash).then();
+    }
+
+    private Mono<Void> storeDeclared(String trackId, boolean sessionRecording, String albumHint) {
+        var spec = client.sql("UPDATE track_tracks SET session_recording = :session, album_hint = :hint WHERE id = :track")
+                .bind("track", trackId).bind("session", sessionRecording);
+        return (albumHint == null ? spec.bindNull("hint", String.class) : spec.bind("hint", albumHint)).then();
+    }
+
     private Mono<Void> storeSetId(String trackId, String setId) {
         var spec = client.sql("UPDATE track_tracks SET set_id = :set WHERE id = :track").bind("track", trackId);
         return (setId == null ? spec.bindNull("set", String.class) : spec.bind("set", setId)).then();
@@ -199,13 +227,14 @@ class DbTracks implements Tracks {
         return spec.then();
     }
 
-    private record Place(boolean catalogue, String albumId, Integer albumPosition) {}
+    private record Place(boolean catalogue, String albumId, Integer albumPosition, boolean sessionRecording, String albumHint) {}
 
     private Mono<Map<String, Place>> placesOf(List<String> trackIds) {
-        return client.sql("SELECT id, catalogue, album_id, album_position FROM track_tracks WHERE id IN (:ids)")
+        return client.sql("SELECT id, catalogue, album_id, album_position, session_recording, album_hint FROM track_tracks WHERE id IN (:ids)")
                 .bind("ids", trackIds)
                 .map(row -> Map.entry(row.get("id", String.class), new Place(Boolean.TRUE.equals(row.get("catalogue", Boolean.class)),
-                        row.get("album_id", String.class), row.get("album_position", Integer.class))))
+                        row.get("album_id", String.class), row.get("album_position", Integer.class),
+                        Boolean.TRUE.equals(row.get("session_recording", Boolean.class)), row.get("album_hint", String.class))))
                 .all().collectMap(Map.Entry::getKey, Map.Entry::getValue);
     }
 
@@ -271,6 +300,8 @@ class DbTracks implements Tracks {
                             track.setCatalogue(place.catalogue());
                             track.setAlbumId(place.albumId());
                             track.setAlbumPosition(place.albumPosition());
+                            track.setSessionRecording(place.sessionRecording());
+                            track.setAlbumHint(place.albumHint());
                             track.setProvidedTextFields(loaded.getT4().getOrDefault(track.getId(), new ArrayList<>()));
                         });
                         return list;
