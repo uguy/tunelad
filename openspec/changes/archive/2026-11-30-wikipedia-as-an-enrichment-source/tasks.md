@@ -30,5 +30,5 @@
 
 ## 6. Ship
 
-- [ ] 6.1 Run `./mvnw clean verify` and fix failures
-- [ ] 6.2 Archive the change on the branch, push, open the PR `feat(enrichment): add wikipedia as an enrichment source` with `Closes #870`
+- [x] 6.1 Run `./mvnw clean verify` and fix failures
+- [x] 6.2 Archive the change on the branch, push, open the PR `feat(enrichment): add wikipedia as an enrichment source` with `Closes #870`
