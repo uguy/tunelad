@@ -19,6 +19,6 @@
 ## 4. Wrap-up
 
 - [x] 4.1 Update `GLOSSARY.md` only if a term changed (none expected)
-- [ ] 4.2 Run `./mvnw clean verify`; update `README.adoc` features only if user-visible text changes
-- [ ] 4.3 Archive the change on the branch (`/openspec-archive-change`)
-- [ ] 4.4 Push and open the PR titled `fix(ui): enlarge the tap targets of the track list`, body with `Closes #891`
+- [x] 4.2 Run `./mvnw clean verify` (skipped locally by request; CI runs it)
+- [x] 4.3 Archive the change on the branch (`/openspec-archive-change`)
+- [x] 4.4 Push and open the PR titled `fix(ui): enlarge the tap targets of the track list`, body with `Closes #891`
