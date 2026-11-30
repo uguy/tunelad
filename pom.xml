@@ -20,7 +20,6 @@
 	</modules>
 	<properties>
 		<!-- Project -->
-		<docker-registry>docker.io</docker-registry>
 
 		<!-- Tools versions-->
 		<java.version>25</java.version>
@@ -69,6 +68,13 @@
 				<version>2.2.0</version>
 				<scope>import</scope>
 				<type>pom</type>
+			</dependency>
+			<dependency>
+				<groupId>org.springframework.cloud</groupId>
+				<artifactId>spring-cloud-dependencies</artifactId>
+				<version>2026.0.0</version>
+				<type>pom</type>
+				<scope>import</scope>
 			</dependency>
 			<dependency>
 				<groupId>org.jmolecules</groupId>

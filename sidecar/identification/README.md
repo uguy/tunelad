@@ -29,6 +29,8 @@ cd sidecar/identification && cargo test   # needs a Rust toolchain, ffmpeg and n
 cd sidecar/identification && cargo run --release
 ```
 
+`identification --download-index` downloads the tune index into `INDEX_DIR` and exits: the compose stack runs it once so that the replicas of `--scale identification=3` share the index instead of each downloading it.
+
 Settings (environment): `PORT` (8090), `INDEX_DIR` (`.cache`, `/data` in the image), `MAX_AUDIO_SECONDS` (3600),
 `MAX_UPLOAD_BYTES` (200 MB), `RUST_LOG` (log level, `info`). `identification --healthcheck` asks the running service for its
 health and exits `0` when it is up: it is the image's `HEALTHCHECK`.

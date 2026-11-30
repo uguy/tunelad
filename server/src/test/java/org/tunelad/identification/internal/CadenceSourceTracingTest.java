@@ -41,7 +41,7 @@ class CadenceSourceTracingTest extends AbstractApiTest {
         });
         sidecar.start();
         var source = new CadenceSource(builder, new IdentificationProperties(
-                "http://localhost:" + sidecar.getAddress().getPort(), Duration.ofSeconds(5), 0.5));
+                "http://localhost:" + sidecar.getAddress().getPort(), Duration.ofSeconds(5), 0.5), new org.springframework.beans.factory.support.StaticListableBeanFactory().getBeanProvider(org.springframework.cloud.client.loadbalancer.reactive.ReactorLoadBalancerExchangeFilterFunction.class));
 
         source.detectAny(Flux.just(DefaultDataBufferFactory.sharedInstance.wrap(new byte[]{1}))).collectList().block();
 

@@ -14,21 +14,37 @@ services:
     ports:
       - '5432:5432'
 
+  # Downloads the tune index (about 33 MB) once into the shared volume, so that identification replicas do not each do it.
+  identification-index:
+    image: tunelad-identification
+    build: ./sidecar/identification
+    command: ['--download-index']
+    environment:
+      INDEX_DIR: /data
+    volumes:
+      - identification-data:/data
+    restart: 'no'
+
   # Hears which tunes are played in a recording, for Identification (sidecar/identification, see its README).
-  # The first start downloads the tune index (about 33 MB) into the volume.
+  # Scales with `--scale identification=3`: no container_name, and the application finds the replicas by DNS
+  # (lb://identification). A host port in 8090-8099 is taken by each replica, so that `spring-boot:run` finds the first one
+  # on localhost:8090.
   identification:
-    container_name: identification
+    image: tunelad-identification
     build: ./sidecar/identification
     environment:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       # The application pushes its metrics every 10 s: the same here, or rate() over a minute finds one sample
       OTEL_METRIC_EXPORT_INTERVAL: '10000'
     volumes:
-      - identification-data:/data
+      - identification-data:/data:ro
     depends_on:
-      - otel-collector
+      identification-index:
+        condition: service_completed_successfully
+      otel-collector:
+        condition: service_started
     ports:
-      - '8090:8090'
+      - '8090-8099:8090'
 
   # Web UI for PostgreSQL: server postgres, user/password/database tunelad
   adminer:
@@ -57,11 +73,68 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: 'admin'
       KC_BOOTSTRAP_ADMIN_PASSWORD: 'admin'
       KC_HEALTH_ENABLED: 'true'
+      # Behind Traefik (profile full) the issuer follows the host the browser used: http://keycloak.localhost
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: 'true'
     volumes:
       - ./docker/keycloak/:/opt/keycloak/data/import/:ro
     # The app (8080) and Adminer (8081) already use the usual ports
     ports:
       - '8180:8080'
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.keycloak.rule=Host(`keycloak.localhost`)
+      - traefik.http.services.keycloak.loadbalancer.server.port=8080
+
+  # Front door of the `full` profile: tunelad.localhost (the application) and keycloak.localhost. Browsers resolve
+  # *.localhost to the loopback address; the application reaches them through the host gateway (see its extra_hosts), so that
+  # one issuer URL works from the browser and from the application. Services declare their routes with labels.
+  traefik:
+    image: traefik:v3.6
+    profiles: [full]
+    depends_on:
+      - otel-collector
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      # Traefik forwards the browser's traceparent untouched; with tracing on it also continues the trace with its own span
+      # (service `traefik`), so the application's spans are its children and the service map shows the hop.
+      - --tracing.otlp.http.endpoint=http://otel-collector:4318/v1/traces
+      - --tracing.serviceName=traefik
+    ports:
+      - '80:80'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  # The application image built with `./mvnw -pl server -DskipTests spring-boot:build-image` (profile full, one replica).
+  tunelad:
+    image: tunelad:${TUNELAD_VERSION:-0.0.1-SNAPSHOT}
+    profiles: [full]
+    # Reactor Netty resolves *.localhost to the container's own loopback, whatever Docker's DNS says. The application
+    # reaches Traefik (published on the host's port 80) through the host gateway instead, under the names the browser uses.
+    extra_hosts:
+      - keycloak.localhost:host-gateway
+      - tunelad.localhost:host-gateway
+    environment:
+      SPRING_PROFILES_ACTIVE: compose
+      # The buildpack's memory calculator allows Netty only 10 MB of direct memory by default: too little for uploads
+      JAVA_TOOL_OPTIONS: -XX:MaxDirectMemorySize=256M
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+      identification:
+        condition: service_started
+      nats:
+        condition: service_started
+      otel-collector:
+        condition: service_started
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.tunelad.rule=Host(`tunelad.localhost`)
+      - traefik.http.services.tunelad.loadbalancer.server.port=8080
 
   # Observability: the application and the identification sidecar push traces, metrics and logs over OTLP to the collector
   # (localhost:4318; the browser too, its traces only, when the UI is built with VITE_TRACING_ENDPOINT), which sends traces

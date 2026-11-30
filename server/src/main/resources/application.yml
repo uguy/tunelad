@@ -17,6 +17,15 @@ spring:
   reactor:
     # Carries the trace context across Reactor's thread hops, so that logs written during a request have its trace id
     context-propagation: auto
+  cloud:
+    loadbalancer:
+      # Used when tunelad.identification.url is lb://identification:<port>: the replicas of the analysis service are
+      # the A records of that name, and only those answering /health are called
+      health-check:
+        path:
+          default: /health
+        initial-delay: 0
+        interval: 5s
   webflux:
     problemdetails:
       enabled: true
@@ -146,6 +155,8 @@ tunelad:
     timeout: 10s
   identification:
     # The sidecar that hears which tunes a recording holds (docker compose starts it; see sidecar/identification)
+    # http://localhost:8090 calls one sidecar directly; lb://identification:8090 spreads calls over the replicas of the
+    # DNS name "identification" (port 8090 on each), see IdentificationInstances
     url: http://localhost:8090
     timeout: 10m
   live:

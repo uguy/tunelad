@@ -1,0 +1,33 @@
+# The application as a container of the compose stack (profile `full`, behind Traefik): services by name on the compose network.
+spring:
+  r2dbc:
+    url: r2dbc:postgresql://postgres:5432/tunelad
+  datasource:
+    url: jdbc:postgresql://postgres:5432/tunelad
+  security:
+    oauth2:
+      client:
+        provider:
+          keycloak:
+            # Through Traefik, like the browser: one issuer for both (the network alias keycloak.localhost)
+            issuer-uri: http://keycloak.localhost/realms/tunelad
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak.localhost/realms/tunelad
+server:
+  # Traefik terminates the browser's request: redirects and login callbacks use its host
+  forward-headers-strategy: framework
+tunelad:
+  identification:
+    # The replicas of the sidecar, found by DNS and balanced per request
+    url: lb://identification:8090
+  live:
+    nats:
+      url: nats://nats:4222
+management:
+  opentelemetry:
+    tracing.export.otlp.endpoint: http://otel-collector:4318/v1/traces
+    logging.export.otlp.endpoint: http://otel-collector:4318/v1/logs
+  otlp:
+    metrics.export:
+      url: http://otel-collector:4318/v1/metrics

@@ -1,5 +1,7 @@
 package org.tunelad.identification.internal;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.cloud.client.loadbalancer.reactive.ReactorLoadBalancerExchangeFilterFunction;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -9,6 +11,7 @@ import org.tunelad.identification.DetectedTune;
 import org.tunelad.identification.IdentificationSource;
 import reactor.core.publisher.Flux;
 
+import java.net.URI;
 import java.util.Collection;
 import java.util.Comparator;
 
@@ -21,8 +24,16 @@ class CadenceSource implements IdentificationSource {
     private final IdentificationProperties properties;
 
     /** The builder is Spring Boot's: it observes the call, so the sidecar's spans continue the application's trace. */
-    CadenceSource(WebClient.Builder builder, IdentificationProperties properties) {
-        this.client = builder.baseUrl(properties.url()).build();
+    CadenceSource(WebClient.Builder builder, IdentificationProperties properties,
+                  ObjectProvider<ReactorLoadBalancerExchangeFilterFunction> balancer) {
+        // lb://identification:8090 names a service that runs as several replicas: each call picks a healthy one
+        var url = properties.url();
+        if ("lb".equals(URI.create(url).getScheme())) {
+            builder = builder.filter(balancer.getObject());
+            // The balancer takes the host as the service id and the instance's address and port; the scheme must be real
+            url = "http" + url.substring("lb".length());
+        }
+        this.client = builder.baseUrl(url).build();
         this.properties = properties;
     }
 
