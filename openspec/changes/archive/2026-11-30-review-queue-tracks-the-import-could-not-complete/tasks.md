@@ -28,4 +28,4 @@
 
 - [x] 5.1 Run `./mvnw clean verify` until it passes
 - [x] 5.2 Archive the change on the branch
-- [ ] 5.3 Push and open the PR titled `feat(track): add a review queue for tracks the import could not complete`, body saying `Closes #869`
+- [x] 5.3 Push and open the PR titled `feat(track): add a review queue for tracks the import could not complete`, body saying `Closes #869`
