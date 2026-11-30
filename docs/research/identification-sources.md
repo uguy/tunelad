@@ -84,3 +84,10 @@ Same harness, WMA converted to 48 kHz mono by ffmpeg, both 3-tune sets, about 8 
 - Boundaries fall between windows (about 5 s steps); consecutive detections are 5 s apart, so the true change is somewhere in that gap.
 - One window (245 s) had no candidates.
 - Still to confirm with the owner: that these are the tunes actually played.
+
+## Update 2026-11-30: the sidecar is Rust
+
+The spike above ran Cadence in Node with WASM and ffmpeg. The shipped sidecar (`sidecar/identification`) is a native Rust service: the engine ported from Cadence's TypeScript, FolkFriend and the transcriptor vendored as native crates, OpenTelemetry over OTLP, and ffmpeg still decoding the audio. See ADR 0006.
+
+- Parity on the Mossy Banks recording (`server/src/test/resources/mp3/Stephen_Doherty_Patrick_Doocey-Mossy_banks_Ravens_rock.mp3`): "the mossy banks" (1846) 7.5 to 112.5 s, confidence 0.6005, and "the boys of the lough" (343) 142.5 to 150 s, confidence 0.4508, identical to the Node service.
+- The open-ended pass takes about 5.2 s here against about 4 s in Node with SIMD: the native query kernel is scalar.
