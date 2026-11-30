@@ -76,6 +76,16 @@ test('performances shown with the track', async ({ page, context }) => {
 	await expect(tunes.nth(1)).toContainText('plays the B part twice');
 });
 
+test('a performance plays the track from its start', async ({ page, context }) => {
+	await openTracks(page, context);
+	await page.route('**/api/tracks/*/play', (route) => route.fulfill({ status: 404 }));
+
+	await page.getByRole('button', { name: 'show track Knees Up detail button' }).click();
+	await page.getByRole('button', { name: 'play The Kesh from 1:35.5' }).click();
+
+	await expect(page.locator('#player')).toHaveAttribute('src', '/api/tracks/track-1/play#t=95.5');
+});
+
 test('a track without a set shows no tunes', async ({ page, context }) => {
 	await openTracks(page, context, { ...LISTED, set: null, performances: [] });
 
@@ -228,4 +238,63 @@ test('someone else cannot ask again', async ({ page, context }) => {
 	await expect(
 		page.getByRole('button', { name: 'identify the tunes of Knees Up again' })
 	).toHaveCount(0);
+});
+
+// --- Layout of the Performances in a card ---------------------------------------------------------
+
+/** The boxes of the parts of a Performance row: its Tune name, start, key cell, badge and notes. */
+async function partsOf(row) {
+	const box = (locator) => locator.boundingBox();
+	return {
+		name: await box(row.getByRole('link')),
+		start: await box(row.getByTestId('performance-start')),
+		key: await box(row.getByText(/^key /)),
+		badge: await box(row.locator('[data-identification]')),
+		notes: (await row.locator('p').count()) ? await box(row.locator('p')) : null
+	};
+}
+
+test('the performances line up in columns on a wide screen', async ({ page, context }) => {
+	await page.setViewportSize({ width: 1024, height: 800 });
+	await openTracks(page, context, IDENTIFIED);
+	await page.getByRole('button', { name: 'show track Knees Up detail button' }).click();
+	const rows = page.getByRole('list', { name: 'tunes of Knees Up' }).getByRole('listitem');
+
+	const [first, second] = [await partsOf(rows.nth(0)), await partsOf(rows.nth(1))];
+
+	expect(Math.abs(first.start.x - second.start.x)).toBeLessThan(1);
+	expect(Math.abs(first.key.x - second.key.x)).toBeLessThan(1);
+	expect(Math.abs(first.badge.x - second.badge.x)).toBeLessThan(1);
+	// One line per row; the notes follow, starting under the Tune name
+	expect(Math.abs(second.start.y - second.name.y)).toBeLessThan(second.name.height);
+	expect(second.notes.y).toBeGreaterThanOrEqual(second.name.y + second.name.height - 1);
+	expect(Math.abs(second.notes.x - second.name.x)).toBeLessThan(1);
+});
+
+test('a performance takes two lines on a phone, the badge on one', async ({ page, context }) => {
+	await page.setViewportSize({ width: 400, height: 800 });
+	const long = 'The Kesh, also known as The Castle Jig of the Rather Long Name';
+	await openTracks(page, context, {
+		...IDENTIFIED,
+		performances: [IDENTIFIED.performances[0], { ...IDENTIFIED.performances[1], tuneName: long }]
+	});
+	await page.getByRole('button', { name: 'show track Knees Up detail button' }).click();
+	const row = page.getByRole('list', { name: 'tunes of Knees Up' }).getByRole('listitem').nth(1);
+
+	const parts = await partsOf(row);
+	const badgeLine = await row
+		.locator('[data-identification]')
+		.evaluate((badge) => parseFloat(getComputedStyle(badge).lineHeight));
+
+	expect(parts.start.y).toBeGreaterThanOrEqual(parts.name.y + parts.name.height - 1);
+	// The play icon, not the button's padding, lines up with the Tune name
+	const icon = await row.getByTestId('performance-start').locator('svg').boundingBox();
+	expect(Math.abs(icon.x - parts.name.x)).toBeLessThan(1);
+	expect(
+		Math.abs(parts.badge.y + parts.badge.height / 2 - (parts.start.y + parts.start.height / 2))
+	).toBeLessThan(4);
+	expect(parts.badge.height).toBeLessThan(2 * badgeLine);
+	expect(Math.abs(parts.notes.x - parts.name.x)).toBeLessThan(1);
+	const width = await page.evaluate(() => document.documentElement.scrollWidth);
+	expect(width).toBeLessThanOrEqual(400);
 });

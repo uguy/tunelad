@@ -506,31 +506,68 @@
 							{/if}
 							{#if details[track.id]?.performances?.length}
 								<h3 class="mt-3 font-medium">Tunes</h3>
-								<ol class="mt-1 space-y-1" aria-label="tunes of {track.title}">
+								<ol
+									class="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto]"
+									aria-label="tunes of {track.title}"
+								>
 									{#each details[track.id].performances ?? [] as performance (performance.position)}
-										<li>
-											<span class="text-ink-muted tabular-nums">{performance.position}.</span>
-											{#if performance.tuneId}
-												<a
-													href={resolve('/tunes/[id]', { id: performance.tuneId })}
-													class="font-medium text-accent hover:underline"
-												>
-													{performance.tuneName ?? performance.listedName}
-												</a>
-											{:else}
-												{performance.listedName ?? performance.tuneName}
-												<span class="text-ink-muted">(not in the catalogue)</span>
-											{/if}
-											<span class="text-ink-muted capitalize">{performance.danceType ?? ''}</span>
-											<span class="text-ink-muted">
-												· starts at <span class="tabular-nums">
-													{formatOffset(performance.startOffsetSeconds)}
-												</span>{#if performance.key}
-													· key {performance.key}{/if}
+										{@const name = performance.tuneName ?? performance.listedName ?? ''}
+										{@const offset = formatOffset(performance.startOffsetSeconds)}
+										<li
+											class="col-span-full grid grid-cols-subgrid items-baseline gap-y-1"
+											data-testid="performance"
+										>
+											<span class="text-right text-ink-muted tabular-nums">
+												{performance.position}.
 											</span>
-											<IdentificationBadge state={performance.identification} />
+											<span class="min-w-0 break-words">
+												{#if performance.tuneId}
+													<a
+														href={resolve('/tunes/[id]', { id: performance.tuneId })}
+														class="font-medium text-accent hover:underline"
+													>
+														{name}
+													</a>
+												{:else}
+													{performance.listedName ?? performance.tuneName}
+													<span class="text-ink-muted">(not in the catalogue)</span>
+												{/if}
+												{#if performance.danceType}
+													<span class="text-ink-muted capitalize">{performance.danceType}</span>
+												{/if}
+											</span>
+											<span
+												class="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:col-start-auto sm:contents"
+											>
+												{#if playable(track)}
+													<button
+														type="button"
+														class="-ml-1.5 inline-flex min-h-6 items-center gap-1 justify-self-start rounded-full px-1.5 text-ink-muted tabular-nums hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+														aria-label="play {name} from {offset}"
+														data-testid="performance-start"
+														onclick={() =>
+															player.playFromOffset(tracks, index, performance.startOffsetSeconds)}
+													>
+														<Icon name="play" class="h-3 w-3" />
+														<span><span class="sr-only">starts at</span> {offset}</span>
+													</button>
+												{:else}
+													<span class="text-ink-muted tabular-nums" data-testid="performance-start">
+														<span class="sr-only">starts at</span>
+														{offset}
+													</span>
+												{/if}
+												<span class="text-ink-muted">
+													{#if performance.key}key {performance.key}{/if}
+												</span>
+												<span class="justify-self-start">
+													<IdentificationBadge state={performance.identification} />
+												</span>
+											</span>
 											{#if performance.notes}
-												<p class="ml-5 whitespace-pre-line text-ink-muted">{performance.notes}</p>
+												<p class="col-start-2 col-end-[-1] whitespace-pre-line text-ink-muted">
+													{performance.notes}
+												</p>
 											{/if}
 										</li>
 									{/each}
