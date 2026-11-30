@@ -100,10 +100,26 @@ async fn run(config: Config) -> i32 {
     exit.load(std::sync::atomic::Ordering::SeqCst)
 }
 
+/// `--download-index`: makes sure the tune index is in the cache directory, then exits. A compose init service runs it
+/// once so that the replicas, which share the directory, do not each download the index.
+fn download_index(config: &Config) -> i32 {
+    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("a tokio runtime");
+    match runtime.block_on(index::load_index(&config.index_dir, index::default_url())) {
+        Ok(_) => 0,
+        Err(e) => {
+            eprintln!("{e}");
+            1
+        }
+    }
+}
+
 fn main() {
     let config = Config::from_env();
     if std::env::args().any(|a| a == "--healthcheck") {
         std::process::exit(healthcheck(config.port));
+    }
+    if std::env::args().any(|a| a == "--download-index") {
+        std::process::exit(download_index(&config));
     }
     // before the runtime: the exporters build blocking HTTP clients
     let telemetry = telemetry::init();
