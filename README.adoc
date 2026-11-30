@@ -77,6 +77,8 @@ The full list is in link:FEATURES.adoc[FEATURES].
 Start PostgreSQL, NATS, Keycloak, the identification sidecar and the observability stack with `docker compose up -d`, then `./mvnw spring-boot:run -pl server`.
 Local services, logins and observability are described in link:CONTRIBUTING.adoc#running-locally[CONTRIBUTING].
 
+To run the application itself in containers, behind Traefik on http://tunelad.localhost and with several identification sidecars, see link:CONTRIBUTING.adoc#full-stack[the full stack].
+
 The application is available at http://localhost:8080. The page theme follows the operating system unless the switch in the header says otherwise:
 
 image::./docs/images/track-list-dark.png[Track list, dark theme]

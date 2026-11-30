@@ -22,11 +22,11 @@
 ## 5. Traefik and the compose profile
 
 - [x] 5.1 Add Traefik and the `full` profile with the application service (labels for `tunelad.localhost`), Keycloak labels for `keycloak.localhost`, `application-compose.yml` (issuer, sidecar URL, NATS, PostgreSQL, OTLP endpoints), and the realm's redirect, post-logout and web-origin URIs. Verify `docker compose --profile full up -d --scale identification=3`: UI on http://tunelad.localhost, login works, uploads identified by all three replicas (check via sidecar logs or Grafana).
-- [ ] 5.2 Verify a plain `docker compose up -d` plus `spring-boot:run` still works and Playwright e2e is unaffected.
+- [x] 5.2 Verify a plain `docker compose up -d` plus `spring-boot:run` still works and Playwright e2e is unaffected.
 
 ## 6. Documentation
 
-- [ ] 6.1 Write `docs/adr/0008-*.md` (Traefik, `*.localhost`, DNS discovery, Spring Cloud decision); add the README and CONTRIBUTING running-locally section and the sidecar README note. Update `GLOSSARY.md` only if a term changed (none expected).
+- [x] 6.1 Write `docs/adr/0008-*.md` (Traefik, `*.localhost`, DNS discovery, Spring Cloud decision); add the README and CONTRIBUTING running-locally section and the sidecar README note. Update `GLOSSARY.md` only if a term changed (none expected).
 
 ## 7. Verify and open the PR
 

@@ -139,6 +139,24 @@ has a set is still analysed only against the tunes of that set.
 Offsets are accurate to a few seconds, a tune missing from the thesession.org index is never recognised, and the analysis
 takes about 5 % of the track's duration. How it was chosen: `docs/research/identification-sources.md`.
 
+[[full-stack]]
+=== The whole stack in containers (profile `full`)
+
+`docker compose up -d` starts the services the application needs and leaves the application to you (`spring-boot:run`). To run the
+application itself in a container, behind Traefik, build its image and start the `full` profile:
+
+[source,shell]
+----
+./mvnw -pl server -DskipTests spring-boot:build-image
+docker compose --profile full up -d --scale identification=3
+----
+
+The UI is then on http://tunelad.localhost and Keycloak on http://keycloak.localhost (browsers resolve `*.localhost` to the loopback
+address; the application uses the `compose` profile, `application-compose.yml`). The identification sidecar runs as three replicas: the
+application finds them by DNS and sends each analysis to one that answers `GET /health` (ADR 0008). With a single `docker compose up -d`
+the replica on `localhost:8090` is the one a host-run application talks to. Run `docker compose --profile full up -d --scale identification=3`
+again whenever you touch a service: `up -d` alone scales the sidecar back to one.
+
 === Keycloak (local login)
 
 Users log in through an OpenID Connect provider. Locally, Keycloak stands in for Google and friends: `docker compose up -d`
