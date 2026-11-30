@@ -16,6 +16,6 @@
 ## 4. Wrap up
 
 - [ ] 4.1 Retake the audit screenshots for light narrow and dark wide and check the 360 px layout
-- [ ] 4.2 Update `GLOSSARY.md` only if a term changed (none expected)
-- [ ] 4.3 Run `./mvnw clean verify`; update `README.adoc` features only if user-visible text changed
+- [x] 4.2 Update `GLOSSARY.md` only if a term changed (none expected)
+- [x] 4.3 Run `./mvnw clean verify`; update `README.adoc` features only if user-visible text changed
 - [ ] 4.4 Archive the change on the branch, then open the PR titled `refactor(ui): tidy the tracks page header and collection links` with `Closes #904`
