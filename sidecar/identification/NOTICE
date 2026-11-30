@@ -2,18 +2,21 @@ Tune Lad identification sidecar
 
 This directory contains code from other projects, kept under their own licences:
 
-- engine/ (except engine/vendor/): the recognition engine of Cadence, https://github.com/Batpapa/Cadence,
-  commit 90149e9df40a180dd2c7bd832707bc4e405102ae, copyright its authors, licensed under the GNU Affero General
-  Public License version 3 or later (engine/LICENSE). Only the files the engine imports were copied, unchanged.
-- engine/vendor/folkfriend/: FolkFriend by Tom Wyllie, https://github.com/TomWyllie/folkfriend, as built in Cadence's
-  fork (https://github.com/Batpapa/folkfriend), licensed under the GNU General Public License version 3 only
-  (engine/vendor/folkfriend/LICENSE).
-- engine/vendor/cadence-transcriptor/: the note decoder's analysis of Cadence compiled to WebAssembly (from the
-  `transcriptor/rust` sources of the Cadence repository), AGPL-3.0-or-later.
+- vendor/cadence-transcriptor/: the spectral analysis of the note decoder of Cadence, https://github.com/Batpapa/Cadence
+  (the `transcriptor/rust` crate, commit 90149e9df40a180dd2c7bd832707bc4e405102ae), copyright its authors, licensed under
+  the GNU Affero General Public License version 3 or later (vendor/cadence-transcriptor/LICENSE). Modified: the
+  WebAssembly bindings were removed so that it builds as a native library.
+- vendor/folkfriend/: FolkFriend by Tom Wyllie, https://github.com/TomWyllie/folkfriend, in the fork of Cadence
+  (https://github.com/Batpapa/folkfriend, commit 0d1531bb346b625f1265ac2bb2a3394f692d60ac), licensed under the GNU General
+  Public License version 3 only (vendor/folkfriend/LICENSE). Modified: the WebAssembly wrapper and the command line were
+  removed, and two functions added to read the cleaned features natively.
+- src/analysis.rs, src/recognition.rs, src/query.rs, src/followed.rs, src/segmenter/: a port to Rust of the recognition
+  engine of Cadence (`transcriptor/src` and `src/session/recognition` of the same commit), copyright its authors, under
+  the GNU Affero General Public License version 3 or later.
 
-src/ is Tune Lad's own wrapper and shares the licence of this repository (GPL-3.0). The sidecar runs as its own
-container and talks to the application over HTTP only. The corresponding source of everything in it is this directory;
-users of the running service can get it from the repository (AGPL section 13).
+The rest of src/ is Tune Lad's own wrapper and shares the licence of this repository (GPL-3.0). The sidecar runs as its
+own container and talks to the application over HTTP only. The corresponding source of everything in it is this
+directory; users of the running service can get it from the repository (AGPL section 13).
 
 The tune index the sidecar downloads at start comes from https://github.com/TomWyllie/folkfriend-app-data, which is
 built from thesession.org data.

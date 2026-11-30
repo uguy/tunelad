@@ -48,7 +48,7 @@ jobs:
               - '!.github/ISSUE_TEMPLATE/**'
               - '!LICENSE'
 
-  # The identification sidecar (Node, runs Cadence's recognition engine) has its own tests and image
+  # The identification sidecar (Rust, runs Cadence's recognition engine) has its own tests and image
   sidecar:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -58,16 +58,25 @@ jobs:
         working-directory: sidecar/identification
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - name: Setup Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - name: Cache cargo
+        uses: actions/cache@v6
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: sidecar/identification/package-lock.json
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            sidecar/identification/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('sidecar/identification/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
       - name: Install ffmpeg
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-      - run: npm ci
+      - name: Format
+        run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --locked --all-targets -- -D warnings
       - name: Test
-        run: npm test
+        run: cargo test --locked
       - name: Build the image
         run: docker build -t tunelad-identification .
 

@@ -125,7 +125,7 @@ needed).
 === Identification (which tunes a track holds)
 
 Identification is done by a sidecar service, `sidecar/identification`, that runs the recognition engine of
-https://github.com/Batpapa/Cadence[Cadence] (FolkFriend and a note decoder in WebAssembly, in Node). `docker compose up -d`
+https://github.com/Batpapa/Cadence[Cadence] (FolkFriend and a note decoder, ported to a native Rust service). `docker compose up -d`
 builds and starts it on `http://localhost:8090`, which is the default of `tunelad.identification.url`. The first start downloads the
 tune index (about 33 MB, built from thesession.org) into a volume, so `/health` answers `503` for a few seconds until it is loaded.
 Without the sidecar, uploads still work and tracks stay not identified: ask again once it runs. Its API, settings and licences
