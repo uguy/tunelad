@@ -13,16 +13,16 @@
 
 ## 3. Frontend: "To review" filter
 
-- [ ] 3.1 Add `TrackService.findReview(after)` and its vitest test
-- [ ] 3.2 Add the toggle (`aria-pressed`), the data-source swap, the empty state and the "No album" / "No set" hint on entries, with theme tokens only; use `svelte-autofixer`
-- [ ] 3.3 Component tests, and a Playwright test mocking `GET /api/tracks?review=true` with `page.route`
-- [ ] 3.4 Run `bun run format`; commit: `feat(ui): add a review queue to the tracks page`
+- [x] 3.1 Add `TrackService.findReview(after)` and its vitest test
+- [x] 3.2 Add the toggle (`aria-pressed`), the data-source swap, the empty state and the "No album" / "No set" hint on entries, with theme tokens only; use `svelte-autofixer`
+- [x] 3.3 Component tests, and a Playwright test mocking `GET /api/tracks?review=true` with `page.route`
+- [x] 3.4 Run `bun run format`; commit: `feat(ui): add a review queue to the tracks page`
 
 ## 4. Docs
 
-- [ ] 4.1 Add **Track to review** to `GLOSSARY.md` (derived filter, never stored, never a Session recording)
-- [ ] 4.2 Update the `README.adoc` features if user-visible
-- [ ] 4.3 Commit: `docs(track): define track to review`
+- [x] 4.1 Add **Track to review** to `GLOSSARY.md` (derived filter, never stored, never a Session recording)
+- [x] 4.2 Update the `README.adoc` features if user-visible
+- [x] 4.3 Commit: `docs(track): define track to review`
 
 ## 5. Verify and ship
 
