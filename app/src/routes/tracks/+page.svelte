@@ -1,5 +1,6 @@
 <script lang="ts">
 	import TrackList from './component/TrackList.svelte';
+	import CollectionTabs from './component/CollectionTabs.svelte';
 	import { player } from '#lib/player.svelte.js';
 	import { session } from '#lib/session.svelte.js';
 	import { live } from '#lib/live.svelte.js';
@@ -85,28 +86,19 @@
 </svelte:head>
 
 <section class="flex w-full flex-col gap-6">
-	<div class="flex flex-wrap items-end justify-between gap-4">
-		<div>
+	<div class="flex flex-col gap-4">
+		<div class="flex items-center justify-between gap-4">
 			<h1 class="text-3xl font-bold tracking-tight">Tracks</h1>
-			<nav aria-label="collections" class="mt-3 flex gap-1 text-sm font-medium">
-				{#each [{ path: '/tracks/favourites', label: 'Favourites' }, { path: '/tracks/playlists', label: 'Playlists' }] as const as link (link.path)}
-					<a
-						href={resolve(link.path)}
-						class="rounded-full px-3 py-1 text-ink-muted hover:bg-surface hover:text-ink"
-					>
-						{link.label}
-					</a>
-				{/each}
-			</nav>
+			<div class="shrink-0">
+				{#if session.account}
+					<a href={resolve('/tracks/upload')} class="btn-accent">Upload</a>
+				{:else}
+					<!-- Served by the server, not the SPA router: it lists the login providers -->
+					<a href="/login" rel="external" class="btn-quiet">Log in to upload</a>
+				{/if}
+			</div>
 		</div>
-		<div class="shrink-0">
-			{#if session.account}
-				<a href={resolve('/tracks/upload')} class="btn-accent">Upload</a>
-			{:else}
-				<!-- Served by the server, not the SPA router: it lists the login providers -->
-				<a href="/login" rel="external" class="btn-quiet">Log in to upload</a>
-			{/if}
-		</div>
+		<div><CollectionTabs /></div>
 	</div>
 
 	<form
@@ -136,7 +128,7 @@
 			</div>
 			<input
 				id="search-input"
-				class="block w-full rounded-full border-line bg-surface py-2.5 ps-10 pe-24 text-sm shadow-sm placeholder:text-ink-muted focus:border-accent focus:ring-accent"
+				class="block w-full rounded-md border-line bg-surface py-2 ps-10 pe-24 text-sm placeholder:text-ink-muted focus:border-accent focus:ring-accent"
 				type="search"
 				placeholder="search for tracks ..."
 				bind:value={query}
@@ -145,7 +137,7 @@
 				id="search-track-btn"
 				aria-label="search-track-btn"
 				type="submit"
-				class="btn-accent absolute end-1 top-1/2 -translate-y-1/2 px-4 py-1.5 text-xs"
+				class="btn-quiet absolute end-1 top-1/2 -translate-y-1/2 rounded-md px-3 py-1 text-xs"
 			>
 				Search
 			</button>
