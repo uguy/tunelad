@@ -55,7 +55,7 @@ cd {project-artifact-id}/
 ./mvnw package
 ----
 
-The build should produce under the `target/` folder (and in your local maven repository) a jar archive named `{project-artifact-id}-{project-version}.jar`
+The build should produce under the `server/target/` folder (and in your local maven repository) a jar archive named `{project-artifact-id}-{project-version}.jar`
 
 For more details about apache maven, please refer to the https://maven.apache.org/guides/getting-started/[documentation]
 
@@ -177,7 +177,7 @@ credentials:
 
 [source,bash]
 ----
-GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... ./mvnw spring-boot:run -Dspring-boot.run.profiles=google
+GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... ./mvnw spring-boot:run -pl server -Dspring-boot.run.profiles=google
 ----
 
 The same person logging in through Keycloak and through Google gets two separate accounts.
@@ -255,7 +255,7 @@ fails (every 10 seconds). To switch the export off:
 [source,bash]
 ----
 MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED=false MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=false \
-MANAGEMENT_LOGGING_EXPORT_OTLP_ENABLED=false ./mvnw spring-boot:run
+MANAGEMENT_LOGGING_EXPORT_OTLP_ENABLED=false ./mvnw spring-boot:run -pl server
 ----
 
 === Scalar UI and OpenAPI
@@ -278,7 +278,7 @@ Favourites and playlists are private to their owner and belong to two more modul
 
 Search follows CQRS: the `search` module keeps its own read model, the `search_tracks` table with a PostgreSQL full-text index (English configuration, title weighted above description), and fills it from the `NewTrackSaved` events that the `track` module publishes. Events go through the Spring Modulith Event Publication Registry (the `event_publication` table), and are delivered once the upload's transaction has committed.
 
-The schema lives in `src/main/resources/db/changelog`, one Liquibase changelog per module.
+The schema lives in `server/src/main/resources/db/changelog`, one Liquibase changelog per module.
 
 [source, yaml]
 ----
@@ -304,4 +304,4 @@ cd app && bun run build && cd ..
 node docs/images/screenshots.mjs
 ----
 
-You can load some samples, uploaded as alice, by running the import methods of the (disabled) test class `org.tunelad.ImporterTest` xref:src/test/java/org/tunelad/ImporterTest.java[src/test/java/org/tunelad/ImporterTest.java].
+You can load some samples, uploaded as alice, by running the import methods of the (disabled) test class `org.tunelad.ImporterTest` xref:server/src/test/java/org/tunelad/ImporterTest.java[server/src/test/java/org/tunelad/ImporterTest.java].

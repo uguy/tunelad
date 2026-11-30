@@ -74,7 +74,7 @@ The full list is in link:FEATURES.adoc[FEATURES].
 
 == Running the application
 
-Start PostgreSQL, NATS, Keycloak, the identification sidecar and the observability stack with `docker compose up -d`, then `./mvnw spring-boot:run`.
+Start PostgreSQL, NATS, Keycloak, the identification sidecar and the observability stack with `docker compose up -d`, then `./mvnw spring-boot:run -pl server`.
 Local services, logins and observability are described in link:CONTRIBUTING.adoc#running-locally[CONTRIBUTING].
 
 The application is available at http://localhost:8080. The page theme follows the operating system unless the switch in the header says otherwise:

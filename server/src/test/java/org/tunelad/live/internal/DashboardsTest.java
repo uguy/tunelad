@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** The Grafana dashboards that ship with the repository: they parse, and what they query exists. */
 class DashboardsTest {
 
-    private static final Path DIR = Path.of("docker/observability/grafana/provisioning/dashboards");
+    private static final Path DIR = Path.of("../docker/observability/grafana/provisioning/dashboards");
     private static final Pattern LIVE_METRIC = Pattern.compile("tunelad_live_[a-z_]+");
     private final JsonMapper json = JsonMapper.builder().build();
 

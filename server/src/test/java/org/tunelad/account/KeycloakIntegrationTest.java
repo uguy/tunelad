@@ -41,7 +41,7 @@ class KeycloakIntegrationTest {
     @Container
     static final GenericContainer<?> KEYCLOAK = new GenericContainer<>("quay.io/keycloak/keycloak:26.4.7")
             .withCommand("start-dev", "--import-realm")
-            .withCopyFileToContainer(MountableFile.forHostPath("docker/keycloak/tunelad-realm.json"),
+            .withCopyFileToContainer(MountableFile.forHostPath("../docker/keycloak/tunelad-realm.json"),
                     "/opt/keycloak/data/import/tunelad-realm.json")
             .withExposedPorts(8080)
             .waitingFor(Wait.forHttp("/realms/tunelad").forStatusCode(200))

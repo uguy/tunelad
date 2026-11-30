@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 // honouring single byte ranges like GET /api/tracks/{id}/play does. Nobody is logged in
 // (GET /api/me answers 401), so these also cover the media spec's anonymous playback.
 const fixture = (path) =>
-	readFileSync(fileURLToPath(new URL(`../../src/test/resources/${path}`, import.meta.url)));
+	readFileSync(fileURLToPath(new URL(`../../server/src/test/resources/${path}`, import.meta.url)));
 const MP3 = { body: fixture('mp3/Knees_Up.mp3'), type: 'audio/mpeg' }; // about 207 seconds
 const WAV = { body: fixture('audio/tune.wav'), type: 'audio/wav' }; // 1 second
 
