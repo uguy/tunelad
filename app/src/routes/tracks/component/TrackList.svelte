@@ -461,17 +461,17 @@
 
 					<div class="mt-2 flex flex-wrap items-center gap-2">
 						{#each track.tags ?? [] as tag (tag)}
-							<button
-								type="button"
-								class="rounded-full bg-chip px-2.5 py-0.5 text-xs font-medium text-ink-muted hover:bg-accent-soft hover:text-accent-ink"
-								onclick={() => ontagclick?.(tag)}
-							>
-								#{tag}
+							<button type="button" class="group hit" onclick={() => ontagclick?.(tag)}>
+								<span
+									class="rounded-full bg-chip px-2.5 py-0.5 text-xs font-medium text-ink-muted group-hover:bg-accent-soft group-hover:text-accent-ink"
+								>
+									#{tag}
+								</span>
 							</button>
 						{/each}
 						<button
 							type="button"
-							class="ml-auto inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink"
+							class="hit ml-auto gap-1 px-1 text-xs font-medium text-ink-muted hover:text-ink"
 							aria-expanded={!!commentsOpen[track.id]}
 							aria-controls="track-comments-{track.id}"
 							onclick={() => (commentsOpen[track.id] = !commentsOpen[track.id])}
@@ -480,7 +480,7 @@
 						</button>
 						<button
 							type="button"
-							class="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink"
+							class="hit gap-1 px-1 text-xs font-medium text-ink-muted hover:text-ink"
 							aria-label="show track {track.title} detail button"
 							aria-expanded={!!expanded[track.id]}
 							onclick={() => toggle(track.id)}
@@ -576,7 +576,7 @@
 									<div class="mt-2 flex flex-wrap items-center gap-2">
 										<button
 											type="button"
-											class="rounded-full border border-line px-3 py-1 text-xs font-medium hover:bg-canvas"
+											class="hit rounded-full border border-line px-3 py-1 text-xs font-medium hover:bg-canvas"
 											aria-label="identify the tunes of {track.title} again"
 											onclick={() => identifyAgain(track)}
 										>
