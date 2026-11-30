@@ -19,7 +19,7 @@
 		aria-pressed={marked}
 		aria-label="favourite track {title} button"
 		title={marked ? 'Remove from favourites' : 'Add to favourites'}
-		class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-canvas {marked
+		class="hit h-9 w-9 shrink-0 rounded-full pointer-coarse:h-11 pointer-coarse:w-11 transition-colors hover:bg-canvas {marked
 			? 'text-accent-ink'
 			: 'text-ink-muted hover:text-ink'} {className}"
 		onclick={() => favourites.toggle(trackId)}

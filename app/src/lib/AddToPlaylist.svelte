@@ -29,7 +29,7 @@
 			creating = false;
 			void playlists.load();
 		}}
-		triggerClass="inline-flex h-9 items-center rounded-full px-2 text-ink-muted transition-colors hover:bg-canvas hover:text-ink"
+		triggerClass="hit h-9 rounded-full px-2 pointer-coarse:h-11 text-ink-muted transition-colors hover:bg-canvas hover:text-ink"
 	>
 		{#snippet trigger()}
 			<Icon name="playlistAdd" />
@@ -40,7 +40,7 @@
 			<button
 				type="button"
 				role="menuitem"
-				class="flex w-full items-center justify-between gap-4 px-4 py-2 text-left text-sm hover:bg-canvas focus-visible:bg-canvas"
+				class="flex min-h-8 w-full items-center justify-between gap-4 px-4 py-2 text-left pointer-coarse:min-h-11 text-sm hover:bg-canvas focus-visible:bg-canvas"
 				onclick={() => playlists.addTrack(playlist, { id: trackId, title })}
 			>
 				<span class="truncate">{playlist.name}</span>
@@ -54,7 +54,7 @@
 				type="button"
 				role="menuitem"
 				data-keep-open
-				class="w-full px-4 py-2 text-left text-sm text-accent-ink hover:bg-canvas focus-visible:bg-canvas"
+				class="min-h-8 w-full px-4 py-2 text-left text-sm text-accent-ink pointer-coarse:min-h-11 hover:bg-canvas focus-visible:bg-canvas"
 				disabled={playlists.list.busy}
 				onclick={() => void playlists.list.loadMore()}
 			>
@@ -81,14 +81,14 @@
 					autofocus
 					bind:value={name}
 				/>
-				<button type="submit" class="btn-accent px-3 py-1 text-xs">Create</button>
+				<button type="submit" class="btn-accent hit px-3 py-1 text-xs">Create</button>
 			</form>
 		{:else}
 			<button
 				type="button"
 				role="menuitem"
 				data-keep-open
-				class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-accent-ink hover:bg-canvas focus-visible:bg-canvas"
+				class="flex min-h-8 w-full items-center gap-2 px-4 py-2 text-left text-sm text-accent-ink pointer-coarse:min-h-11 hover:bg-canvas focus-visible:bg-canvas"
 				onclick={() => (creating = true)}
 			>
 				<Icon name="add" class="h-4 w-4" />
