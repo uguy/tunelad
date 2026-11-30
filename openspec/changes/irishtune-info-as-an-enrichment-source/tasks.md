@@ -18,12 +18,12 @@
 
 ## 4. The Source
 
-- [ ] 4.1 Implement `IrishtuneSource` (`id` `irishtune`, `tunelad.enrichment.irishtune-url`): `findAlbum` (year as 1 January, cover URL), `findArtist` (members from musicians, Band only when several), reusing the cover and Provenance rules; verify with a stub-server test as for Wikipedia: found, unknown, ambiguous, down, slow, unrecognised layout
-- [ ] 4.2 Implement `findTunes`: match each Tune to thesession.org by title and Dance type, one match only, others skipped; verify with tests: set in order, no match, several matches, one skipped among others
-- [ ] 4.3 Add the optional usual key to `FillTune`, its handler and `TuneFinding`, filled only when empty, fetched from the tune page only for a matched Tune lacking a key; verify with `tune` and `enrichment` tests (key set, existing key kept, unmapped key ignored)
-- [ ] 4.4 Add `irishtune` to the default `sources` in `EnrichmentProperties` and `application.yaml` (after `thesession`, before `wikipedia`); verify with pipeline tests for the order (irishtune.info before Wikipedia, after thesession.org, never over a declared value) and for a Session recording not being asked
-- [ ] 4.5 Update the `enrichment` module Javadoc if needed and run `ModularApplicationTests`; verify it passes
-- [ ] 4.6 Commit: `feat(enrichment): add irishtune.info as an enrichment source`
+- [x] 4.1 Implement `IrishtuneSource` (`id` `irishtune`, `tunelad.enrichment.irishtune-url`): `findAlbum` (year as 1 January, cover URL), `findArtist` (members from musicians, Band only when several), reusing the cover and Provenance rules; verify with a stub-server test as for Wikipedia: found, unknown, ambiguous, down, slow, unrecognised layout
+- [x] 4.2 Implement `findTunes`: match each Tune to thesession.org by title and Dance type, one match only, others skipped; verify with tests: set in order, no match, several matches, one skipped among others
+- [x] 4.3 Add the optional usual key to `FillTune`, its handler and `TuneFinding`, filled only when empty, fetched from the tune page only for a matched Tune lacking a key; verify with `tune` and `enrichment` tests (key set, existing key kept, unmapped key ignored)
+- [x] 4.4 Add `irishtune` to the default `sources` in `EnrichmentProperties` and `application.yaml` (after `thesession`, before `wikipedia`); verify with pipeline tests for the order (irishtune.info before Wikipedia, after thesession.org, never over a declared value) and for a Session recording not being asked
+- [x] 4.5 Update the `enrichment` module Javadoc if needed and run `ModularApplicationTests`; verify it passes
+- [x] 4.6 Commit: `feat(enrichment): add irishtune.info as an enrichment source`
 
 ## 5. Docs, verify and PR
 

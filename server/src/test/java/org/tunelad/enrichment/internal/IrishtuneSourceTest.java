@@ -105,6 +105,9 @@ class IrishtuneSourceTest {
         requests.add(path);
         if (path.equals("/tune/1701/")) {
             reply(exchange, 200, "text/html", fixture("irishtune/tune-1701.html"));
+        } else if (path.equals("/tune/918/")) {
+            // A mode that is no key: ignored, the Tune is still found
+            reply(exchange, 200, "text/html", fixture("irishtune/tune-1701.html").replace("<td>E Dorian</td>", "<td>E Aeolian</td>"));
         } else {
             reply(exchange, 404, "text/html", "");
         }
@@ -236,7 +239,7 @@ class IrishtuneSourceTest {
     void the_tunes_of_a_track_are_matched_by_title_and_dance_type_in_set_order() {
         var tunes = source.findTunes("Dervish", "At the End of the Day", 1).collectList().block();
 
-        // Place 1 lists Roscommon Reel, Eddie Duffy's Favourite (two matches) and Touching Cloth
+        // Place 1 lists Roscommon Reel, Eddie Duffy's Favourite (two matches, skipped) and Touching Cloth (a mode without a key)
         assertThat(tunes).containsExactly(new TuneFinding(1, null, null, "Edorian"), new TuneFinding(4, null, null, null));
     }
 
