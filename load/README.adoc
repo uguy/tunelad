@@ -26,6 +26,7 @@ Reads are anonymous. For authenticated calls, `KeycloakToken` gets a password-gr
 
 `SmokeSimulation`:: one user reads `GET /api/tracks` anonymously, then calls `GET /api/me` as alice. Proves the setup; fails unless every request succeeds.
 `SeedSimulation`:: fills the stack with data, see <<Seeding>>.
+`BrowseSimulation`:: anonymous reads on a seeded stack, see <<Browsing>>.
 
 == Seeding
 
@@ -61,6 +62,30 @@ Fake audio and the background work:
 * The generated files are accepted and indexed without errors: no waveform or tag failure is logged.
 * Identification does not call the analysis sidecar for them: their Tunes were created by hand, without a thesession.org id, so the Performances stay `pending`.
 * Enrichment looks the fake Artists and Albums up in its Sources (for example Wikipedia): expect `Enrichment source ... skipped` warnings, including `429 Too Many Requests`, on a large seed.
+
+== Browsing
+
+`BrowseSimulation` sends anonymous `GET` requests only. Run <<Seeding,the seed>> first: it stops with a message when the stack has no Track, Tune or Set. Each user visits, with a short pause between steps: the Track list and its next page, Track search, a Track with its Comments and Performances, a Tune with the Tracks it can be heard in, and a Set. The ids are taken from the first page of each list when the simulation starts.
+
+[source,bash]
+----
+./mvnw -Pload -pl load gatling:test -Dgatling.simulationClass=org.tunelad.load.BrowseSimulation
+----
+
+Users arrive on an open profile: the rate ramps from 1 to the peak, holds, then ramps back down. Settings (system property `tunelad.browse.<name>`, then environment variable `TUNELAD_BROWSE_<NAME>`, then default):
+
+[cols="1,1,3"]
+|===
+|Name |Default |Meaning
+
+|`peakRate` |10 |New users per second at the peak
+|`rampSeconds` |30 |Length of the ramp up, and of the ramp down
+|`holdSeconds` |60 |Length of the hold at the peak
+|===
+
+Every request is named (`Track list, first page`, `Tune tracks`, ...) and checks its status and a few fields. A failed check shows as KO in the report, but no assertion fails the run: read the numbers, they are informational for now.
+
+To read the report, open `load/target/gatling/browsesimulation-<timestamp>/index.html` (see <<Reading the report>>). Under *Details*, each request name has its own row with its count, requests per second and response time percentiles; the *Responses per second* chart shows throughput over the ramp. The seeded data set is small and stays in the caches, so the latencies flatter the server.
 
 == Reading the report
 
