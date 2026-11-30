@@ -10,7 +10,7 @@
 	</parent>
 	<artifactId>tunelad</artifactId>
 	<name>Tunelad</name>
-	<description>Tune Lad is a playground app to share tracks, keep favourites, build playlists and listen in the browser.</description>
+	<description>Tune Lad is an app to share tracks, keep favourites, build playlists and listen in the browser.</description>
 	<dependencies>
 
         <dependency>
