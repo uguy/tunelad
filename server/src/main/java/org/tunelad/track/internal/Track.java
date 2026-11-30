@@ -45,6 +45,16 @@ public class Track {
     @Transient
     private String contentHash;
 
+    /** Declared by an Account at upload, never inferred: a Session recording is on no Album. Not mapped with the other
+     * columns (like the Album's place): DbTracks stores and loads it. */
+    @Transient
+    private boolean sessionRecording;
+
+    /** The title suggested by the folder the file came from; used only for an Album the tags lack. Not mapped, like
+     * {@link #sessionRecording}. */
+    @Transient
+    private String albumHint;
+
     @Transient
     private Publisher<DataBuffer> data;
 

@@ -1,5 +1,6 @@
 package org.tunelad.track.internal.db;
 
+import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Component;
 import org.tunelad.track.internal.Album;
 import org.tunelad.track.internal.Albums;
@@ -19,9 +20,12 @@ class DbAlbums implements Albums {
 
     private final Artists artists;
 
-    DbAlbums(R2dbcAlbumRepository repository, Artists artists) {
+    private final DatabaseClient client;
+
+    DbAlbums(R2dbcAlbumRepository repository, Artists artists, DatabaseClient client) {
         this.repository = repository;
         this.artists = artists;
+        this.client = client;
     }
 
     @Override
@@ -42,6 +46,22 @@ class DbAlbums implements Albums {
     @Override
     public Mono<Album> findByArtistAndTitle(String artistId, String title) {
         return hydrate(repository.findAllByArtistIdAndTitleIgnoreCaseOrderById(artistId, title)).next();
+    }
+
+    @Override
+    public Mono<Album> findOrCreate(Artist artist, String title) {
+        // Two uploads of one folder are tagged at the same time: the lock, held until the transaction ends, makes the
+        // second one find the Album the first created
+        return client.sql("SELECT pg_advisory_xact_lock(hashtext(:key))")
+                .bind("key", "track_albums:" + artist.id() + ":" + title.toLowerCase(java.util.Locale.ROOT))
+                .fetch().rowsUpdated()
+                .then(Mono.defer(() -> findByArtistAndTitle(artist.id(), title)))
+                .switchIfEmpty(Mono.defer(() -> {
+                    var album = new Album();
+                    album.setTitle(title);
+                    album.setArtist(artist);
+                    return save(album);
+                }));
     }
 
     @Override

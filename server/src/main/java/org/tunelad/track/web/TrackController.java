@@ -87,7 +87,12 @@ public class TrackController {
                     + "`POST /api/tracks/{id}/audio` (the catalogue track keeps its title, album, performances and set, so the other text parts, "
                     + "`setId` and `performances` are ignored) and answers 201 with that track. The server computes the SHA-256 of the audio: audio "
                     + "identical to that of a track already stored is refused with 409, naming the existing track's id, and nothing is stored, "
-                    + "unless the optional part `allowDuplicate` is `true`.",
+                    + "unless the optional part `allowDuplicate` is `true`. The optional part `sessionRecording` (`true` or `false`, default `false`) declares "
+                    + "the track a Session recording, shown as `sessionRecording` in the track; it is never inferred, and such a track gets no album from "
+                    + "`albumHint`. The optional part `albumHint` is the title of the folder the file came from: when the file's tags have been read "
+                    + "and neither `album` nor the tags give an album, the track takes an album of that title by its artist (shared by the tracks "
+                    + "of that artist with the same hint, ignoring case and surrounding whitespace); it is ignored when there is no artist. Both parts "
+                    + "are ignored with `catalogueTrackId`.",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Track stored",
@@ -112,6 +117,10 @@ public class TrackController {
             @RequestPart(name = "album", required = false) String album,
             @Parameter(description = "`true` to store the track although its audio is that of a track already stored; any other value, or none, refuses it with 409")
             @RequestPart(name = "allowDuplicate", required = false) String allowDuplicate,
+            @Parameter(description = "`true` to declare the track a Session recording (recorded at a session): it gets no album from `albumHint`. Declared, never inferred; default `false`")
+            @RequestPart(name = "sessionRecording", required = false) String sessionRecording,
+            @Parameter(description = "The title suggested by the folder the file came from. Kept with the track, and used as its album only if no `album` is given, the file's tags give none and the track is not a Session recording; tracks of one artist with the same hint (ignoring case and surrounding whitespace) share one album")
+            @RequestPart(name = "albumHint", required = false) String albumHint,
             @RequestPart("file") FilePart filePart) {
         List<PerformanceInput> inputs;
         try {
@@ -136,7 +145,8 @@ public class TrackController {
         return authenticatedAccount()
                 .map(account -> new AddTrackCommand(title, filePart.filename(), artist, album, description,
                         StringUtils.hasText(setId) ? setId.trim() : null, inputs, filePart.content(),
-                        format.get(), new TrackOwner(account.id(), account.displayName()), isTrue(allowDuplicate)))
+                        format.get(), new TrackOwner(account.id(), account.displayName()), isTrue(allowDuplicate),
+                        isTrue(sessionRecording), albumHint))
                 .flatMap(service::execute)
                 .map(track -> ResponseEntity.created(URI.create("/api/tracks/" + track.id())).body(track));
     }
