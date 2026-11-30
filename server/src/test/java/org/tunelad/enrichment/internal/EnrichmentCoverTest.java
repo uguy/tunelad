@@ -87,6 +87,18 @@ class EnrichmentCoverTest {
     }
 
     @Test
+    void a_cover_found_by_wikipedia_is_copied_with_wikipedia_as_its_source() {
+        albumIs(album(null, null));
+
+        enrich(finds("thesession", null), finds("wikipedia", SOURCE_URL));
+
+        verify(store).store("a1", BYTES, "image/jpeg");
+        var commands = ArgumentCaptor.forClass(FillAlbum.class);
+        verify(tracks, org.mockito.Mockito.times(2)).execute(commands.capture());
+        assertThat(commands.getAllValues().get(1).source()).isEqualTo("wikipedia");
+    }
+
+    @Test
     void the_source_url_is_never_stored() {
         albumIs(album(null, null));
 

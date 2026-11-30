@@ -37,12 +37,22 @@ class WikipediaSourceTest {
             "martin hayes band musician", List.of("Martin Hayes (disambiguation)", "Martin Hayes"),
             "whirling band musician", List.of("Whirling"),
             "dervish village band musician", List.of("Dervish Village"),
-            "nobody known band musician", List.of());
+            "nobody known band musician", List.of(),
+            "live in palma dervish album", List.of("Live in Palma (album)"),
+            "date only dervish album", List.of("Date Only"),
+            "rock palma dervish album", List.of("Rock Palma"),
+            "whirling dervish album", List.of("Whirling"),
+            "nothing dervish album", List.of());
     static final Map<String, String> PAGES = Map.of(
             "Dervish (band)", "dervish-lead.wikitext",
             "Martin Hayes", "solo-lead.wikitext",
             "Whirling", "disambiguation.wikitext",
-            "Dervish Village", "other-infobox.wikitext");
+            "Dervish Village", "other-infobox.wikitext",
+            "Live in Palma (album)", "album-palma.wikitext",
+            "Date Only", "album-date-only.wikitext",
+            "Rock Palma", "album-other-artist.wikitext");
+
+    static final String COVER_URL = "https://upload.wikimedia.org/wikipedia/en/a/ab/Dervish_-_Live_in_Palma.jpg";
 
     @BeforeEach
     void start() throws Exception {
@@ -73,24 +83,19 @@ class WikipediaSourceTest {
         if (search.contains("broken")) {
             reply(exchange, 503, "");
         } else if ("search".equals(params.get("list"))) {
-            reply(exchange, 200, search(SEARCHES.getOrDefault(search, albumSearch(search))));
+            reply(exchange, 200, search(SEARCHES.getOrDefault(search, List.of())));
         } else if ("parse".equals(params.get("action"))) {
             var fixture = PAGES.get(params.get("page"));
             reply(exchange, 200, fixture == null
                     ? "{\"error\":{\"code\":\"missingtitle\",\"info\":\"The page you specified doesn't exist.\"}}"
                     : "{\"parse\":{\"title\":\"" + params.get("page") + "\",\"pageid\":1,\"wikitext\":" + json(fixture(fixture)) + "}}");
         } else {
-            reply(exchange, 200, extra(params));
+            var known = "File:Dervish - Live in Palma.jpg".equals(params.get("titles"));
+            reply(exchange, 200, known
+                    ? "{\"batchcomplete\":true,\"query\":{\"pages\":[{\"pageid\":2,\"ns\":6,\"title\":\"File:Dervish - Live in Palma.jpg\","
+                    + "\"imageinfo\":[{\"url\":\"" + COVER_URL + "\"}]}]}}"
+                    : "{\"batchcomplete\":true,\"query\":{\"pages\":[{\"ns\":6,\"title\":\"" + params.get("titles") + "\",\"missing\":true}]}}");
         }
-    }
-
-    /** Hook for the Album lookups. */
-    List<String> albumSearch(String search) {
-        return List.of();
-    }
-
-    String extra(Map<String, String> params) {
-        return "{}";
     }
 
     private static String search(List<String> titles) {
@@ -195,6 +200,41 @@ class WikipediaSourceTest {
     @Test
     void a_slow_answer_fails_so_that_the_source_is_skipped() {
         assertThatThrownBy(() -> source.findArtist("Slow").block()).hasMessageContaining("Timeout");
+    }
+
+    @Test
+    void an_album_has_its_release_date_and_cover() {
+        var finding = source.findAlbum("Dervish", "Live in Palma").block();
+
+        assertThat(finding.releaseDate()).isEqualTo(java.time.LocalDate.of(1999, 5, 1));
+        assertThat(finding.cover()).isEqualTo(java.net.URI.create(COVER_URL));
+    }
+
+    @Test
+    void an_album_article_with_only_a_date_gives_no_cover() {
+        var finding = source.findAlbum("Dervish", "Date Only").block();
+
+        assertThat(finding.releaseDate()).isEqualTo(java.time.LocalDate.of(1999, 5, 1));
+        assertThat(finding.cover()).isNull();
+        // No file is looked up when the infobox names none
+        assertThat(requests).noneMatch(request -> request.contains("imageinfo"));
+    }
+
+    @Test
+    void an_album_of_another_artist_is_not_known() {
+        assertThat(source.findAlbum("Dervish", "Rock Palma").block()).isNull();
+    }
+
+    @Test
+    void a_disambiguation_page_or_no_article_is_not_an_album() {
+        assertThat(source.findAlbum("Dervish", "Whirling").block()).isNull();
+        assertThat(source.findAlbum("Dervish", "Nothing").block()).isNull();
+    }
+
+    @Test
+    void an_album_lookup_that_fails_fails_so_that_the_source_is_skipped() {
+        assertThatThrownBy(() -> source.findAlbum("Dervish", "Broken").block()).isNotNull();
+        assertThatThrownBy(() -> source.findAlbum("Dervish", "Slow").block()).hasMessageContaining("Timeout");
     }
 
     @Test

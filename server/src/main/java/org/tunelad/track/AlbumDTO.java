@@ -18,9 +18,9 @@ public record AlbumDTO(
 		String coverUrl,
 		@Schema(description = "Absent when the release date is unknown", nullable = true)
 		LocalDate releaseDate,
-		@Schema(description = "Provenance of the cover: `declared` when an Account set it, else the id of the source that found it (`thesession`); absent when there is no cover", nullable = true, example = "declared")
+		@Schema(description = "Provenance of the cover: `declared` when an Account set it, else the id of the source that found it (`thesession`, `wikipedia`); absent when there is no cover", nullable = true, example = "declared")
 		String coverSource,
-		@Schema(description = "Provenance of the release date: `declared` when an Account set it, else the id of the source that found it; absent when the date is unknown", nullable = true, example = "declared")
+		@Schema(description = "Provenance of the release date: `declared` when an Account set it, else the id of the source that found it (`thesession`, `wikipedia`); absent when the date is unknown", nullable = true, example = "declared")
 		String releaseDateSource,
 		@Schema(description = "The album's tracks by position, catalogue tracks included; empty in a list of albums")
 		List<TrackDTO> tracks

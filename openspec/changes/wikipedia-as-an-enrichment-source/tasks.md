@@ -18,10 +18,10 @@
 
 ## 4. enrichment: Album from Wikipedia
 
-- [ ] 4.1 Implement `findAlbum`: `Infobox album` release date and cover image URL (title and Artist must match); cover copied through the existing `CoverFetcher`, per ADR 0004
-- [ ] 4.2 Tests: date and cover found, date only, unrelated page, earlier source or declared cover kept, cover not copied (too large, wrong type), end to end on a Track through `EnrichmentEndToEndTest`
-- [ ] 4.3 Document `wikipedia` as a possible source id in the OpenAPI description of the Provenance fields
-- [ ] 4.4 Commit `feat(enrichment): find album date and cover on wikipedia`
+- [x] 4.1 Implement `findAlbum`: `Infobox album` release date and cover image URL (title and Artist must match); cover copied through the existing `CoverFetcher`, per ADR 0004
+- [x] 4.2 Tests: date and cover found, date only, unrelated page, earlier source or declared cover kept, cover not copied (too large, wrong type), end to end on a Track through `EnrichmentEndToEndTest`
+- [x] 4.3 Document `wikipedia` as a possible source id in the OpenAPI description of the Provenance fields
+- [x] 4.4 Commit `feat(enrichment): find album date and cover on wikipedia`
 
 ## 5. Docs
 
