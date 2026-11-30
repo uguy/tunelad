@@ -15,5 +15,5 @@
 - [x] 3.4 Commit: `docs(load): explain how to run the gatling simulations`
 
 ## 4. Finish
-- [ ] 4.1 Run `./mvnw clean verify` (load module must stay out of it)
+- [x] 4.1 Run `./mvnw clean verify` (load module must stay out of it)
 - [ ] 4.2 Archive the change on the branch, then open the PR titled `build(load): scaffold gatling load module with smoke simulation` with `Closes #926` in the body
