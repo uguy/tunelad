@@ -1,15 +1,15 @@
 ## 1. Branch and spike
 
-- [ ] 1.1 Create the branch `feat/irishtune-enrichment-source` from an up-to-date `main` (already created for this change: verify with `git branch --show-current`)
-- [ ] 1.2 Spike (done: the sitemap has no titles, the album search by musician does, see design.md decision 2): save two album pages, one tune page and one search result page as fixtures under `server/src/test/resources/irishtune/`. Verify: the fixtures exist
-- [ ] 1.3 Write ADR 0005 (`docs/adr/0005-irishtune-info-as-an-enrichment-source.md`): scraped HTML as there is no API, robots.txt and its content signals, facts only, generic User-Agent, sequential requests, no `.mp3`, covers copied, removal by configuration, the album search as discovery. Verify: it links ADR 0003 and states the contradiction-free order
-- [ ] 1.4 Commit: `docs(enrichment): record irishtune.info as an enrichment source`
+- [x] 1.1 Create the branch `feat/irishtune-enrichment-source` from an up-to-date `main` (already created for this change: verify with `git branch --show-current`)
+- [x] 1.2 Spike (done: the sitemap has no titles, the album search by musician does, see design.md decision 2): save two album pages, one tune page and one search result page as fixtures under `server/src/test/resources/irishtune/`. Verify: the fixtures exist
+- [x] 1.3 Write ADR 0005 (`docs/adr/0005-irishtune-info-as-an-enrichment-source.md`): scraped HTML as there is no API, robots.txt and its content signals, facts only, generic User-Agent, sequential requests, no `.mp3`, covers copied, removal by configuration, the album search as discovery. Verify: it links ADR 0003 and states the contradiction-free order
+- [x] 1.4 Commit: `docs(enrichment): record irishtune.info as an enrichment source`
 
 ## 2. Parsing
 
-- [ ] 2.1 Add jsoup to `server/pom.xml` and parse an album page into year, cover URL, musicians and per-track Tunes (title, rhythm, irishtune.info tune id) in `IrishtuneAlbumPage`; verify with unit tests on the fixtures, including an unrecognised page answering empty
-- [ ] 2.2 Parse a tune page into mode and key in `IrishtuneTunePage` and map rhythm abbreviations to Dance types; verify with unit tests (known, unknown abbreviation, missing key)
-- [ ] 2.3 Commit: `feat(enrichment): parse irishtune.info album and tune pages`
+- [x] 2.1 Add jsoup to `server/pom.xml` and parse an album page into year, cover URL, musicians and per-track Tunes (title, rhythm, irishtune.info tune id) in `IrishtuneAlbumPage`; verify with unit tests on the fixtures, including an unrecognised page answering empty
+- [x] 2.2 Parse a tune page into mode and key in `IrishtuneTunePage` and map rhythm abbreviations to Dance types; verify with unit tests (known, unknown abbreviation, missing key)
+- [x] 2.3 Commit: `feat(enrichment): parse irishtune.info album and tune pages`
 
 ## 3. Album discovery
 
