@@ -183,3 +183,24 @@ describe('TrackService.findFavourites', () => {
 		expect(requested).toEqual(['/api/me/favourites', '/api/me/favourites?after=abc']);
 	});
 });
+
+describe('TrackService.findReview', () => {
+	it('asks for the tracks to review after the cursor', async () => {
+		const requested: string[] = [];
+		const service = new TrackService(async (input) => {
+			requested.push(String(input));
+			return Response.json({ items: [], nextCursor: null });
+		});
+
+		await service.findReview();
+		await service.findReview('abc');
+
+		expect(requested).toEqual(['/api/tracks?review=true', '/api/tracks?review=true&after=abc']);
+	});
+
+	it('throws when the server refuses', async () => {
+		const service = new TrackService(async () => new Response(null, { status: 500 }));
+
+		await expect(service.findReview()).rejects.toThrow();
+	});
+});
