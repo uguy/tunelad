@@ -11,8 +11,8 @@
 
 ## 3. Finish
 
-- [ ] 3.1 Run `cd app && bun run format`
-- [ ] 3.2 Take light and dark screenshots of a page with text buttons to confirm the hover is distinct; retake the README screenshot with `node docs/images/screenshots.mjs` and update `README.adoc` if a text button is visible
-- [ ] 3.3 Confirm no `GLOSSARY.md` term changes (none expected)
+- [x] 3.1 Run `cd app && bun run format`
+- [x] 3.2 Take light and dark screenshots of a page with text buttons to confirm the hover is distinct; retake the README screenshot with `node docs/images/screenshots.mjs` and update `README.adoc` if a text button is visible
+- [x] 3.3 Confirm no `GLOSSARY.md` term changes (none expected)
 - [ ] 3.4 Run `./mvnw clean verify`
 - [ ] 3.5 Archive the change on the branch (`/openspec-archive-change`), then push and open the PR titled `fix(ui): meet WCAG AA contrast on accent text buttons`, body with `Closes #890`
