@@ -30,7 +30,9 @@
 	--surface: #ffffff;
 	--canvas: #f2f2f2;
 	--line: #e5e5e5;
-	--wave: #8d8d97;
+	--chip: #dcdce2;
+	--nested: #e8e8ec;
+	--wave: #6e6e78;
 	--danger: #b91c1c;
 	--danger-soft: #fef2f2;
 	--danger-line: #fecaca;
@@ -51,7 +53,9 @@
 	--surface: #1d1d22;
 	--canvas: #121215;
 	--line: #2f2f37;
-	--wave: #6b6b78;
+	--chip: #36363e;
+	--nested: #2a2a31;
+	--wave: #a6a6b0;
 	--danger: #f87171;
 	--danger-soft: #3a1a1a;
 	--danger-line: #5c2a2a;
@@ -71,6 +75,8 @@
 	--color-surface: var(--surface);
 	--color-canvas: var(--canvas);
 	--color-line: var(--line);
+	--color-chip: var(--chip);
+	--color-nested: var(--nested);
 	--color-wave: var(--wave);
 	--color-danger: var(--danger);
 	--color-danger-soft: var(--danger-soft);

@@ -463,7 +463,7 @@
 						{#each track.tags ?? [] as tag (tag)}
 							<button
 								type="button"
-								class="rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink-muted hover:bg-accent-soft hover:text-accent-ink"
+								class="rounded-full bg-chip px-2.5 py-0.5 text-xs font-medium text-ink-muted hover:bg-accent-soft hover:text-accent-ink"
 								onclick={() => ontagclick?.(tag)}
 							>
 								#{tag}

@@ -59,7 +59,7 @@
 				width={bar.width}
 				height={bar.down}
 				class="reflection"
-				opacity="0.35"
+				opacity="0.5"
 			/>
 		{/each}
 	{:else}
