@@ -1,0 +1,12 @@
+{{Infobox album
+| name = Live in Palma
+| type = live
+| artist = [[Dervish (band)|Dervish]]
+| cover = Dervish - Live in Palma.jpg
+| alt = Cover of Live in Palma
+| released = {{Start date|1999|5|1|df=y}}<ref>Release notes</ref>
+| recorded = Palma, 1998
+| genre = [[Irish folk music|Irish folk]]
+| label = Whirling Discs
+}}
+'''Live in Palma''' is a live album by Dervish.

@@ -1,0 +1,9 @@
+{{Infobox musical artist
+| name = Martin Hayes
+| birth_name = Martin Hayes
+| background = non_vocal_instrumentalist
+| origin = [[Maghera, County Clare]]
+| instrument = [[Fiddle]]
+| associated_acts = [[The Gloaming (band)|The Gloaming]], [[Dennis Cahill]]
+}}
+'''Martin Hayes''' is an Irish fiddler.

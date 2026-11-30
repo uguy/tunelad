@@ -1,0 +1,5 @@
+{{Infobox settlement
+| name = Dervish
+| background = group_or_band
+}}
+'''Dervish''' is a village.

@@ -1,0 +1,7 @@
+{{Infobox album
+| name = Live in Palma
+| artist = [[Dervish (band)|Dervish]]
+| cover =
+| released = 1 May 1999
+}}
+'''Live in Palma''' is a live album by Dervish.
