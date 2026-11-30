@@ -42,7 +42,19 @@
   "annotations": {
     "list": []
   },
-  "links": [],
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "Tune Lad",
+      "tags": [
+        "tunelad"
+      ],
+      "asDropdown": true,
+      "includeVars": false,
+      "keepTime": true,
+      "icon": "external link"
+    }
+  ],
   "panels": [
     {
       "id": 1,

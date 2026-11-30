@@ -100,6 +100,9 @@ management:
       default: read_only
   tracing:
     sampling.probability: 1.0
+  observations:
+    # Each R2DBC query is a client span (r2dbc-proxy); its SQL has placeholders, and the bind values stay out of the traces
+    r2dbc.include-parameter-values: false
   # Traces, metrics and logs all go to the OpenTelemetry Collector of the local stack (docker compose), over OTLP/HTTP
   opentelemetry:
     resource-attributes:

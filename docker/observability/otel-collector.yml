@@ -1,5 +1,5 @@
-# The only door into the observability stack: the application pushes traces, metrics and logs here over OTLP,
-# and the collector fans each signal out to its backend, by service name on the compose network.
+# The only door into the observability stack: the application and the identification sidecar push traces, metrics and
+# logs here over OTLP (and the browser its traces, when the UI is built with tracing), and the collector fans each signal out to its backend, by service name on the compose network.
 receivers:
   otlp:
     protocols:
@@ -7,6 +7,13 @@ receivers:
         endpoint: 0.0.0.0:4317
       http:
         endpoint: 0.0.0.0:4318
+        # The browser (app/, when built with VITE_TRACING_ENDPOINT) posts its spans straight here, from the origin of the
+        # dev server (5173) or of the application serving the built UI (8080). Preflight needs traceparent allowed.
+        cors:
+          allowed_origins:
+            - http://localhost:5173
+            - http://localhost:8080
+          allowed_headers: ['*']
 
 processors:
   batch: {}

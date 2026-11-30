@@ -21,6 +21,8 @@ services:
     build: ./sidecar/identification
     environment:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      # The application pushes its metrics every 10 s: the same here, or rate() over a minute finds one sample
+      OTEL_METRIC_EXPORT_INTERVAL: '10000'
     volumes:
       - identification-data:/data
     depends_on:
@@ -61,9 +63,12 @@ services:
     ports:
       - '8180:8080'
 
-  # Observability: the application pushes traces, metrics and logs over OTLP to the collector (localhost:4318), which
-  # sends traces to Tempo, logs to Loki and metrics to Prometheus; Grafana reads all three. They talk to each other
-  # by service name over the compose network: only the collector's OTLP ports and the UIs are published.
+  # Observability: the application and the identification sidecar push traces, metrics and logs over OTLP to the collector
+  # (localhost:4318; the browser too, its traces only, when the UI is built with VITE_TRACING_ENDPOINT), which sends traces
+  # to Tempo, logs to Loki and metrics to Prometheus; Grafana reads all three. A trace follows a request from the browser
+  # through the application to the sidecar and PostgreSQL (W3C traceparent). Tempo derives service-graph and span metrics
+  # from the traces and remote-writes them to Prometheus, which feeds Grafana's service map and the Services dashboard.
+  # They talk to each other by service name over the compose network: only the collector's OTLP ports and the UIs are published.
   otel-collector:
     image: otel/opentelemetry-collector:0.165.0
     command: ['--config=/etc/otelcol/config.yml']
@@ -95,6 +100,9 @@ services:
       - '--config.file=/etc/prometheus/prometheus.yml'
       # Metrics come in from the collector over OTLP instead of being scraped
       - '--web.enable-otlp-receiver'
+      # Tempo's metrics-generator (service graphs, span metrics) remote-writes here, with exemplars linking back to traces
+      - '--web.enable-remote-write-receiver'
+      - '--enable-feature=exemplar-storage'
     volumes:
       - ./docker/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:

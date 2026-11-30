@@ -22,6 +22,11 @@
             <artifactId>spring-boot-starter-webflux</artifactId>
         </dependency>
         <dependency>
+            <!-- The WebClient.Builder bean, observed: a call to the sidecar carries the trace (traceparent) -->
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webclient</artifactId>
+        </dependency>
+        <dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webflux-api</artifactId>
             <version>${springdoc-openapi.version}</version>
@@ -87,6 +92,11 @@
 			<scope>runtime</scope>
 		</dependency>
 		<dependency>
+			<!-- Spring Boot's R2DBC observation (a client span per query, bind values left out) needs it on the classpath -->
+			<groupId>io.r2dbc</groupId>
+			<artifactId>r2dbc-proxy</artifactId>
+		</dependency>
+		<dependency>
 			<!-- Blocking JDBC, only for what has no reactive option: Liquibase (at startup) and the Modulith Event Publication Registry -->
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-jdbc</artifactId>
@@ -99,6 +109,12 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-liquibase</artifactId>
+		</dependency>
+		<dependency>
+			<!-- A client span per JDBC statement (Liquibase, the event publication registry), like r2dbc-proxy does for R2DBC -->
+			<groupId>net.ttddyy.observation</groupId>
+			<artifactId>datasource-micrometer-spring-boot</artifactId>
+			<version>${datasource-micrometer.version}</version>
 		</dependency>
 
 		<dependency>

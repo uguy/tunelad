@@ -20,8 +20,9 @@ class CadenceSource implements IdentificationSource {
 
     private final IdentificationProperties properties;
 
-    CadenceSource(IdentificationProperties properties) {
-        this.client = WebClient.builder().baseUrl(properties.url()).build();
+    /** The builder is Spring Boot's: it observes the call, so the sidecar's spans continue the application's trace. */
+    CadenceSource(WebClient.Builder builder, IdentificationProperties properties) {
+        this.client = builder.baseUrl(properties.url()).build();
         this.properties = properties;
     }
 

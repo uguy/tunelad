@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.buffer.DefaultDataBufferFactory;
+import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 
 import java.io.IOException;
@@ -36,7 +37,7 @@ class CadenceSourceTest {
             exchange.close();
         });
         server.start();
-        return new CadenceSource(new IdentificationProperties("http://localhost:" + server.getAddress().getPort(),
+        return new CadenceSource(WebClient.builder(), new IdentificationProperties("http://localhost:" + server.getAddress().getPort(),
                 Duration.ofSeconds(5), 0.5));
     }
 

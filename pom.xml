@@ -37,6 +37,8 @@
 		<!-- Spring Boot does not manage it: take the release built on the OpenTelemetry API version below (2.34.0 -> 1.68.0) -->
 		<opentelemetry.version>1.68.0</opentelemetry.version>
 		<opentelemetry-logback-appender.version>2.34.0-alpha</opentelemetry-logback-appender.version>
+		<!-- Spring Boot does not manage it: JDBC statements as observations (built against Boot 4.1, works on 4.2) -->
+		<datasource-micrometer.version>2.3.1</datasource-micrometer.version>
 		<mapstruct.version>1.6.3</mapstruct.version>
 		<lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
 		<testcontainers.version>2.0.5</testcontainers.version>

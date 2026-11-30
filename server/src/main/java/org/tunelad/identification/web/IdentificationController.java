@@ -67,10 +67,15 @@ public class IdentificationController {
                                 throw new ForbiddenException("Account " + account.id() + " may not change track " + id);
                             }
                         }))
-                // Not awaited: the analysis takes a while and the answer is only that it started
-                .doOnNext(track -> identification.identify(id)
-                        .subscribeOn(Schedulers.boundedElastic())
-                        .subscribe(ignored -> { }, error -> log.warn("Identification of track {} failed: {}", id, error.toString())))
+                // Not awaited: the analysis takes a while and the answer is only that it started. It keeps the request's
+                // context, so that its spans (the sidecar's, the database's) stay in the request's trace
+                .flatMap(track -> Mono.deferContextual(context -> {
+                    identification.identify(id)
+                            .contextWrite(context)
+                            .subscribeOn(Schedulers.boundedElastic())
+                            .subscribe(ignored -> { }, error -> log.warn("Identification of track {} failed: {}", id, error.toString()));
+                    return Mono.just(track);
+                }))
                 .then();
     }
 
