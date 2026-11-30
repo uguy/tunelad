@@ -9,6 +9,7 @@
 	import type { Tune } from '../../tunes/Tunes.js';
 	import SetBuilder from '../../sets/SetBuilder.svelte';
 	import SetService, { SetError, setTitle } from '../../sets/Sets.js';
+	import DirectoryImport from './DirectoryImport.svelte';
 	import PerformanceFields from '../PerformanceFields.svelte';
 	import {
 		checkPerformance,
@@ -418,6 +419,7 @@
 				{/if}
 			</div>
 		</form>
+		<DirectoryImport />
 	{:else if !session.account}
 		<p class="card p-6">
 			<!-- Served by the server, not the SPA router: it lists the login providers -->
