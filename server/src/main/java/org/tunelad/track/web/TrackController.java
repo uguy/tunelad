@@ -65,11 +65,13 @@ public class TrackController {
     @ApiResponse(responseCode = "400", description = "A limit outside 1 to 100, or an after that is not a cursor", content = @Content)
     public Mono<TrackPage> list(
             @Parameter(description = "Page size, 1 to 100") @RequestParam(defaultValue = "50") int limit,
-            @Parameter(description = "The nextCursor of the previous page; omit for the first page") @RequestParam(required = false) String after) {
+            @Parameter(description = "The nextCursor of the previous page; omit for the first page") @RequestParam(required = false) String after,
+            @Parameter(description = "When true, only the tracks to review: not a session recording, not a catalogue track, "
+                    + "and with no album or no set. Same order and paging; defaults to false") @RequestParam(defaultValue = "false") boolean review) {
         if (limit < 1 || limit > MAX_LIMIT) {
             return Mono.error(new BadRequestException("limit must be between 1 and " + MAX_LIMIT));
         }
-        return service.findPage(after, limit);
+        return service.findPage(after, limit, review);
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

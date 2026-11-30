@@ -37,9 +37,16 @@
 		onupdated?: (track: Track) => void;
 		/** A track was deleted. */
 		ondeleted?: (trackId: string) => void;
+		/** The list is the review queue: each track says what it lacks, and an empty list is good news. */
+		review?: boolean;
 	}
 
-	let { tracks = [], ontagclick, onupdated, ondeleted }: Props = $props();
+	let { tracks = [], ontagclick, onupdated, ondeleted, review = false }: Props = $props();
+
+	/** What a track in the review queue lacks, as a hint. */
+	function missing(track: Track): string {
+		return [!track.albumId && 'No album', !track.set && 'No set'].filter(Boolean).join(' · ');
+	}
 
 	const trackService = new TrackService();
 
@@ -337,7 +344,9 @@
 </script>
 
 <div id="track-list" class="flex w-full flex-col gap-4">
-	{#if tracks.length === 0}
+	{#if tracks.length === 0 && review}
+		<EmptyState title="Nothing to review">Every track has its album and its set.</EmptyState>
+	{:else if tracks.length === 0}
 		<EmptyState title="No tracks found">Try other words, or upload a track of your own.</EmptyState>
 	{:else}
 		{#each tracks as track, index (track.id)}
@@ -398,6 +407,11 @@
 									title={tuneNames(track).join(', ')}
 								>
 									{tuneNames(track).join(', ')}
+								</p>
+							{/if}
+							{#if review && missing(track)}
+								<p class="text-xs font-medium text-ink-muted" data-testid="review-hint">
+									{missing(track)}
 								</p>
 							{/if}
 							{#if track.catalogue}

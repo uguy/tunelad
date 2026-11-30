@@ -121,6 +121,15 @@ export default class TrackService {
 		return await res.json();
 	}
 
+	/** A page of the tracks to review (no album or no set, neither a session recording nor a catalogue track). */
+	async findReview(after: string | null = null): Promise<Page<Track>> {
+		const params = new URLSearchParams({ review: 'true' });
+		if (after) params.set('after', after);
+		const res = await api.request(this.#fetchFunc, 'GET', `tracks?${params}`);
+		if (!res.ok) throw new Error(`Loading the tracks to review failed: ${res.status}`);
+		return await res.json();
+	}
+
 	/** A page of the logged-in user's favourite tracks, most recently marked first. Throws when it cannot be had. */
 	async findFavourites(after: string | null = null): Promise<Page<Track>> {
 		const params = new URLSearchParams();

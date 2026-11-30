@@ -67,7 +67,7 @@ Highlights:
 
 * Upload recordings, one by one or a whole directory with a queue, and play them in the browser, with waveforms
 * Tunes, sets, artists, albums and thesession.org imports
-* Automatic identification of the tunes in a recording
+* Automatic identification of the tunes in a recording, and a review queue of the tracks the import could not complete
 * Favourites, playlists, comments, live updates, light and dark themes
 
 The full list is in link:FEATURES.adoc[FEATURES].

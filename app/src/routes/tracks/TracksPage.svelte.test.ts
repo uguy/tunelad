@@ -35,11 +35,16 @@ let answers: Record<string, Track[] | 'error'>;
 let pageSize: number;
 /** The cursors the page sent, `null` for a first page. */
 let cursors: (string | null)[];
+/** The review queue requests the page made, and what the server answers to them. */
+let reviews: (string | null)[];
+let reviewQueue: Track[];
 
 beforeEach(() => {
 	pageState.state = {};
 	searches = [];
 	cursors = [];
+	reviews = [];
+	reviewQueue = [];
 	pageSize = 50;
 	answers = { '': [KNEES_UP, MOSSY_BANKS] };
 	FakeEventSource.instances = [];
@@ -59,6 +64,10 @@ beforeEach(() => {
 				const items = answer.slice(from, from + pageSize);
 				const next = from + pageSize;
 				return Response.json({ items, nextCursor: next < answer.length ? String(next) : null });
+			}
+			if (url.pathname === '/api/tracks' && url.searchParams.get('review') === 'true') {
+				reviews.push(url.searchParams.get('after'));
+				return Response.json({ items: reviewQueue, nextCursor: null });
 			}
 			// Waveforms are not under test here
 			return Response.json({ status: 'FAILED', peaks: [] });
@@ -271,5 +280,50 @@ describe('the tracks list loads a page at a time', () => {
 		await expect.element(page.getByText('Reel 1 (live)')).toBeVisible();
 		expect(page.getByText('Reel 5').elements()).toHaveLength(1);
 		expect(cursors).toEqual([null, '2', '4']);
+	});
+});
+
+describe('the review queue', () => {
+	it('swaps the list for the tracks to review, each saying what it lacks, and back', async () => {
+		reviewQueue = [
+			{ ...RAIN, albumId: null, set: { id: 'set-1', tunes: [] } as never },
+			{ ...MOSSY_BANKS, albumId: 'album-1', set: null }
+		];
+		await showTracks();
+		const toggle = page.getByRole('button', { name: 'To review' });
+		await expect.element(toggle).toHaveAttribute('aria-pressed', 'false');
+
+		await toggle.click();
+
+		await expect.element(toggle).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(page.getByText('Rain on tin')).toBeVisible();
+		expect(page.getByText('Knees Up').elements()).toHaveLength(0);
+		await expect.element(page.getByText('No album', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('No set', { exact: true })).toBeVisible();
+
+		await toggle.click();
+
+		await expect.element(toggle).toHaveAttribute('aria-pressed', 'false');
+		await expect.element(page.getByText('Knees Up')).toBeVisible();
+		expect(page.getByText('No album').elements()).toHaveLength(0);
+	});
+
+	it('says nothing needs review when the queue is empty', async () => {
+		await showTracks();
+
+		await page.getByRole('button', { name: 'To review' }).click();
+
+		await expect.element(page.getByText('Nothing to review')).toBeVisible();
+	});
+
+	it('reads the queue again on a live update', async () => {
+		await showTracks();
+		await page.getByRole('button', { name: 'To review' }).click();
+		await expect.element(page.getByText('Nothing to review')).toBeVisible();
+		reviewQueue = [{ ...RAIN, albumId: null }];
+
+		indexed(RAIN.id);
+
+		await expect.element(page.getByText('Rain on tin')).toBeVisible();
 	});
 });

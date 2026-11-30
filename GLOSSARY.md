@@ -100,6 +100,10 @@ _Avoid_: Live track, unreleased track
 **Catalogue Track**:
 A Track that has no audio yet, only a place on an Album. Audio uploaded later can be attached to it, by choosing it at upload or accepting a suggestion (same Artist, matching title); the uploader then becomes its Owner. It has a Set only when all its Performances are resolved.
 
+**Track to review**:
+A Track that is neither a Session recording nor a Catalogue Track and lacks an Album or a Set: what the import could not complete. A derived filter, never stored: a Track leaves it as soon as it has an Album and a Set, or is declared a Session recording. Listed by the Tracks page's "To review" filter.
+_Avoid_: Incomplete track, broken track
+
 ### Behaviour
 
 **Live update**:

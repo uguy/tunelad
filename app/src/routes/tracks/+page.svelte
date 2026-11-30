@@ -18,10 +18,16 @@
 	let query = $state('');
 	// The search text of the tracks shown, which is not the text typed since: live updates reload with this one
 	let shownQuery = $state('');
-	const list = new PagedList((after) => trackService.findAll(shownQuery, after));
+	// The review queue (tracks lacking an album or a set) replaces the search results while on
+	let reviewing = $state(false);
+	const list = new PagedList((after) =>
+		reviewing ? trackService.findReview(after) : trackService.findAll(shownQuery, after)
+	);
 	// A track just uploaded comes first, until search finds it: the upload page hands it over in the page state.
 	let uploaded = $state.raw<Track | undefined>(page.state.uploaded);
-	let tracks = $derived(shownQuery === '' ? withUploaded(list.items, uploaded) : list.items);
+	let tracks = $derived(
+		shownQuery === '' && !reviewing ? withUploaded(list.items, uploaded) : list.items
+	);
 
 	function withUploaded(loaded: Track[], handedOver: Track | undefined): Track[] {
 		return handedOver && !loaded.some((t) => t.id === handedOver.id)
@@ -52,7 +58,13 @@
 		}
 	});
 
+	function toggleReview() {
+		reviewing = !reviewing;
+		void list.reset();
+	}
+
 	function search() {
+		reviewing = false;
 		shownQuery = query;
 		void list.reset();
 	}
@@ -144,12 +156,32 @@
 		</div>
 	</form>
 
+	<div>
+		<button
+			id="review-toggle"
+			type="button"
+			aria-pressed={reviewing}
+			class="rounded-full px-4 py-1.5 text-sm font-medium ring-1 ring-line transition-colors {reviewing
+				? 'bg-accent text-on-accent'
+				: 'bg-surface text-ink hover:bg-accent-soft'}"
+			onclick={toggleReview}
+		>
+			To review
+		</button>
+	</div>
+
 	{#if list.status === 'error' && tracks.length === 0}
 		<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
 			The tracks could not be loaded.
 		</p>
 	{:else if list.status !== 'loading' || tracks.length > 0}
-		<TrackList {tracks} onupdated={replaceTrack} ondeleted={removeTrack} ontagclick={searchTag} />
+		<TrackList
+			{tracks}
+			review={reviewing}
+			onupdated={replaceTrack}
+			ondeleted={removeTrack}
+			ontagclick={searchTag}
+		/>
 		<InfiniteScroll {list} label="tracks" />
 	{/if}
 </section>

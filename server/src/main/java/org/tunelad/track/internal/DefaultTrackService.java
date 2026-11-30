@@ -609,11 +609,11 @@ class DefaultTrackService implements TrackService {
 
     @ReactiveTransactional(readOnly = true)
     @Override
-    public Mono<org.tunelad.track.TrackPage> findPage(String after, int limit) {
+    public Mono<org.tunelad.track.TrackPage> findPage(String after, int limit, boolean reviewOnly) {
         return Mono.fromSupplier(() -> after == null || after.isBlank() ? java.util.Optional.<TrackCursor>empty()
                         : java.util.Optional.of(TrackCursor.decode(after)))
                 .flatMap(cursor -> tracks.findPage(cursor.map(TrackCursor::createdAt).orElse(null),
-                        cursor.map(TrackCursor::id).orElse(null), limit + 1).collectList())
+                        cursor.map(TrackCursor::id).orElse(null), limit + 1, reviewOnly).collectList())
                 .map(found -> {
                     var page = found.subList(0, Math.min(limit, found.size()));
                     var last = page.isEmpty() ? null : page.get(page.size() - 1);
