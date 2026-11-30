@@ -525,7 +525,7 @@
 												{#if performance.tuneId}
 													<a
 														href={resolve('/tunes/[id]', { id: performance.tuneId })}
-														class="font-medium text-accent hover:underline"
+														class="font-medium text-accent-ink hover:underline"
 													>
 														{name}
 													</a>
