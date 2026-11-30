@@ -17,7 +17,7 @@
 	let { subject, id }: { subject: CommentSubject; id: string } = $props();
 
 	const inputClass =
-		'mt-1 w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent';
+		'mt-1 w-full rounded-md border border-line bg-nested px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent';
 	const service = new CommentService();
 	const heading = $derived(`comments-${subject}-${id}`);
 
@@ -123,7 +123,7 @@
 
 	<ul class="flex flex-col gap-3" aria-live="polite">
 		{#each comments as comment (comment.id)}
-			<li class="rounded-md border border-line px-3 py-2" data-testid="comment">
+			<li class="rounded-md bg-nested px-3 py-2" data-testid="comment">
 				<p class="text-xs text-ink-muted">
 					<span class="font-medium text-ink">{comment.authorName ?? 'Someone'}</span>
 					· <time datetime={comment.createdAt}>{date.format(new Date(comment.createdAt))}</time>
