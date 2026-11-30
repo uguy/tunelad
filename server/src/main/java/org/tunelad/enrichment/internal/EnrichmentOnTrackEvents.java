@@ -1,7 +1,7 @@
 package org.tunelad.enrichment.internal;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.modulith.events.ApplicationModuleListener;
+import org.tunelad.infrastructure.SlowModuleListener;
 import org.springframework.stereotype.Component;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.track.event.NewTrackSaved;
@@ -21,12 +21,12 @@ class EnrichmentOnTrackEvents {
         this.pipeline = pipeline;
     }
 
-    @ApplicationModuleListener
+    @SlowModuleListener
     void on(NewTrackSaved event) {
         run(event.track());
     }
 
-    @ApplicationModuleListener
+    @SlowModuleListener
     void on(TrackUpdated event) {
         run(event.track());
     }
