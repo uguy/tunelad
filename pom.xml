@@ -48,6 +48,15 @@
 		<frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
 		<git-commit-id-maven-plugin.version>10.0.1</git-commit-id-maven-plugin.version>
 	</properties>
+	<profiles>
+		<!-- Opt-in: Gatling load tests, run by hand against the local stack (see load/README.adoc) -->
+		<profile>
+			<id>load</id>
+			<modules>
+				<module>load</module>
+			</modules>
+		</profile>
+	</profiles>
 	<dependencyManagement>
 		<dependencies>
 			<dependency>
