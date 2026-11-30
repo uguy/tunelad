@@ -20,6 +20,13 @@ public interface Albums {
 	 */
 	Mono<Album> findOrCreate(Artist artist, String title);
 
+	/**
+	 * Sets the cover and the release date found by the source, each only when it is empty or was found by a source in
+	 * {@code outranks} (one the finder outranks); a declared value is never changed, and a null value is not set.
+	 * Emits whether anything changed.
+	 */
+	Mono<Boolean> fill(String id, String coverUrl, java.time.LocalDate releaseDate, String source, java.util.Collection<String> outranks);
+
 	/** The albums with a Track that has a resolved Performance of the Tune, ordered by title. */
 	Flux<Album> findAllByTune(String tuneId);
 

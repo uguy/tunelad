@@ -9,6 +9,7 @@ import org.tunelad.infrastructure.NotFoundException;
 import org.tunelad.infrastructure.ReactiveTransactional;
 import org.tunelad.track.ArtistDTO;
 import org.tunelad.track.ArtistKind;
+import org.tunelad.track.command.ClassifyArtist;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -37,7 +38,8 @@ public class ArtistService {
         return existing(id)
                 .flatMap(artist -> {
                     if (kind == artist.kind()) {
-                        return Mono.just(artist);
+                        // Confirming the kind makes it declared, even when a source had found it
+                        return artists.setKind(id, kind).thenReturn(new Artist(id, artist.name(), kind));
                     }
                     var members = kind == ArtistKind.BAND ? Flux.<Artist>empty() : artists.members(id);
                     var bands = kind == ArtistKind.BAND ? artists.bands(id) : Flux.<Artist>empty();
@@ -74,6 +76,57 @@ public class ArtistService {
         });
     }
 
+    /**
+     * Stores what a source found: the Artist is created when absent; its kind is set when it has none or one found by a
+     * lower-priority source, unless Members or Bands would stop that kind; the Members of a Band are replaced when none
+     * or all found by a lower-priority source. Declared values stay.
+     */
+    @ReactiveTransactional
+    public Mono<ArtistDTO> classify(ClassifyArtist command) {
+        if (command.source() == null || command.source().isBlank()) {
+            return Mono.error(new BadRequestException("A found value needs its source."));
+        }
+        return artists.findOrCreate(command.name())
+                .switchIfEmpty(Mono.error(() -> new BadRequestException("An artist needs a name.")))
+                .flatMap(artist -> fillKind(artist, command)
+                        .then(Mono.defer(() -> fillMembers(artist, command)))
+                        .then(Mono.defer(() -> existing(artist.id()).flatMap(this::toDto))));
+    }
+
+    private Mono<Void> fillKind(Artist artist, ClassifyArtist command) {
+        var kind = command.kind();
+        if (kind == null || kind == artist.kind()) {
+            return Mono.empty();
+        }
+        // A found kind that members or bands would contradict is left as it is
+        var members = kind == ArtistKind.BAND ? Flux.<Artist>empty() : artists.members(artist.id());
+        var bands = kind == ArtistKind.BAND ? artists.bands(artist.id()) : Flux.<Artist>empty();
+        return members.concatWith(bands).hasElements()
+                .flatMap(blocked -> blocked ? Mono.<Boolean>empty()
+                        : artists.fillKind(artist.id(), kind, command.source(), command.outranks()))
+                .then();
+    }
+
+    private Mono<Void> fillMembers(Artist stored, ClassifyArtist command) {
+        return artists.find(stored.id())
+                .filter(artist -> artist.kind() == ArtistKind.BAND && !command.members().isEmpty())
+                .filterWhen(artist -> artists.membersReplaceable(artist.id(), command.outranks()))
+                .flatMap(band -> {
+                    var distinct = new LinkedHashMap<String, String>();
+                    for (var name : command.members()) {
+                        if (name != null && !name.isBlank()) {
+                            distinct.putIfAbsent(name.trim().toLowerCase(Locale.ROOT), name.trim());
+                        }
+                    }
+                    distinct.remove(band.name().trim().toLowerCase(Locale.ROOT));
+                    return Flux.fromIterable(distinct.values()).concatMap(artists::findOrCreate)
+                            .filter(member -> member.kind() != ArtistKind.BAND)
+                            .map(Artist::id).collectList()
+                            .filter(ids -> !ids.isEmpty())
+                            .flatMap(ids -> artists.fillMembers(band.id(), ids, command.source()));
+                });
+    }
+
     private Mono<Artist> existing(String id) {
         return artists.find(id).switchIfEmpty(Mono.error(() -> new NotFoundException("No artist " + id)));
     }
@@ -84,7 +137,7 @@ public class ArtistService {
             var members = current.kind() == ArtistKind.BAND ? refs(artists.members(current.id())) : Mono.just(List.<ArtistDTO.Ref>of());
             var bands = current.kind() == ArtistKind.MUSICIAN ? refs(artists.bands(current.id())) : Mono.just(List.<ArtistDTO.Ref>of());
             return Mono.zip(members, bands)
-                    .map(both -> new ArtistDTO(current.id(), current.name(), current.kind(), both.getT1(), both.getT2()));
+                    .map(both -> new ArtistDTO(current.id(), current.name(), current.kind(), AlbumMapper.provenance(current.kind(), current.kindSource()), both.getT1(), both.getT2()));
         });
     }
 

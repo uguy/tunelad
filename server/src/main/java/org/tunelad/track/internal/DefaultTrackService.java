@@ -14,12 +14,16 @@ import org.tunelad.infrastructure.TransactionalEvents;
 import org.tunelad.media.MediaStore;
 import org.tunelad.set.SetCatalog;
 import org.tunelad.set.SetDTO;
+import org.tunelad.track.AlbumDTO;
+import org.tunelad.track.ArtistDTO;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.command.AddCatalogueTrack;
 import org.tunelad.track.command.AddTrackCommand;
 import org.tunelad.track.command.AttachAudio;
 import org.tunelad.track.command.ApplyTags;
+import org.tunelad.track.command.ClassifyArtist;
+import org.tunelad.track.command.FillAlbum;
 import org.tunelad.track.command.AttachSet;
 import org.tunelad.track.command.DeleteTrackCommand;
 import org.tunelad.track.command.PerformanceInput;
@@ -33,7 +37,11 @@ import org.tunelad.track.event.TrackUpdated;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import reactor.util.function.Tuple2;
+import reactor.util.function.Tuples;
+
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -49,6 +57,8 @@ class DefaultTrackService implements TrackService {
 
     private final Albums albums;
 
+    private final ArtistService artistService;
+
     private final AlbumMapper albumMapper;
 
     private final MediaStore mediaStore;
@@ -60,12 +70,13 @@ class DefaultTrackService implements TrackService {
     /** For uploads, whose transaction covers only part of the work; the other methods use the annotation. */
     private final TransactionalOperator transactionalOperator;
 
-    DefaultTrackService(TrackMapper trackMapper, Tracks tracks, Artists artists, Albums albums, AlbumMapper albumMapper, MediaStore mediaStore,
+    DefaultTrackService(TrackMapper trackMapper, Tracks tracks, Artists artists, Albums albums, ArtistService artistService, AlbumMapper albumMapper, MediaStore mediaStore,
                         SetCatalog sets, TransactionalEvents events, @Qualifier(ReactiveTransactional.MANAGER) ReactiveTransactionManager transactionManager) {
         this.trackMapper = trackMapper;
         this.tracks = tracks;
         this.artists = artists;
         this.albums = albums;
+        this.artistService = artistService;
         this.albumMapper = albumMapper;
         this.mediaStore = mediaStore;
         this.sets = sets;
@@ -379,6 +390,38 @@ class DefaultTrackService implements TrackService {
                 })
                 .map(trackMapper::toDto)
                 .flatMap(updated -> events.publish(new TrackUpdated(updated)).thenReturn(updated));
+    }
+
+    @ReactiveTransactional
+    @Override
+    public Mono<AlbumDTO> execute(FillAlbum command) {
+        if (command.source() == null || command.source().isBlank()) {
+            return Mono.error(new BadRequestException("A found value needs its source."));
+        }
+        var coverUrl = blankToNull(command.coverUrl());
+        // Whether the Album existed, to announce a created one even when the source knew nothing about it
+        Mono<Tuple2<Album, Boolean>> target;
+        if (command.albumId() != null) {
+            target = albums.findById(command.albumId()).map(album -> Tuples.of(album, false));
+        } else if (blankToNull(command.title()) == null) {
+            return Mono.error(new BadRequestException("An album needs a title."));
+        } else {
+            var title = command.title().strip();
+            target = artists.findOrCreate(command.artist()).map(Optional::of).defaultIfEmpty(Optional.empty())
+                    .flatMap(artist -> albums.findByArtistAndTitle(artist.map(Artist::id).orElse(null), title)
+                            .map(album -> Tuples.of(album, false))
+                            .switchIfEmpty(Mono.defer(() -> albums.findOrCreate(artist.orElse(null), title)
+                                    .map(album -> Tuples.of(album, true)))));
+        }
+        return target.flatMap(found -> albums.fill(found.getT1().getId(), coverUrl, command.releaseDate(), command.source(), command.outranks())
+                .flatMap(changed -> albums.findById(found.getT1().getId())
+                        .map(album -> albumMapper.toDto(album, List.of()))
+                        .flatMap(dto -> changed || found.getT2() ? events.publish(new AlbumChanged(dto)).thenReturn(dto) : Mono.just(dto))));
+    }
+
+    @Override
+    public Mono<ArtistDTO> execute(ClassifyArtist command) {
+        return artistService.classify(command);
     }
 
     /**

@@ -3,13 +3,13 @@
 ## 1. Branch and module skeleton
 
 - [x] 1.1 Create branch `feat/enrichment-module` from an up-to-date `main`; verify `git branch --show-current`
-- [ ] 1.2 Add the `enrichment` package with `package-info.java` (allowed dependencies per design), the `EnrichmentSource` abstraction, the configured source order and the background listener on `NewTrackSaved`/`TrackUpdated`; verify `ModularApplicationTests` passes and a unit test shows a failing source is skipped and the first answer wins
+- [x] 1.2 Add the `enrichment` package with `package-info.java` (allowed dependencies per design), the `EnrichmentSource` abstraction, the configured source order and the background listener on `NewTrackSaved`/`TrackUpdated`; verify `ModularApplicationTests` passes and a unit test shows a failing source is skipped and the first answer wins
 
 ## 2. Provenance in `track`
 
 - [x] 2.0 Fix: store the Artist and Album a Track names as best effort (upload, tags, edit, hint): Artist when named, Album when titled even with no Artist, matched ignoring case and whitespace, none for a Session recording; nullable `artist_id`, unique index, data migration for existing Tracks, OpenAPI note; a storage failure never fails the upload; verify Testcontainers tests for each scenario of the new `track` requirement, written failing first
-- [ ] 2.1 Liquibase columns for Provenance (existing rows declared); `AlbumDTO`/`ArtistDTO` expose it; edits mark values declared; update OpenAPI; verify Testcontainers API tests for found vs declared
-- [ ] 2.2 Add `FillAlbum` and `ClassifyArtist` commands (create-if-absent matched ignoring case/whitespace, fill-only-empty, Band members as Musicians); verify tests: new Album from tags alone, no duplicate, declared value kept, Session recording gets no Album
+- [x] 2.1 Liquibase columns for Provenance (existing rows declared); `AlbumDTO`/`ArtistDTO` expose it; edits mark values declared; update OpenAPI; verify Testcontainers API tests for found vs declared
+- [x] 2.2 Add `FillAlbum` and `ClassifyArtist` commands (create-if-absent matched ignoring case/whitespace, fill-only-empty, Band members as Musicians); verify tests: new Album from tags alone, no duplicate, declared value kept, Session recording gets no Album
 
 ## 3. thesession.org source and covers
 

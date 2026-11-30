@@ -212,3 +212,17 @@ WHERE t.album_id IS NULL AND NOT t.catalogue AND NOT t.session_recording AND btr
 --rollback DELETE FROM track_albums WHERE artist_id IS NULL;
 --rollback DROP INDEX track_albums_artist_title_idx;
 --rollback ALTER TABLE track_albums ALTER COLUMN artist_id SET NOT NULL;
+
+--changeset tunelad:track-provenance
+-- Provenance of the values enrichment may find: the id of the source that found the value ('thesession'), or null when
+-- an Account set it (declared). Rows that exist already were all set by Accounts, so they stay null.
+ALTER TABLE track_albums
+    ADD COLUMN cover_source        TEXT,
+    ADD COLUMN release_date_source TEXT;
+ALTER TABLE track_artists
+    ADD COLUMN kind_source TEXT;
+ALTER TABLE track_band_members
+    ADD COLUMN source TEXT;
+--rollback ALTER TABLE track_band_members DROP COLUMN source;
+--rollback ALTER TABLE track_artists DROP COLUMN kind_source;
+--rollback ALTER TABLE track_albums DROP COLUMN release_date_source, DROP COLUMN cover_source;
