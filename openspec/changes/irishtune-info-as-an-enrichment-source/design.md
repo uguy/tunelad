@@ -27,7 +27,7 @@
 
 **5. Year-only release date.** `AlbumFinding` holds a `LocalDate`; a found year becomes 1 January of it. Alternative: a new year-precision field, rejected as a data model and UI change for this slice; noted as a risk.
 
-**6. Musicians become members.** The album page's "Musicians" cell is `Name (instruments), ...`; names are taken without instruments, and a Band needs several. One musician answers no kind (an Album credit is not proof of a solo Artist), which keeps Wikipedia's solo-performer rule in charge.
+**6. Musicians become members.** The musicians of the Artist's most recent album in the search results (no album page fetched; the line-up of the latest album is the best current guess). Each row's musicians cell is `Name (instruments), ...`; names are taken without instruments, and a Band needs several. One musician answers no kind (an Album credit is not proof of a solo Artist), which keeps Wikipedia's solo-performer rule in charge.
 
 **7. Politeness and configuration.** `WebClient` with the generic User-Agent already used for Wikipedia, base URL `tunelad.enrichment.irishtune-url` (so tests point at a stub server, as `wikipedia-url`), one request chain per lookup, the shared timeout, never `.mp3`, nothing under `/my/`. Covers come from the JSON-LD `image` URL and go through the existing `CoverFetcher` (copied, never hotlinked). All I/O is reactive; jsoup parsing is CPU-only on small pages and runs on the calling thread, the same as the Wikipedia infobox parsing.
 

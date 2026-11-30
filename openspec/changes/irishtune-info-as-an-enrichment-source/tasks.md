@@ -27,7 +27,7 @@
 
 ## 5. Docs, verify and PR
 
-- [ ] 5.1 Update GLOSSARY.md: **Source** lists irishtune.info after thesession.org and before Wikipedia; **Album** and **Provenance** unchanged unless wording needs it (keep "Dance type", never "Rhythm"). Verify with a grep for the Source list
-- [ ] 5.2 Update README.adoc features and any docs naming the Sources, if user-visible; verify with a grep for "Wikipedia" in README.adoc and docs
+- [x] 5.1 Update GLOSSARY.md: **Source** lists irishtune.info after thesession.org and before Wikipedia; **Album** and **Provenance** unchanged unless wording needs it (keep "Dance type", never "Rhythm"). Verify with a grep for the Source list
+- [x] 5.2 Update README.adoc features and any docs naming the Sources, if user-visible; verify with a grep for "Wikipedia" in README.adoc and docs
 - [ ] 5.3 Run `./mvnw clean verify` and fix failures; verify it is green
 - [ ] 5.4 Archive the change on the branch (`/openspec-archive-change`), push, and open the PR titled `feat(enrichment): add irishtune.info as an enrichment source` with `Closes #936` in the body; move the card to In review

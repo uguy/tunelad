@@ -26,12 +26,12 @@ The system SHALL ask sources in the configured order: declared data (`declared-b
 ## ADDED Requirements
 
 ### Requirement: irishtune.info is a Source for Albums and Bands
-The system SHALL ask irishtune.info for an Album's release date and cover when empty, and for an Artist that is unclassified or a Band without members. The Album is found by Artist and title (ignoring case, accents, punctuation and a leading "The"); none or several matches count as unknown. It gives the release year (stored as 1 January), the cover, and the musicians (members of a Band, only when there are several). Missing details stay empty; a Session recording's Album is not asked for.
+The system SHALL ask irishtune.info for an Album's release date and cover when empty, and for an unclassified Artist or a Band without members. The Album is found by Artist and title (ignoring case, accents, punctuation, a leading "The"); none or several matches mean unknown. It gives the release year (as 1 January), the cover, and the Artist's latest album's musicians (members, only when several). Missing details stay empty; a Session recording's Album is not asked for.
 
 #### Scenario: Album year, cover and Band members found
-- **GIVEN** an Album "At the End of the Day" by the unclassified Artist "Dervish" with no release date and no cover, and an irishtune.info album page listing six musicians
+- **GIVEN** an Album "At the End of the Day" by the unclassified Artist "Dervish" with no release date and no cover, and an irishtune.info album page for it; the Artist's most recent album there lists six musicians
 - **WHEN** a Track of that Album is enriched
-- **THEN** the Album has release date 1 January 1996 and a cover served by the app, and Dervish is a Band with those six Musicians, all found by `irishtune`
+- **THEN** the Album has release date 1 January 1996 and a cover served by the app, and Dervish is a Band with those Musicians, all found by `irishtune`
 
 #### Scenario: Unknown or ambiguous Album
 - **GIVEN** irishtune.info has no album, or two albums, for the Artist and title
