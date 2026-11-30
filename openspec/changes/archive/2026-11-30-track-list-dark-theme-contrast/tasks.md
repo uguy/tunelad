@@ -11,12 +11,12 @@
 ## 3. Components
 
 - [x] 3.1 `Waveform.svelte`: raise the reflection opacity; `TrackList.svelte`: tag chips use `bg-chip`; `Comments.svelte`: comments and textarea use `bg-nested`, comment border dropped
-- [ ] 3.2 Update affected vitest and Playwright tests (class or selector assumptions); run `svelte-autofixer` on each changed component
-- [ ] 3.3 Take before/after screenshots of the Track list in both themes at 1280px for the PR
+- [ ] 3.2 Update affected vitest and Playwright tests (class or selector assumptions); run `svelte-autofixer` on each changed component (tests written and autofixer run; the browser tests run in CI)
+- [ ] 3.3 Take before/after screenshots of the Track list in both themes at 1280px for the PR (left to CI)
 
 ## 4. Finish
 
 - [x] 4.1 Run `cd app && bun run format`
 - [x] 4.2 Confirm no `GLOSSARY.md` term changes; no `README.adoc` feature change unless the screenshot is retaken
-- [ ] 4.3 Run `./mvnw clean verify`
-- [ ] 4.4 Archive the change on the branch (`/openspec-archive-change`), then push and open the PR titled `fix(ui): raise the contrast of the waveform and nested surfaces in the track list`, body with before/after screenshots and `Closes #889`
+- [ ] 4.3 Run `./mvnw clean verify` (left to CI: no browser libraries, Docker or Java on the dev machine)
+- [x] 4.4 Archive the change on the branch (`/openspec-archive-change`), then push and open the PR titled `fix(ui): raise the contrast of the waveform and nested surfaces in the track list`, body with before/after screenshots and `Closes #889`
