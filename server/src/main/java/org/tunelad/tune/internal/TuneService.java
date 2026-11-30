@@ -81,10 +81,11 @@ public class TuneService implements TuneCatalog {
 	public Mono<TuneDTO> execute(FillTune command) {
 		var author = blankToNull(command.author());
 		var abc = blankToNull(command.abc());
-		if (author == null && abc == null) {
+		var key = blankToNull(command.key());
+		if (author == null && abc == null && key == null) {
 			return tunes.findById(command.tuneId());
 		}
-		return tunes.fillGaps(command.tuneId(), author, abc).flatMap(this::announced)
+		return tunes.fillGaps(command.tuneId(), author, abc, key).flatMap(this::announced)
 				.switchIfEmpty(Mono.defer(() -> tunes.findById(command.tuneId())));
 	}
 

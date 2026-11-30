@@ -68,4 +68,31 @@ class FillTuneTest extends AbstractApiTest {
         assertThat(tunes.execute(new FillTune(tune.id(), " ", null)).block().author()).isNull();
         assertThat(tunes.execute(new FillTune("nope", "Trad.", ABC)).blockOptional()).isEmpty();
     }
+
+    @Test
+    void empty_usual_key_filled() {
+        var tune = create(Map.of("name", "The Kesh", "danceType", "jig"));
+
+        var filled = tunes.execute(new FillTune(tune.id(), null, null, "Edorian")).block();
+
+        assertThat(filled.key()).isEqualTo("Edorian");
+        assertThat(get(tune.id()).key()).isEqualTo("Edorian");
+    }
+
+    @Test
+    void declared_usual_key_kept() {
+        var tune = create(Map.of("name", "The Kesh", "danceType", "jig", "key", "Gmajor"));
+
+        var result = tunes.execute(new FillTune(tune.id(), null, null, "Edorian")).block();
+
+        assertThat(result.key()).isEqualTo("Gmajor");
+        assertThat(get(tune.id()).key()).isEqualTo("Gmajor");
+    }
+
+    @Test
+    void blank_usual_key_changes_nothing() {
+        var tune = create(Map.of("name", "The Kesh", "danceType", "jig"));
+
+        assertThat(tunes.execute(new FillTune(tune.id(), null, null, " ")).block().key()).isNull();
+    }
 }
