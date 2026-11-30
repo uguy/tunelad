@@ -11,7 +11,7 @@ public interface Tracks {
 	Mono<java.time.Instant> createdAt(String id);
 
 	/** Up to {@code limit} Tracks newest first, those after the position (creation time, id) when given. */
-	Flux<Positioned> findPage(java.time.Instant afterCreatedAt, String afterId, int limit);
+	Flux<Positioned> findPage(java.time.Instant afterCreatedAt, String afterId, int limit, boolean reviewOnly);
 
 	Mono<Track> save(Track track);
 

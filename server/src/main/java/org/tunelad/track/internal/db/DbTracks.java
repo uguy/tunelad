@@ -47,9 +47,16 @@ class DbTracks implements Tracks {
     }
 
     @Override
-    public Flux<Positioned> findPage(java.time.Instant afterCreatedAt, String afterId, int limit) {
+    public Flux<Positioned> findPage(java.time.Instant afterCreatedAt, String afterId, int limit, boolean reviewOnly) {
+        var conditions = new java.util.ArrayList<String>();
+        if (afterId != null) {
+            conditions.add("(created_at, id) < (:createdAt, :id)");
+        }
+        if (reviewOnly) {
+            conditions.add("NOT session_recording AND NOT catalogue AND (album_id IS NULL OR set_id IS NULL)");
+        }
         var spec = client.sql("SELECT id, created_at FROM track_tracks"
-                        + (afterId == null ? "" : " WHERE (created_at, id) < (:createdAt, :id)")
+                        + (conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions))
                         + " ORDER BY created_at DESC, id DESC LIMIT :limit")
                 .bind("limit", limit);
         if (afterId != null) {

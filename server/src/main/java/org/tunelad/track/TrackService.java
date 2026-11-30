@@ -95,8 +95,10 @@ public interface TrackService {
     /**
      * A page of at most {@code limit} Tracks, newest first (by creation time, then id), after the cursor {@code after}
      * (the first page when null). Fails with {@code BadRequestException} when {@code after} is not a cursor issued here.
+     * With {@code reviewOnly}, only the Tracks to review: not a Session recording, not a Catalogue Track, and with no
+     * Album or no Set.
      */
-    Mono<TrackPage> findPage(String after, int limit);
+    Mono<TrackPage> findPage(String after, int limit, boolean reviewOnly);
 
     /** Every Performance of the Tune across Tracks, ordered by Track title; empty when it was never recorded. */
     Flux<TunePerformanceDTO> findPerformancesByTune(String tuneId);
