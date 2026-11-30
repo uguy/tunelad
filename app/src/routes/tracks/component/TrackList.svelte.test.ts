@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { live } from '#lib/live.svelte.js';
 import { FakeEventSource } from '#lib/live.testing.js';
+import { player } from '#lib/player.svelte.js';
 import type { Track, Waveform } from '../Tracks.js';
 import TrackList from './TrackList.svelte';
 
@@ -200,7 +201,7 @@ describe('the details of a track without a set', () => {
 		await expect
 			.element(page.getByRole('list', { name: 'tunes of Knees Up' }))
 			.toHaveTextContent(
-				"1. Cooley's reel · starts at 0:12 Identified from the audio 2. The Mystery Reel (not in the catalogue) · starts at 1:30"
+				"1. Cooley's reel starts at 0:12 Identified from the audio 2. The Mystery Reel (not in the catalogue) starts at 1:30"
 			);
 		await expect
 			.element(page.getByRole('link', { name: "Cooley's" }))
@@ -289,5 +290,84 @@ describe('the title block of a card', () => {
 		await new Promise((resolve) => setTimeout(resolve, 100));
 
 		expect(detailAsks).toEqual(['track-1']);
+	});
+});
+
+describe('the Performances of a card', () => {
+	const KESH_NOTES = 'plays the B part twice';
+	const withPerformances = (format = 'MP3'): Track => ({
+		...track('track-1', 'Knees Up'),
+		format,
+		performances: [
+			{
+				position: 1,
+				tuneId: 'tune-1',
+				tuneName: "Cooley's",
+				danceType: 'reel',
+				startOffsetSeconds: 0,
+				key: 'Em',
+				identification: 'identified'
+			},
+			{
+				position: 10,
+				tuneId: 'tune-2',
+				tuneName: 'The Kesh, also known as The Castle Jig of the Long Name',
+				danceType: 'jig',
+				startOffsetSeconds: 95.5,
+				key: 'G',
+				notes: KESH_NOTES,
+				identification: 'identified'
+			},
+			{ position: 11, listedName: 'Mystery Jig', startOffsetSeconds: 200 }
+		]
+	});
+
+	async function openTunes(format = 'MP3') {
+		wholes['track-1'] = withPerformances(format);
+		await render(TrackList, { tracks: [{ ...track('track-1', 'Knees Up'), format }] });
+		await page.getByRole('button', { name: 'show track Knees Up detail button' }).click();
+		await expect.element(page.getByRole('list', { name: 'tunes of Knees Up' })).toBeVisible();
+		return page.getByTestId('performance');
+	}
+
+	afterEach(() => {
+		player.source = null;
+		player.paused = true;
+	});
+
+	it('separates the start offset from the key, with no glued punctuation', async () => {
+		const rows = await openTunes();
+
+		expect(rows.nth(1).element().textContent).toMatch(/starts at 1:35\.5\s+key G/);
+		expect(rows.nth(1).element().textContent).not.toContain('·');
+	});
+
+	it('shows neither a key nor a badge when the Performance has none', async () => {
+		const rows = await openTunes();
+
+		expect(rows.nth(2).element().textContent).not.toContain('key');
+		expect(rows.nth(2).element().querySelector('[data-identification]')).toBeNull();
+	});
+
+	it('plays the Track from the start offset of a Performance', async () => {
+		await openTunes();
+
+		await page
+			.getByRole('button', {
+				name: 'play The Kesh, also known as The Castle Jig of the Long Name from 1:35.5'
+			})
+			.click();
+
+		expect(player.source).toEqual({ trackId: 'track-1', start: 95.5 });
+		expect(player.paused).toBe(false);
+	});
+
+	it('shows the start offset as plain text while the Track cannot be played', async () => {
+		const rows = await openTunes('WMA');
+
+		expect(rows.nth(1).element().textContent).toContain('starts at 1:35.5');
+		expect(
+			rows.nth(1).element().querySelector('button[data-testid="performance-start"]')
+		).toBeNull();
 	});
 });
