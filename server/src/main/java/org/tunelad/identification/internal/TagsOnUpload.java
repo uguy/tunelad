@@ -1,7 +1,7 @@
 package org.tunelad.identification.internal;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.modulith.events.ApplicationModuleListener;
+import org.tunelad.infrastructure.SlowModuleListener;
 import org.springframework.stereotype.Component;
 import org.tunelad.media.MediaTags;
 import org.tunelad.track.TrackService;
@@ -25,7 +25,7 @@ class TagsOnUpload {
     }
 
     /** A failure is logged, not raised: the Track is fine without its tags, and the event would otherwise be retried. */
-    @ApplicationModuleListener
+    @SlowModuleListener
     void on(NewTrackSaved event) {
         var id = event.track().id();
         try {

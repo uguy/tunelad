@@ -2,7 +2,7 @@ package org.tunelad.media.internal;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.modulith.events.ApplicationModuleListener;
+import org.tunelad.infrastructure.SlowModuleListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.ReactiveTransactionManager;
 import org.springframework.transaction.reactive.TransactionalOperator;
@@ -45,7 +45,7 @@ public class RenditionComputer {
      * Publication Registry marks the event as handled when the method returns, so it blocks until the rendition is
      * saved. This never runs on an event loop thread.
      */
-    @ApplicationModuleListener
+    @SlowModuleListener
     void on(AudioStored event) {
         compute(event.key()).block();
     }
