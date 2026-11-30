@@ -78,7 +78,8 @@ async function openTracks(page, { account = ALICE, tracks = [KNEES_UP, MOSSY_BAN
 		library: tracks,
 		waveform: { status: 'PENDING', peaks: [] },
 		searches: [],
-		waveformRequests: 0
+		waveformRequests: 0,
+		commentCounts: {}
 	};
 	await fakeLiveStream(page);
 	await page.route('**/api/me', (route) =>
@@ -88,6 +89,9 @@ async function openTracks(page, { account = ALICE, tracks = [KNEES_UP, MOSSY_BAN
 		server.waveformRequests++;
 		return route.fulfill({ json: server.waveform });
 	});
+	await page.route('**/api/tracks/comment-counts*', (route) =>
+		route.fulfill({ json: server.commentCounts })
+	);
 	await page.route('**/api/tracks/search*', (route) => {
 		server.searches.push(new URL(route.request().url()).searchParams.get('q'));
 		return route.fulfill({ json: { items: server.library, nextCursor: null } });
@@ -97,6 +101,20 @@ async function openTracks(page, { account = ALICE, tracks = [KNEES_UP, MOSSY_BAN
 	await page.waitForFunction(() => window.__live?.opened() === 1);
 	return server;
 }
+
+test.describe('comment counts', () => {
+	test('a count follows a comment posted elsewhere', async ({ page }) => {
+		const server = await openTracks(page, { tracks: [KNEES_UP] });
+		server.commentCounts = { [KNEES_UP.id]: 2 };
+		await emit(page, 'comment.changed', KNEES_UP.id);
+		await expect(page.getByRole('button', { name: 'Comments (2)' })).toBeVisible();
+
+		server.commentCounts = { [KNEES_UP.id]: 3 };
+		await emit(page, 'comment.changed', KNEES_UP.id);
+
+		await expect(page.getByRole('button', { name: 'Comments (3)' })).toBeVisible();
+	});
+});
 
 test.describe('waveforms', () => {
 	test('a waveform appears without a reload once it is computed', async ({ page }) => {
@@ -287,7 +305,9 @@ test.describe('favourites and playlists across tabs', () => {
 		await page.route('**/api/me/favourites/ids', (route) =>
 			route.fulfill({ json: server.favourites.map((t) => t.id) })
 		);
-		await page.route('**/api/playlists', (route) => route.fulfill({ json: server.playlists }));
+		await page.route('**/api/playlists', (route) =>
+			route.fulfill({ json: { items: server.playlists, nextCursor: null } })
+		);
 		await page.route('**/api/playlists/p1', (route) =>
 			route.fulfill({ json: { ...server.playlists[0], tracks: [] } })
 		);
@@ -411,7 +431,17 @@ test.describe('tunes, sets and performances', () => {
 		);
 		await page.route('**/api/tunes/tune-1', (route) => route.fulfill({ json: COOLEYS }));
 		await page.route('**/api/*/*/comments', (route) => route.fulfill({ json: [] }));
-		await page.route('**/api/sets?*', (route) => route.fulfill({ json: server.sets }));
+		await page.route('**/api/sets?*', (route) => {
+			// pages of `setPageSize` sets, the cursor being the index of the first of the next
+			const from = Number(new URL(route.request().url()).searchParams.get('after') ?? 0);
+			const to = Math.min(from + (server.setPageSize ?? Infinity), server.sets.length);
+			return route.fulfill({
+				json: {
+					items: server.sets.slice(from, to),
+					nextCursor: to < server.sets.length ? String(to) : null
+				}
+			});
+		});
 		await page.route('**/api/sets/set-1', (route) => route.fulfill({ json: server.sets[0] }));
 		await page.goto(path);
 		await page.waitForFunction(() => window.__live?.opened() === 1);
@@ -455,6 +485,32 @@ test.describe('tunes, sets and performances', () => {
 		await expect(page.getByTestId('tune-name').first()).toHaveText('Tune 000');
 		await expect(page.getByTestId('tune-name').nth(46)).toHaveText('Tune 046');
 		const after = await page.getByTestId('tune-name').nth(46).boundingBox();
+		expect(Math.abs(after.y - before.y)).toBeLessThan(2);
+	});
+
+	test('the sets list fetches the loaded pages again and keeps the scroll position', async ({
+		page
+	}) => {
+		const many = (n) =>
+			Array.from({ length: n }, (_, i) => ({
+				id: `set-${i + 1}`,
+				tunes: [{ ...COOLEYS, name: `Set ${String(i + 1).padStart(3, '0')}` }]
+			}));
+		const server = await open(page, '/sets', { sets: many(60), setPageSize: 30 });
+		await page.getByRole('button', { name: 'Load more sets' }).click();
+		await expect(page.getByTestId('set-tunes')).toHaveCount(60);
+		const row = page.getByTestId('set-tunes').nth(45);
+		await row.scrollIntoViewIfNeeded();
+		const before = await row.boundingBox();
+
+		// a set sorting first is created elsewhere: every loaded row moves down by one
+		server.sets = [{ id: 'set-0', tunes: [{ ...COOLEYS, name: 'Set 000' }] }, ...many(60)];
+		await emit(page, 'set.changed', 'set-0');
+
+		await expect(page.getByTestId('set-tunes').first()).toContainText('Set 000');
+		await expect(page.getByTestId('set-tunes')).toHaveCount(60);
+		await expect(page.getByTestId('set-tunes').nth(46)).toContainText('Set 046');
+		const after = await page.getByTestId('set-tunes').nth(46).boundingBox();
 		expect(Math.abs(after.y - before.y)).toBeLessThan(2);
 	});
 

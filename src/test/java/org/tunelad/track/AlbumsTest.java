@@ -51,7 +51,7 @@ class AlbumsTest extends AbstractApiTest {
         assertThat(fetched.artist()).isEqualTo("Dervish");
         assertThat(fetched.tracks()).isEmpty();
         var listed = client.get().uri("/api/albums").exchange().expectStatus().isOk()
-                .expectBodyList(AlbumDTO.class).returnResult().getResponseBody();
+                .expectBody(AlbumPage.class).returnResult().getResponseBody().items();
         assertThat(listed).extracting(AlbumDTO::id).containsExactly(created.id());
     }
 

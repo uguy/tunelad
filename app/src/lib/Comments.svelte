@@ -3,6 +3,9 @@
 	import { resolve } from '$app/paths';
 	import { live } from './live.svelte.js';
 	import { session } from './session.svelte.js';
+	import Icon from './Icon.svelte';
+	import Menu from './ui/Menu.svelte';
+	import { kebabClass, menuItemClass, menuItemDangerClass } from './ui/menuItem.js';
 	import CommentService, {
 		CommentError,
 		MAX_COMMENT_LENGTH,
@@ -14,7 +17,7 @@
 	let { subject, id }: { subject: CommentSubject; id: string } = $props();
 
 	const inputClass =
-		'mt-1 w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent';
+		'mt-1 w-full rounded-md border border-line bg-nested px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent';
 	const service = new CommentService();
 	const heading = $derived(`comments-${subject}-${id}`);
 
@@ -120,7 +123,7 @@
 
 	<ul class="flex flex-col gap-3" aria-live="polite">
 		{#each comments as comment (comment.id)}
-			<li class="rounded-md border border-line px-3 py-2" data-testid="comment">
+			<li class="rounded-md bg-nested px-3 py-2" data-testid="comment">
 				<p class="text-xs text-ink-muted">
 					<span class="font-medium text-ink">{comment.authorName ?? 'Someone'}</span>
 					· <time datetime={comment.createdAt}>{date.format(new Date(comment.createdAt))}</time>
@@ -147,24 +150,34 @@
 				{:else}
 					<p class="mt-1 text-sm whitespace-pre-wrap">{comment.text}</p>
 					{#if mayChange(session.account, comment)}
-						<div class="mt-1 flex gap-3 text-sm">
-							<button
-								type="button"
-								class="btn-quiet"
-								aria-label="Edit comment by {comment.authorName ?? 'someone'}"
-								onclick={() => startEdit(comment)}
+						<div class="mt-1">
+							<Menu
+								label="actions for comment by {comment.authorName ?? 'someone'}"
+								triggerClass={kebabClass}
+								chevron={false}
+								align="left"
 							>
-								Edit
-							</button>
-							<button
-								type="button"
-								class="btn-quiet"
-								aria-label="Delete comment by {comment.authorName ?? 'someone'}"
-								disabled={busy}
-								onclick={() => change(() => service.remove(comment.id))}
-							>
-								Delete
-							</button>
+								{#snippet trigger()}<Icon name="more" class="h-5 w-5" />{/snippet}
+								<button
+									type="button"
+									role="menuitem"
+									class={menuItemClass}
+									aria-label="Edit comment by {comment.authorName ?? 'someone'}"
+									onclick={() => startEdit(comment)}
+								>
+									Edit
+								</button>
+								<button
+									type="button"
+									role="menuitem"
+									class="{menuItemClass} {menuItemDangerClass}"
+									aria-label="Delete comment by {comment.authorName ?? 'someone'}"
+									disabled={busy}
+									onclick={() => change(() => service.remove(comment.id))}
+								>
+									Delete
+								</button>
+							</Menu>
 						</div>
 					{/if}
 				{/if}

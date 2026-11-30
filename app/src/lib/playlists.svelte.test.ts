@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlaylistError, PlaylistService, PlaylistState } from './playlists.svelte.js';
 import { toast } from './ui/toast.svelte.js';
 
+const page = (items: unknown[], nextCursor: string | null = null) => ({ items, nextCursor });
 const summary = (id: string, name = id) => ({
 	id,
 	name,
@@ -31,7 +32,7 @@ afterEach(() => vi.useRealTimers());
 describe('PlaylistService', () => {
 	it('sends the calls of the API, with the ids encoded', async () => {
 		const { fetchFunc, calls } = server((method) =>
-			method === 'GET' ? Response.json([]) : new Response(null, { status: 204 })
+			method === 'GET' ? Response.json(page([])) : new Response(null, { status: 204 })
 		);
 		const service = new PlaylistService(fetchFunc);
 
@@ -75,7 +76,7 @@ describe('PlaylistService', () => {
 
 describe('PlaylistState', () => {
 	it('keeps the playlists the server lists', async () => {
-		const { fetchFunc } = server(() => Response.json([summary('a'), summary('b')]));
+		const { fetchFunc } = server(() => Response.json(page([summary('a'), summary('b')])));
 		const state = new PlaylistState(fetchFunc);
 
 		expect(await state.load()).toBe(true);
@@ -84,9 +85,29 @@ describe('PlaylistState', () => {
 		expect(state.loaded).toBe(true);
 	});
 
+	it('pages the playlists with the cursor, and rereads the loaded pages', async () => {
+		const { fetchFunc, calls } = server((_, path) =>
+			Response.json(path.includes('after=c1') ? page([summary('b')]) : page([summary('a')], 'c1'))
+		);
+		const state = new PlaylistState(fetchFunc);
+		await state.load();
+
+		await state.list.loadMore();
+		expect(state.items.map((p) => p.id)).toEqual(['a', 'b']);
+		await state.load();
+
+		expect(state.items.map((p) => p.id)).toEqual(['a', 'b']);
+		expect(calls).toEqual([
+			'GET /api/playlists',
+			'GET /api/playlists?after=c1',
+			'GET /api/playlists',
+			'GET /api/playlists?after=c1'
+		]);
+	});
+
 	it('keeps what it has when the server fails, and forgets on a 401', async () => {
 		const answers = [
-			Response.json([summary('a')]),
+			Response.json(page([summary('a')])),
 			new Response(null, { status: 500 }),
 			new Response(null, { status: 401 })
 		];
@@ -105,7 +126,7 @@ describe('PlaylistState', () => {
 		const { fetchFunc, calls } = server((method) =>
 			method === 'POST'
 				? Response.json(summary('new', 'Reels'), { status: 201 })
-				: Response.json([summary('new', 'Reels')])
+				: Response.json(page([summary('new', 'Reels')]))
 		);
 		const state = new PlaylistState(fetchFunc);
 
@@ -128,7 +149,7 @@ describe('PlaylistState', () => {
 
 	it('adds a track and confirms it', async () => {
 		const { fetchFunc, calls } = server((method) =>
-			method === 'PUT' ? new Response(null, { status: 204 }) : Response.json([])
+			method === 'PUT' ? new Response(null, { status: 204 }) : Response.json(page([]))
 		);
 		const state = new PlaylistState(fetchFunc);
 

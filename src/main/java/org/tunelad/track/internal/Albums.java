@@ -16,6 +16,6 @@ public interface Albums {
 	/** The albums with a Track that has a resolved Performance of the Tune, ordered by title. */
 	Flux<Album> findAllByTune(String tuneId);
 
-	/** Every album, ordered by title. */
-	Flux<Album> findAll();
+	/** Up to {@code limit} albums ordered by (title, id), those after the position when {@code afterId} is not null. */
+	Flux<Album> findPage(String afterTitle, String afterId, int limit);
 }

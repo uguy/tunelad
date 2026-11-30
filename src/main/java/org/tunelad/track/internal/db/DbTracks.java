@@ -90,6 +90,33 @@ class DbTracks implements Tracks {
     }
 
     @Override
+    public Flux<TuneTrackRow> findTracksByTune(String tuneId, String afterSortKey, String afterId, int limit) {
+        var spec = client.sql("""
+                        SELECT * FROM (
+                            SELECT DISTINCT ON (t.id) t.id, t.title, lower(t.title) AS sort_key, t.catalogue,
+                                   a.id AS artist_id, a.name AS artist, al.id AS album_id, al.title AS album,
+                                   p.start_offset_seconds
+                            FROM track_performances p
+                                     JOIN track_tracks t ON t.id = p.track_id
+                                     LEFT JOIN track_artists a ON a.id = t.artist_id
+                                     LEFT JOIN track_albums al ON al.id = t.album_id
+                            WHERE p.tune_id = :tune
+                            ORDER BY t.id, p.position) one_per_track
+                        """ + (afterId == null ? "" : "WHERE (sort_key, id) > (:sortKey, :id) ")
+                        + "ORDER BY sort_key, id LIMIT :limit")
+                .bind("tune", tuneId).bind("limit", limit);
+        if (afterId != null) {
+            spec = spec.bind("sortKey", afterSortKey).bind("id", afterId);
+        }
+        return spec.map(row -> new TuneTrackRow(new org.tunelad.track.TuneTrackDTO(row.get("id", String.class),
+                        row.get("title", String.class), row.get("artist", String.class), row.get("artist_id", String.class),
+                        row.get("album", String.class), row.get("album_id", String.class),
+                        row.get("start_offset_seconds", BigDecimal.class).doubleValue(),
+                        Boolean.TRUE.equals(row.get("catalogue", Boolean.class))), row.get("sort_key", String.class)))
+                .all();
+    }
+
+    @Override
     public Mono<Track> save(Track track) {
         if (track.getId() == null || track.getId().isBlank()) {
             track.setId(UUID.randomUUID().toString());

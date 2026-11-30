@@ -9,7 +9,9 @@ TBD - created by archiving change redesign-ui-favourites-playlists. Update Purpo
 The UI SHALL offer a light theme and a dark theme that share the application's orange accent and charcoal header, and
 SHALL apply the active theme to every page and component, including the player bar, forms, cards, waveforms and
 error messages. In both themes, text SHALL reach a contrast ratio of at least 4.5:1 against its background (3:1 for
-large text and icons), and every interactive element SHALL show a visible focus indicator.
+large text and icons), and every interactive element SHALL show a visible focus indicator. Buttons with a text label
+SHALL meet 4.5:1 in their resting and hover states, so only icon-only controls and large text sit on the plain
+accent colour.
 
 #### Scenario: Dark theme applied everywhere
 - **GIVEN** the dark theme is active
@@ -19,6 +21,11 @@ large text and icons), and every interactive element SHALL show a visible focus 
 #### Scenario: Focus is visible
 - **WHEN** the user moves through a page with the keyboard in either theme
 - **THEN** the focused element shows a visible focus ring
+
+#### Scenario: Text buttons are readable
+- **WHEN** a text button such as Upload, Search or Post is shown in either theme
+- **THEN** its label reaches at least 4.5:1 against the button colour
+- **AND** hovering it gives a darker, distinct colour that still reaches 4.5:1
 
 ### Requirement: System theme by default
 The UI SHALL use the theme the operating system or browser asks for (`prefers-color-scheme`) when the user has made
@@ -72,12 +79,19 @@ flash while the page loads, and SHALL set the browser's `color-scheme` and `them
 ### Requirement: Responsive layout
 The UI SHALL be usable from a 360 px wide phone to a wide desktop: navigation collapses into a menu on small screens,
 track rows keep their controls reachable with touch-size targets, the player bar never covers page content, and
-nothing scrolls horizontally. Animations SHALL be disabled for users who prefer reduced motion.
+nothing scrolls horizontally. A Track's title SHALL stay readable on a phone: it wraps over at most two lines instead
+of being cut to an ellipsis by the row's controls. Animations SHALL be disabled for users who prefer reduced motion.
 
 #### Scenario: Phone width
 - **GIVEN** the viewport is 360 px wide
 - **WHEN** the user opens `/tracks`
 - **THEN** the page does not scroll horizontally and the navigation is in a menu button
+
+#### Scenario: Track title on a phone
+- **GIVEN** the viewport is 390 px wide
+- **WHEN** the user opens `/tracks`
+- **THEN** each Track's title is shown in full, wrapping over at most two lines
+- **AND** the Track's controls are on their own line below the title
 
 #### Scenario: Reduced motion
 - **GIVEN** the user prefers reduced motion
@@ -96,3 +110,32 @@ SHALL have no Albums page: `/tracks/albums` is an unknown page.
 #### Scenario: Albums page is gone
 - **WHEN** the user opens `/tracks/albums`
 - **THEN** the application shows its not-found page
+
+### Requirement: Card elements stay distinguishable from their surface
+In both themes, a Track card's waveform, tag chips and nested blocks (comments and the comment field) SHALL stand out
+from the card surface: the waveform's resting colour and its reflection SHALL be clearly visible and reach at least
+4.5:1 against the card surface, tag chips SHALL be filled with a tone distinct from the card surface and keep their text
+at 4.5:1, and nested blocks SHALL be set apart by a tinted fill distinct from the card surface rather than by another
+bordered box. Colours SHALL come from theme tokens, and every new token pair SHALL be covered by the palette test.
+
+#### Scenario: Waveform in the dark theme
+- **GIVEN** the dark theme is active and a Track card shows a waveform that has not been played
+- **THEN** its bars and their reflection are clearly visible against the card surface
+
+#### Scenario: Tag chips in both themes
+- **GIVEN** a Track with tags
+- **WHEN** the card is shown in the light or the dark theme
+- **THEN** each tag chip is visibly filled against the card surface and its text stays readable
+
+#### Scenario: Comments are nested by tint
+- **GIVEN** a Track card with its comments open
+- **THEN** each comment and the comment field use the nested tint, not a second hairline-bordered box on the card surface
+
+### Requirement: Accent text uses the accent ink colour
+
+Text in the accent hue, such as links, SHALL use the accent ink colour, which reaches a contrast ratio of at least 4.5:1 against the surface in both themes. The plain accent colour SHALL be reserved for fills, icons and large text.
+
+#### Scenario: Tune link in an expanded Track
+- **WHEN** a Track is expanded in the track list and a Performance links to its Tune
+- **THEN** the Tune link text uses the accent ink colour
+- **AND** it reaches 4.5:1 against the surface in the light and the dark theme

@@ -8,6 +8,7 @@
 	import RecordedBy from '#lib/RecordedBy.svelte';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
+	import HeardIn from './HeardIn.svelte';
 	import IdentificationBadge from '../../tracks/IdentificationBadge.svelte';
 	import { formatOffset } from '#lib/offset.js';
 	import TuneService, { type Tune, type TunePerformance } from '../Tunes.js';
@@ -112,6 +113,7 @@
 				</ul>
 			</section>
 		{/if}
+		<HeardIn {id} />
 		{#if sheets.length > 0}
 			{#each sheets as performance (`${performance.trackId}-${performance.position}`)}
 				<section class="flex flex-col gap-2">

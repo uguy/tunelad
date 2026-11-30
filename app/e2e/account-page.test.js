@@ -19,7 +19,9 @@ async function loggedIn(page, account, favourites, playlists) {
 	await page.route('**/api/me/favourites/ids', (route) =>
 		route.fulfill({ json: favourites.map((t) => t.id) })
 	);
-	await page.route('**/api/playlists', (route) => route.fulfill({ json: playlists }));
+	await page.route('**/api/playlists', (route) =>
+		route.fulfill({ json: { items: playlists, nextCursor: null } })
+	);
 }
 
 test('details shown', async ({ page }) => {

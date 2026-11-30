@@ -12,6 +12,7 @@ import type { LiveHandler } from './live.svelte.js';
 import type { Track } from '../routes/tracks/Tracks.js';
 
 const album = (id: string, title = id): Album => ({ id, title, artist: 'Dervish' });
+const page = (items: Album[], nextCursor: string | null = null) => ({ items, nextCursor });
 const track = (id: string, catalogue: boolean): Track => ({
 	id,
 	title: id,
@@ -50,12 +51,18 @@ describe('helpers', () => {
 
 describe('AlbumService', () => {
 	it('searches with the query encoded', async () => {
-		const { fetchFunc, calls } = server(() => Response.json([album('a')]));
+		const { fetchFunc, calls } = server(() => Response.json(page([album('a')], 'c1')));
+		const service = new AlbumService(fetchFunc);
 
-		const found = await new AlbumService(fetchFunc).search(' end of the day ');
+		const found = await service.search(' end of the day ');
+		await service.search('end of the day', 'c1');
 
-		expect(found.map((a) => a.id)).toEqual(['a']);
-		expect(calls).toEqual(['GET /api/albums/search?q=end%20of%20the%20day']);
+		expect(found.items.map((a) => a.id)).toEqual(['a']);
+		expect(found.nextCursor).toBe('c1');
+		expect(calls).toEqual([
+			'GET /api/albums/search?q=end%20of%20the%20day',
+			'GET /api/albums/search?q=end%20of%20the%20day&after=c1'
+		]);
 	});
 
 	it('creates an album, leaving an empty release date null', async () => {
@@ -123,33 +130,58 @@ describe('AlbumsState', () => {
 	}
 
 	it('loads the albums matching the query', async () => {
-		const { fetchFunc } = server(() => Response.json([album('a'), album('b')]));
+		const { fetchFunc } = server(() => Response.json(page([album('a'), album('b')])));
 		const state = new AlbumsState(new AlbumService(fetchFunc), fakeLive());
 
 		await state.load('dervish');
 
-		expect(state.albums.map((a) => a.id)).toEqual(['a', 'b']);
-		expect(state.status).toBe('ready');
+		expect(state.list.items.map((a) => a.id)).toEqual(['a', 'b']);
+		expect(state.list.status).toBe('ready');
+	});
+
+	it('loads more pages of the query, and a new query starts over', async () => {
+		const { fetchFunc, calls } = server((_, path) =>
+			Response.json(
+				path.includes('after=c1')
+					? page([album('b')])
+					: path.includes('q=altan')
+						? page([album('z')])
+						: page([album('a')], 'c1')
+			)
+		);
+		const state = new AlbumsState(new AlbumService(fetchFunc), fakeLive());
+		await state.load('dervish');
+
+		await state.list.loadMore();
+		expect(state.list.items.map((a) => a.id)).toEqual(['a', 'b']);
+		await state.load('altan');
+
+		expect(state.list.items.map((a) => a.id)).toEqual(['z']);
+		expect(calls).toEqual([
+			'GET /api/albums/search?q=dervish',
+			'GET /api/albums/search?q=dervish&after=c1',
+			'GET /api/albums/search?q=altan'
+		]);
 	});
 
 	it('reports a failure and keeps the albums shown', async () => {
 		let fail = false;
 		const { fetchFunc } = server(() =>
-			fail ? new Response(null, { status: 500 }) : Response.json([album('a')])
+			fail ? new Response(null, { status: 500 }) : Response.json(page([album('a')]))
 		);
 		const state = new AlbumsState(new AlbumService(fetchFunc), fakeLive());
 		await state.load('');
 		fail = true;
 
-		await state.load('');
+		await state.list.reload();
 
-		expect(state.status).toBe('error');
-		expect(state.albums).toHaveLength(1);
+		expect(state.list.status).toBe('error');
+		expect(state.list.items).toHaveLength(1);
 	});
 
 	it('refetches with the same query when an album changes', async () => {
 		vi.useFakeTimers();
-		const { fetchFunc, calls } = server(() => Response.json([]));
+		const { fetchFunc, calls } = server(() => Response.json(page([])));
 		const live = fakeLive();
 		const state = new AlbumsState(new AlbumService(fetchFunc), live);
 		await state.load('dervish');

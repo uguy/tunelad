@@ -107,7 +107,7 @@
 
 	const tabClass = (current: boolean) =>
 		`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-			current ? 'bg-accent text-on-accent' : 'text-ink hover:bg-surface-muted'
+			current ? 'bg-accent-strong text-on-accent' : 'text-ink hover:bg-surface-muted'
 		}`;
 </script>
 

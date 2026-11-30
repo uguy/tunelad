@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import { playlists } from '#lib/playlists.svelte.js';
@@ -81,6 +82,7 @@
 					</li>
 				{/each}
 			</ul>
+			<InfiniteScroll list={playlists.list} label="playlists" />
 		{/if}
 	{/if}
 </section>

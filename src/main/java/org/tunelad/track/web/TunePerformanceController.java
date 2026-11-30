@@ -11,6 +11,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.TrackService;
+import org.tunelad.track.TuneTrackPage;
+import org.tunelad.infrastructure.BadRequestException;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.media.Content;
+import org.springframework.web.bind.annotation.RequestParam;
+import reactor.core.publisher.Mono;
 import org.tunelad.track.internal.AlbumService;
 import org.tunelad.track.TunePerformanceDTO;
 import reactor.core.publisher.Flux;
@@ -22,6 +28,8 @@ import reactor.core.publisher.Flux;
 @RequestMapping(value = "api/tunes", produces = MediaType.APPLICATION_JSON_VALUE)
 public class TunePerformanceController {
 
+    private static final int MAX_LIMIT = 100;
+
     private final TrackService service;
 
     private final AlbumService albums;
@@ -31,6 +39,24 @@ public class TunePerformanceController {
             description = "Every performance of the tune across tracks, ordered by track title; empty when it was never recorded")
     public Flux<TunePerformanceDTO> performances(@Parameter(description = "Tune ID", required = true) @PathVariable String id) {
         return service.findPerformancesByTune(id);
+    }
+
+    @GetMapping("{id}/tracks")
+    @Operation(summary = "Find the tracks a tune can be heard in",
+            description = "A page `{items, nextCursor}` of the tracks, catalogue tracks included, that contain the tune in a resolved "
+                    + "performance, ordered by title (ignoring case) then id. A track appears once, with the start offset of its first "
+                    + "performance of the tune. Pass the nextCursor of a page as `after` to get the following one; nextCursor is null "
+                    + "on the last page. Empty when the tune was never recorded.")
+    @ApiResponse(responseCode = "200", description = "The page of tracks")
+    @ApiResponse(responseCode = "400", description = "A limit outside 1 to 100, or an after that is not a cursor", content = @Content)
+    public Mono<TuneTrackPage> tracks(
+            @Parameter(description = "Tune ID", required = true) @PathVariable String id,
+            @Parameter(description = "Page size, 1 to 100") @RequestParam(defaultValue = "50") int limit,
+            @Parameter(description = "The nextCursor of the previous page; omit for the first page") @RequestParam(required = false) String after) {
+        if (limit < 1 || limit > MAX_LIMIT) {
+            return Mono.error(new BadRequestException("limit must be between 1 and " + MAX_LIMIT));
+        }
+        return service.findTracksByTune(id, after, limit);
     }
 
     @GetMapping("{id}/albums")

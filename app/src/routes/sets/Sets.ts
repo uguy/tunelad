@@ -1,4 +1,5 @@
 import { request } from '#lib/api.js';
+import type { Page } from '#lib/paging.svelte.js';
 
 /** The most tunes a set can have. */
 export const MAX_TUNES = 20;
@@ -45,8 +46,10 @@ export default class SetService {
 		private readonly fetch: typeof globalThis.fetch = globalThis.fetch.bind(globalThis)
 	) {}
 
-	async findAll(tuneId = ''): Promise<TuneSet[]> {
+	/** A page of the sets; `after` is the `nextCursor` of the previous page (none for the first). */
+	async findAll(tuneId = '', after: string | null = null): Promise<Page<TuneSet>> {
 		const params = new URLSearchParams();
+		if (after) params.set('after', after);
 		if (tuneId) params.set('tuneId', tuneId);
 		const res = await request(this.fetch, 'GET', `sets?${params}`);
 		if (!res.ok) throw new SetError(res.status);

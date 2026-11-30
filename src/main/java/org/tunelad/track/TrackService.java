@@ -77,6 +77,13 @@ public interface TrackService {
     /** Every Performance of the Tune across Tracks, ordered by Track title; empty when it was never recorded. */
     Flux<TunePerformanceDTO> findPerformancesByTune(String tuneId);
 
+    /**
+     * A page of at most {@code limit} Tracks that contain the Tune in a resolved Performance, once each, by title then id,
+     * after the cursor {@code after} (the first page when null or blank). Fails with {@code BadRequestException} when
+     * {@code after} is not a cursor issued here; empty when the Tune was never recorded.
+     */
+    Mono<TuneTrackPage> findTracksByTune(String tuneId, String after, int limit);
+
     Mono<TrackDTO> findById(String id);
 
     /** The tracks with these ids, in no particular order; ids that match no track are ignored. */

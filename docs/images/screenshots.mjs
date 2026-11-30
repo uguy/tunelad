@@ -48,17 +48,33 @@ const PEAKS = Array.from({ length: 200 }, (_, i) =>
 	Math.min(1, 0.25 + 0.55 * Math.abs(Math.sin(i / 7)) * (0.6 + 0.4 * Math.abs(Math.sin(i / 23))))
 );
 
+// Lists come a page at a time; the fixtures fit in one
+const paged = (items) => ({ items, nextCursor: null });
+
 async function mockApi(page) {
 	const json = (route, body) => route.fulfill({ json: body });
 	await page.route('**/api/me', (r) => json(r, ALICE));
-	await page.route('**/api/me/favourites*', (r) => json(r, { items: FAVOURITES, nextCursor: null }));
-	await page.route('**/api/tracks/search*', (r) => json(r, { items: TRACKS, nextCursor: null }));
+	await page.route('**/api/me/favourites*', (r) => json(r, paged(FAVOURITES)));
+	await page.route('**/api/me/favourites/ids', (r) => json(r, FAVOURITES.map((t) => t.id)));
+	await page.route('**/api/tracks/search*', (r) => json(r, paged(TRACKS)));
+	// A track's detail carries its Performances, one per tune named in its title
+	await page.route('**/api/tracks/track-*', (r) => {
+		const found = TRACKS.find((t) => r.request().url().endsWith(`/${t.id}`));
+		if (!found) return r.fulfill({ status: 404 });
+		const performances = found.title.split(', ').map((name, i) => ({
+			position: i + 1,
+			tuneId: `tune-${found.id}-${i + 1}`,
+			tuneName: name,
+			startOffsetSeconds: i * 120
+		}));
+		return json(r, { ...found, performances });
+	});
 	await page.route('**/api/tracks/*/comments', (r) => json(r, []));
 	await page.route('**/api/tracks/*/waveform', (r) => json(r, { status: 'READY', peaks: PEAKS }));
 	// The audio is not loaded: the player's clock then stays at zero, so that every run gives the same image
 	await page.route('**/api/tracks/*/play', (r) => r.abort());
-	await page.route('**/api/playlists', (r) =>
-		json(r, PLAYLISTS.map((p) => summary(p.id, p.name, p.description, p.tracks)))
+	await page.route('**/api/playlists*', (r) =>
+		json(r, paged(PLAYLISTS.map((p) => summary(p.id, p.name, p.description, p.tracks))))
 	);
 	await page.route('**/api/playlists/*', (r) => {
 		const found = PLAYLISTS.find((p) => r.request().url().endsWith(`/${p.id}`));

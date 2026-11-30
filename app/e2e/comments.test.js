@@ -61,7 +61,8 @@ test('post a comment, then delete it with the keyboard-reachable button', async 
 	await expect(page.getByRole('textbox', { name: 'Comment' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Add a comment' })).toBeFocused();
 
-	await page.getByRole('button', { name: 'Delete comment by Alice Liddell' }).click();
+	await page.getByRole('button', { name: 'actions for comment by Alice Liddell' }).click();
+	await page.getByRole('menuitem', { name: 'Delete comment by Alice Liddell' }).click();
 	await expect(page.getByTestId('comment')).toHaveCount(0);
 });
 
@@ -71,6 +72,74 @@ test('edit and delete are offered on own comments only', async ({ page }) => {
 	});
 	await page.goto('/tunes/tune-2');
 
-	await expect(page.getByRole('button', { name: 'Edit comment by Alice Liddell' })).toBeVisible();
-	await expect(page.getByRole('button', { name: /comment by Bob/ })).toHaveCount(0);
+	await page.getByRole('button', { name: 'actions for comment by Alice Liddell' }).click();
+	await expect(page.getByRole('menuitem', { name: 'Edit comment by Alice Liddell' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'actions for comment by Bob' })).toHaveCount(0);
+});
+
+// --- Track cards: the thread stays closed until asked for -------------------------------------
+
+const KNEES_UP = {
+	id: 'track-1',
+	title: 'Knees Up',
+	description: 'A reel',
+	artist: null,
+	album: null,
+	format: 'MP3',
+	tags: [],
+	owner: { id: 'account-bob', displayName: 'Bob Smith' }
+};
+
+async function openTracks(page, { account = ALICE, existing = [] } = {}) {
+	await page.route('**/api/me', (route) =>
+		account ? route.fulfill({ json: account }) : route.fulfill({ status: 401 })
+	);
+	await page.route('**/api/tracks/*/waveform', (route) =>
+		route.fulfill({ json: { status: 'FAILED', peaks: [] } })
+	);
+	await page.route('**/api/tracks/comment-counts*', (route) =>
+		route.fulfill({ json: { [KNEES_UP.id]: existing.length } })
+	);
+	await page.route('**/api/tracks/track-1/comments', (route) => route.fulfill({ json: existing }));
+	await page.route('**/api/tracks/search*', (route) =>
+		route.fulfill({ json: { items: [KNEES_UP], nextCursor: null } })
+	);
+	await page.goto('/tracks');
+	await expect(page.getByText('Knees Up')).toBeVisible();
+}
+
+test('a collapsed track card shows the comment count and neither thread nor form', async ({
+	page
+}) => {
+	await openTracks(page, {
+		existing: [comment('c1', 'x', 'Bob', 'Hi'), comment('c2', 'x', 'Bob', 'Yo')]
+	});
+
+	const toggle = page.getByRole('button', { name: 'Comments (2)' });
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(page.getByTestId('comment')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Add a comment' })).toHaveCount(0);
+});
+
+test('the comments of a track open with the keyboard and the form is reachable', async ({
+	page
+}) => {
+	await openTracks(page, {
+		existing: [comment('c1', 'x', 'Bob', 'Hi'), comment('c2', 'x', 'Bob', 'Yo')]
+	});
+
+	const toggle = page.getByRole('button', { name: 'Comments (2)' });
+	await toggle.focus();
+	await page.keyboard.press('Enter');
+
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await expect(page.getByTestId('comment')).toHaveCount(2);
+	const add = page.getByRole('button', { name: 'Add a comment' });
+	await add.focus();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('textbox', { name: 'Comment' })).toBeFocused();
+
+	await toggle.focus();
+	await page.keyboard.press('Enter');
+	await expect(page.getByTestId('comment')).toHaveCount(0);
 });

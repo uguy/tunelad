@@ -28,9 +28,13 @@ abstract class AbstractPlaylistTest extends AbstractApiTest {
     }
 
     List<PlaylistSummary> list(String token) {
-        return withToken(client.get().uri("/api/playlists"), token).exchange()
+        return page("", token).items();
+    }
+
+    PlaylistPage page(String query, String token) {
+        return withToken(client.get().uri("/api/playlists?" + query), token).exchange()
                 .expectStatus().isOk()
-                .expectBodyList(PlaylistSummary.class).returnResult().getResponseBody();
+                .expectBody(PlaylistPage.class).returnResult().getResponseBody();
     }
 
     WebTestClient.ResponseSpec read(String id, String token) {

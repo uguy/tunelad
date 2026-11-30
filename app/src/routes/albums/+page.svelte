@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { albums, formatReleaseDate } from '#lib/albums.svelte.js';
 	import { session } from '#lib/session.svelte.js';
+	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
@@ -47,15 +48,15 @@
 		</label>
 	</form>
 
-	{#if albums.status === 'error'}
+	{#if albums.list.status === 'error' && albums.list.items.length === 0}
 		<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
 			The albums could not be loaded.
 		</p>
-	{:else if albums.status === 'ready' && albums.albums.length === 0}
+	{:else if albums.list.status === 'ready' && albums.list.items.length === 0}
 		<EmptyState title="No albums found">Try other words, or add an album of your own.</EmptyState>
 	{:else}
 		<ul class="card divide-y divide-line" aria-label="albums">
-			{#each albums.albums as album (album.id)}
+			{#each albums.list.items as album (album.id)}
 				<li>
 					<a
 						href={resolve('/albums/[id]', { id: album.id })}
@@ -74,5 +75,6 @@
 				</li>
 			{/each}
 		</ul>
+		<InfiniteScroll list={albums.list} label="albums" />
 	{/if}
 </section>

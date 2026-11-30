@@ -6,6 +6,9 @@ export type CommentSubject = 'tracks' | 'tunes' | 'sets';
 /** The longest text a comment may have. */
 export const MAX_COMMENT_LENGTH = 2000;
 
+/** How many tracks the server counts the comments of in one request. */
+const MAX_COUNTED_TRACKS = 100;
+
 /** A comment as the API returns it. */
 export interface Comment {
 	id: string;
@@ -61,6 +64,20 @@ export default class CommentService {
 			await request(this.fetch, 'GET', `${subject}/${encodeURIComponent(id)}/comments`)
 		);
 		return res.json();
+	}
+
+	/** The number of comments of each track, 0 for those with none; asks the server by batches of its limit. */
+	async countTracks(ids: string[]): Promise<Record<string, number>> {
+		const counts: Record<string, number> = {};
+		for (let i = 0; i < ids.length; i += MAX_COUNTED_TRACKS) {
+			const query = ids
+				.slice(i, i + MAX_COUNTED_TRACKS)
+				.map((id) => `ids=${encodeURIComponent(id)}`)
+				.join('&');
+			const res = await checked(await request(this.fetch, 'GET', `tracks/comment-counts?${query}`));
+			Object.assign(counts, await res.json());
+		}
+		return counts;
 	}
 
 	async post(subject: CommentSubject, id: string, text: string): Promise<Comment> {

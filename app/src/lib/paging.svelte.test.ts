@@ -134,4 +134,20 @@ describe('PagedList', () => {
 		expect(list.items).toEqual([1, 2]);
 		expect(list.hasMore).toBe(false);
 	});
+
+	it('forgets everything on clear, and ignores the request under way', async () => {
+		const server = numbers(5, 2);
+		const list = new PagedList(server.fetchPage);
+		await list.reset();
+		server.hold();
+		const loading = list.loadMore();
+
+		list.clear();
+		server.release();
+		await loading;
+
+		expect(list.items).toEqual([]);
+		expect(list.hasMore).toBe(false);
+		expect(list.busy).toBe(false);
+	});
 });

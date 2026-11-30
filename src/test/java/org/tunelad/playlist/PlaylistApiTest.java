@@ -49,6 +49,45 @@ class PlaylistApiTest extends AbstractPlaylistTest {
     }
 
     @Test
+    void paging_my_playlists() {
+        for (var i = 0; i < 5; i++) {
+            createOk("Playlist " + i, UPLOADER_TOKEN);
+        }
+        createOk("Bob's", BOB_TOKEN);
+
+        var first = page("limit=2", UPLOADER_TOKEN);
+        var second = page("limit=2&after=" + first.nextCursor(), UPLOADER_TOKEN);
+        var third = page("limit=2&after=" + second.nextCursor(), UPLOADER_TOKEN);
+
+        assertThat(third.nextCursor()).isNull();
+        assertThat(List.of(first, second, third).stream().flatMap(p -> p.items().stream()).map(PlaylistSummary::name))
+                .containsExactly("Playlist 4", "Playlist 3", "Playlist 2", "Playlist 1", "Playlist 0");
+    }
+
+    @Test
+    void a_playlist_touched_between_pages() {
+        var oldest = createOk("Oldest", UPLOADER_TOKEN);
+        createOk("Middle", UPLOADER_TOKEN);
+        var newest = createOk("Newest", UPLOADER_TOKEN);
+        var first = page("limit=2", UPLOADER_TOKEN);
+
+        rename(newest.id(), Map.of("name", "Newest, renamed"), UPLOADER_TOKEN).expectStatus().isOk();
+        var second = page("limit=2&after=" + first.nextCursor(), UPLOADER_TOKEN);
+
+        assertThat(first.items()).extracting(PlaylistSummary::name).containsExactly("Newest", "Middle");
+        assertThat(second.items()).extracting(PlaylistSummary::id).containsExactly(oldest.id());
+        assertThat(second.nextCursor()).isNull();
+    }
+
+    @Test
+    void invalid_paging_parameters() {
+        for (var query : List.of("limit=0", "limit=101", "after=garbage",
+                "after=" + java.util.Base64.getUrlEncoder().encodeToString("x".getBytes()))) {
+            withToken(client.get().uri("/api/playlists?" + query), UPLOADER_TOKEN).exchange().expectStatus().isBadRequest();
+        }
+    }
+
+    @Test
     void the_most_recently_changed_playlist_comes_first() {
         var first = createOk("First", UPLOADER_TOKEN);
         createOk("Second", UPLOADER_TOKEN);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { setErrorMessage, setTitle } from './Sets.js';
+import SetService, { setErrorMessage, setTitle } from './Sets.js';
 
 describe('setTitle', () => {
 	it('lists the tunes in order', () => {
@@ -20,5 +20,20 @@ describe('setErrorMessage', () => {
 		expect(setErrorMessage(400)).toMatch(/one to 20/);
 		expect(setErrorMessage(401)).toMatch(/Log in/);
 		expect(setErrorMessage(500)).toMatch(/500/);
+	});
+});
+
+describe('SetService.findAll', () => {
+	it('sends the tune filter and the cursor, and answers the page', async () => {
+		const calls: string[] = [];
+		const fetchFunc = (async (input: RequestInfo | URL) => {
+			calls.push(String(input));
+			return Response.json({ items: [], nextCursor: 'c2' });
+		}) as typeof fetch;
+
+		const page = await new SetService(fetchFunc).findAll('t 1', 'c1');
+
+		expect(page).toEqual({ items: [], nextCursor: 'c2' });
+		expect(calls).toEqual(['/api/sets?after=c1&tuneId=t+1']);
 	});
 });

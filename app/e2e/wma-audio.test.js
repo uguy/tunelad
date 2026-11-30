@@ -70,7 +70,9 @@ async function mockApi(page, context, tracks) {
 	await page.route('**/api/tracks/search*', (route) =>
 		route.fulfill({ json: { items: tracks, nextCursor: null } })
 	);
-	await page.route('**/api/sets?*', (route) => route.fulfill({ json: [REEL] }));
+	await page.route('**/api/sets?*', (route) =>
+		route.fulfill({ json: { items: [REEL], nextCursor: null } })
+	);
 	await page.route('**/api/tunes?*', (route) =>
 		route.fulfill({ json: { items: [COOLEYS], nextCursor: null } })
 	);
@@ -141,6 +143,7 @@ test('a conversion that failed is said in text, and the track can still be edite
 		page.getByRole('status').filter({ hasText: 'Audio could not be prepared' })
 	).toBeVisible();
 	await expect(playButton(page)).toBeDisabled();
-	await expect(page.getByRole('button', { name: 'edit track Touching Cloth' })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'delete track Touching Cloth' })).toBeVisible();
+	await page.getByRole('button', { name: 'actions for track Touching Cloth' }).click();
+	await expect(page.getByRole('menuitem', { name: 'edit track Touching Cloth' })).toBeVisible();
+	await expect(page.getByRole('menuitem', { name: 'delete track Touching Cloth' })).toBeVisible();
 });

@@ -32,6 +32,24 @@ async function openTracks(page, context, account) {
 	await page.route('**/api/tracks/*/waveform', (route) =>
 		route.fulfill({ json: { status: 'FAILED', peaks: [] } })
 	);
+	// The track whole, which the card fetches for its Tune preview: two Performances for Knees Up, none for the other
+	await page.route('**/api/tracks/track-*', (route) => {
+		if (route.request().method() !== 'GET') return route.fallback();
+		const id = new URL(route.request().url()).pathname.split('/').pop();
+		const track = id === KNEES_UP.id ? KNEES_UP : MOSSY_BANKS;
+		return route.fulfill({
+			json: {
+				...track,
+				performances:
+					id === KNEES_UP.id
+						? [
+								{ position: 1, tuneId: 'tune-1', tuneName: "Cooley's", startOffsetSeconds: 0 },
+								{ position: 2, listedName: 'Mystery Jig', startOffsetSeconds: 60 }
+							]
+						: []
+			}
+		});
+	});
 	// Comments are not under test here either
 	await page.route('**/api/tracks/*/comments', (route) => route.fulfill({ json: [] }));
 	await context.addCookies([
@@ -59,8 +77,14 @@ async function recordChanges(page, respond) {
 	return requests;
 }
 
-const editButton = (page, title) => page.getByRole('button', { name: `edit track ${title}` });
-const deleteButton = (page, title) => page.getByRole('button', { name: `delete track ${title}` });
+const actionsButton = (page, title) =>
+	page.getByRole('button', { name: `actions for track ${title}` });
+const editButton = (page, title) => page.getByRole('menuitem', { name: `edit track ${title}` });
+const deleteButton = (page, title) => page.getByRole('menuitem', { name: `delete track ${title}` });
+const choose = async (page, title, item) => {
+	await actionsButton(page, title).click();
+	await item(page, title).click();
+};
 const trackTitles = (page) => page.getByTestId('track-title');
 
 // --- Requirement: Edit and delete own tracks from the UI -------------------------------------
@@ -68,26 +92,27 @@ const trackTitles = (page) => page.getByTestId('track-title');
 test('controls on own tracks only', async ({ page, context }) => {
 	await openTracks(page, context, ALICE);
 
+	await actionsButton(page, 'Knees Up').click();
 	await expect(editButton(page, 'Knees Up')).toHaveText('Edit');
 	await expect(deleteButton(page, 'Knees Up')).toHaveText('Delete');
-	await expect(editButton(page, 'Mossy Banks')).toHaveCount(0);
-	await expect(deleteButton(page, 'Mossy Banks')).toHaveCount(0);
+	await expect(actionsButton(page, 'Mossy Banks')).toHaveCount(0);
 });
 
 test('administrator sees controls on every track', async ({ page, context }) => {
 	await openTracks(page, context, ADMIN);
 
 	for (const title of ['Knees Up', 'Mossy Banks']) {
+		await actionsButton(page, title).click();
 		await expect(editButton(page, title)).toBeVisible();
 		await expect(deleteButton(page, title)).toBeVisible();
+		await page.keyboard.press('Escape');
 	}
 });
 
 test('no controls for anonymous visitors', async ({ page, context }) => {
 	await openTracks(page, context, null);
 
-	await expect(page.getByRole('button', { name: /^edit track/ })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: /^delete track/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /^actions for track/ })).toHaveCount(0);
 });
 
 // --- Requirement: Edit a track from the UI ---------------------------------------------------
@@ -98,7 +123,7 @@ test('save an edit', async ({ page, context }) => {
 		route.fulfill({ json: { ...KNEES_UP, ...route.request().postDataJSON() } })
 	);
 
-	await editButton(page, 'Knees Up').click();
+	await choose(page, 'Knees Up', editButton);
 	await page.getByLabel('Title').fill('Knees Up (live)');
 	await page.getByRole('button', { name: 'Save' }).click();
 
@@ -111,7 +136,9 @@ test('save an edit', async ({ page, context }) => {
 		title: 'Knees Up (live)',
 		description: 'A reel and a song',
 		artist: 'Breabach',
-		album: null
+		album: null,
+		// the Performances the card fetched, sent back unchanged
+		performances: [{}, { startOffsetSeconds: 60 }]
 	});
 });
 
@@ -119,7 +146,7 @@ test('cancel an edit', async ({ page, context }) => {
 	await openTracks(page, context, ALICE);
 	const requests = await recordChanges(page, (route) => route.fulfill({ json: KNEES_UP }));
 
-	await editButton(page, 'Knees Up').click();
+	await choose(page, 'Knees Up', editButton);
 	await page.getByLabel('Title').fill('Something else');
 	await page.getByRole('button', { name: 'Cancel' }).click();
 
@@ -132,7 +159,7 @@ test('edit rejected', async ({ page, context }) => {
 	await openTracks(page, context, ALICE);
 	await recordChanges(page, (route) => route.fulfill({ status: 403 }));
 
-	await editButton(page, 'Knees Up').click();
+	await choose(page, 'Knees Up', editButton);
 	await page.getByLabel('Title').fill('Knees Up (live)');
 	await page.getByRole('button', { name: 'Save' }).click();
 
@@ -147,7 +174,7 @@ test('confirm a deletion', async ({ page, context }) => {
 	const requests = await recordChanges(page, (route) => route.fulfill({ status: 204 }));
 	page.once('dialog', (dialog) => dialog.accept());
 
-	await deleteButton(page, 'Knees Up').click();
+	await choose(page, 'Knees Up', deleteButton);
 
 	await expect(trackTitles(page)).toHaveText(['Mossy Banks']);
 	expect(requests).toHaveLength(1);
@@ -165,7 +192,7 @@ test('decline a deletion', async ({ page, context }) => {
 		return dialog.dismiss();
 	});
 
-	await deleteButton(page, 'Knees Up').click();
+	await choose(page, 'Knees Up', deleteButton);
 
 	await expect.poll(() => asked).toBe(true);
 	await expect(trackTitles(page)).toHaveText(['Knees Up', 'Mossy Banks']);
@@ -177,8 +204,27 @@ test('deletion rejected', async ({ page, context }) => {
 	await recordChanges(page, (route) => route.fulfill({ status: 403 }));
 	page.once('dialog', (dialog) => dialog.accept());
 
-	await deleteButton(page, 'Knees Up').click();
+	await choose(page, 'Knees Up', deleteButton);
 
 	await expect(page.getByRole('alert')).toHaveText('You may not change this track.');
 	await expect(trackTitles(page)).toHaveText(['Knees Up', 'Mossy Banks']);
+});
+
+test('a card gives the title first, then the owner and a preview of the tunes', async ({
+	page,
+	context
+}) => {
+	await openTracks(page, context, ALICE);
+	const card = page.getByTestId(`track-${KNEES_UP.id}`);
+
+	await expect(card.getByTestId('track-meta')).toContainText('2 tunes');
+	await expect(card.getByTestId('track-tunes')).toHaveText("Cooley's, Mystery Jig");
+	const [title, owner] = await Promise.all([
+		card.getByTestId('track-title').boundingBox(),
+		card.getByTestId('track-owner').boundingBox()
+	]);
+	expect(title.y).toBeLessThan(owner.y);
+	await expect(page.getByTestId(`track-${MOSSY_BANKS.id}`).getByTestId('track-tunes')).toHaveCount(
+		0
+	);
 });

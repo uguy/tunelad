@@ -7,6 +7,7 @@ import org.tunelad.playlist.PlaylistSummary;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
 
 /**
@@ -42,11 +43,19 @@ class Playlists {
                 .map(Playlists::toSummary).one();
     }
 
-    /** The owner's playlists, the most recently changed first. */
-    Flux<PlaylistSummary> findByOwner(String ownerId) {
-        return client.sql(SUMMARY + " WHERE p.owner_id = :owner ORDER BY p.updated_at DESC, p.id")
-                .bind("owner", ownerId)
-                .map(Playlists::toSummary).all();
+    /**
+     * Up to {@code limit} of the owner's playlists, the most recently changed first (then by id), those after the
+     * position (change time, id) when {@code afterId} is not null.
+     */
+    Flux<PlaylistSummary> findPageByOwner(String ownerId, Instant afterUpdatedAt, String afterId, int limit) {
+        var spec = client.sql(SUMMARY + " WHERE p.owner_id = :owner"
+                        + (afterId == null ? "" : " AND (p.updated_at < :updatedAt OR (p.updated_at = :updatedAt AND p.id > :id))")
+                        + " ORDER BY p.updated_at DESC, p.id LIMIT :limit")
+                .bind("owner", ownerId).bind("limit", limit);
+        if (afterId != null) {
+            spec = spec.bind("updatedAt", afterUpdatedAt).bind("id", afterId);
+        }
+        return spec.map(Playlists::toSummary).all();
     }
 
     Mono<Void> rename(String id, String name, String description) {

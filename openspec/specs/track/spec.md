@@ -295,26 +295,35 @@ Unauthorized, without redirecting, and SHALL leave the track unchanged.
 - **AND** the track is still listed
 
 ### Requirement: Edit and delete own tracks from the UI
-The UI track list SHALL show "Edit" and "Delete" controls on the tracks the logged-in user may change: their own
-tracks, or every track for an administrator. It SHALL show none to anonymous visitors.
+The UI track list SHALL offer "Edit" and "Delete" for the tracks the logged-in user may change: their own tracks, or
+every track for an administrator. They SHALL be items of a menu opened by one button on the card, "Delete" last and in
+the danger colour, instead of always-visible buttons. The menu button SHALL be named after its track, SHALL be
+operable by keyboard, and its items SHALL keep the accessible names "edit track {title}" and "delete track {title}".
+Anonymous visitors and users who may not change a track SHALL see no such button.
 
 #### Scenario: Controls on own tracks only
 - **GIVEN** the track list contains "Knees Up" owned by alice and "Mossy Banks" owned by bob
 - **AND** alice, who is not an administrator, is logged in
 - **WHEN** alice opens the tracks page
-- **THEN** "Knees Up" has "Edit" and "Delete" controls
-- **AND** "Mossy Banks" has neither
+- **THEN** "Knees Up" has an actions menu offering "Edit" and "Delete"
+- **AND** "Mossy Banks" has no actions menu
 
 #### Scenario: Administrator sees controls on every track
 - **GIVEN** the track list contains tracks owned by alice and by bob
 - **AND** an administrator is logged in
 - **WHEN** the administrator opens the tracks page
-- **THEN** every track has "Edit" and "Delete" controls
+- **THEN** every track has an actions menu offering "Edit" and "Delete"
 
 #### Scenario: No controls for anonymous visitors
 - **GIVEN** nobody is logged in
 - **WHEN** a visitor opens the tracks page
-- **THEN** no track has an "Edit" or a "Delete" control
+- **THEN** no track has an actions menu
+
+#### Scenario: Menu order and keyboard
+- **GIVEN** alice is logged in and the list shows her track "Knees Up"
+- **WHEN** she opens its actions menu with the keyboard
+- **THEN** "Edit" is focused first, "Delete" is last and shown in the danger colour
+- **AND** Escape closes the menu and returns focus to its button
 
 ### Requirement: Edit a track from the UI
 Activating "Edit" on a track SHALL show a form with its title, description, artist and album, of which only the title is required. Saving SHALL send the edit with the CSRF token and show the updated track in the list as soon as the server accepts it. Cancelling SHALL leave the track unchanged. A rejected edit SHALL show an error and keep the track as it was.
@@ -946,3 +955,175 @@ the theme tokens.
 - **GIVEN** the details of a Track show a Performance listed as "The Mystery Reel" that belongs to no Tune
 - **WHEN** the details are opened
 - **THEN** "The Mystery Reel" is plain text, not a link, followed by a "not in the catalogue" hint
+
+### Requirement: List Albums as pages
+`GET /api/albums` SHALL answer pages ordered by title, then id: `{ items, nextCursor }`, with `limit` (default 50, at most 100) and
+`after` (the previous `nextCursor`), `nextCursor` null on the last page. A `limit` outside 1..100 or an `after` that is not a cursor the
+system issued is answered with 400. Each item is an Album without its Tracks. Listing stays open without authentication.
+
+#### Scenario: First page
+- **GIVEN** 120 Albums
+- **WHEN** a client sends `GET /api/albums`
+- **THEN** `items` holds the first 50 Albums by title and `nextCursor` is not null
+
+#### Scenario: Following the cursor
+- **GIVEN** 120 Albums, some sharing a title
+- **WHEN** a client follows `nextCursor` until it is null
+- **THEN** every Album is returned exactly once, in title then id order
+
+#### Scenario: Bad paging parameters
+- **WHEN** a client sends `GET /api/albums?limit=101`
+- **THEN** the response status is 400 Bad Request
+
+### Requirement: Albums page loads a page at a time
+The Albums page SHALL load its list, and its search results, a page at a time with infinite scroll and a *Load more* button while more
+pages exist. Changing the query starts again from the first page. A live update of Albums reloads the pages already loaded and keeps the
+scroll position.
+
+#### Scenario: Load more
+- **GIVEN** more Albums than one page
+- **WHEN** a visitor activates *Load more*
+- **THEN** the next Albums are appended and the button disappears after the last page
+
+#### Scenario: New query restarts
+- **GIVEN** a visitor loaded 3 pages of results
+- **WHEN** they change the query
+- **THEN** the results start again from the first page
+
+### Requirement: List the Tracks of a Tune
+The system SHALL answer `GET /api/tunes/{id}/tracks`, to anonymous clients too, with the Tracks that contain the Tune in a resolved Performance, as a page `{ items, nextCursor }` ordered by Track title (ignoring case, then id). Each item SHALL carry the Track's `id` and `title`, its Artist (`artist`, `artistId`, absent when none), its Album (`album`, `albumId`, absent when none), `startOffsetSeconds` of the Tune in the Track and `catalogue` (true for a Catalogue Track). A Track that contains the Tune more than once SHALL appear once, with the offset of its first Performance. `limit` (default 50, at most 100) sets the page size and `after` takes the `nextCursor` of the previous page; a `limit` outside 1..100 or an `after` the system did not issue SHALL answer 400. A Tune with no such Track, or an unknown Tune, SHALL answer 200 OK with an empty page.
+
+#### Scenario: Tracks across the catalogue
+- **GIVEN** two Tracks contain the Tune "The Kesh" in resolved Performances and a third does not
+- **WHEN** a client requests `GET /api/tunes/{id}/tracks`
+- **THEN** `items` holds the two Tracks with their title, Artist, Album and start offset
+
+#### Scenario: A Catalogue Track
+- **GIVEN** a Catalogue Track whose Performances are all resolved and include "The Kesh"
+- **WHEN** a client requests the Tracks of "The Kesh"
+- **THEN** the Catalogue Track is in `items` with `catalogue` true
+
+#### Scenario: Unresolved Performances do not count
+- **GIVEN** a Track with a Performance listed as "The Kesh" that belongs to no Tune
+- **WHEN** a client requests the Tracks of the Tune "The Kesh"
+- **THEN** that Track is not in `items`
+
+#### Scenario: Same Tune twice in a Track
+- **GIVEN** a Track holding "The Kesh" at positions 1 and 3
+- **WHEN** a client requests the Tracks of "The Kesh"
+- **THEN** the Track appears once, with the start offset of position 1
+
+#### Scenario: Paging
+- **GIVEN** 120 Tracks contain the Tune
+- **WHEN** a client follows `nextCursor` with `limit=50` until it is null
+- **THEN** every Track is returned exactly once over 3 pages
+
+#### Scenario: Invalid paging parameters
+- **WHEN** a client sends `?limit=0`, `?limit=101` or `?after=garbage`
+- **THEN** the response status is 400 Bad Request
+
+#### Scenario: Tune never recorded
+- **WHEN** a client requests the Tracks of a Tune no Track contains
+- **THEN** the response status is 200 OK and `items` is empty with a null `nextCursor`
+
+### Requirement: Track card title hierarchy
+The UI track list SHALL show the title of each Track as the most prominent text of its card, larger and bolder than
+the rest of the card. Under it, one meta line SHALL give the Track's Owner, Artist, Album and number of Tunes, each
+only when known, and under that a one-line preview of the names of the Track's Tunes in order, truncated rather than
+wrapped. The Owner SHALL NOT be shown above the title. The preview and the Tune count SHALL be shown once the Track's
+Performances are known; a Track with none SHALL show neither. Colours SHALL come from the theme tokens.
+
+#### Scenario: Title first
+- **GIVEN** the list shows "Over The Moor To Maggie, Fred Finn's, The Hunter's House" uploaded by Alice Liddell
+- **THEN** the card shows the title above the Owner's name
+- **AND** the title is larger and bolder than the Owner's name
+
+#### Scenario: Meta line
+- **GIVEN** a Track owned by alice with Artist "Altan", Album "Island Angel" and two Performances
+- **THEN** its meta line shows "alice", "Altan", "Island Angel" and "2 tunes"
+
+#### Scenario: Missing details are left out
+- **GIVEN** a Track with no Artist and no Album
+- **THEN** its meta line shows no empty Artist or Album
+
+#### Scenario: Tune preview
+- **GIVEN** a Track whose Performances are "Cooley's" then "The Kesh"
+- **THEN** the card shows "Cooley's, The Kesh" on one line under the title, without opening "More"
+
+#### Scenario: Unresolved Performance
+- **GIVEN** a Track whose second Performance is unresolved, listed as "Mystery Jig"
+- **THEN** the preview shows "Mystery Jig" in its place
+
+#### Scenario: Track without Performances
+- **GIVEN** a Track with no Set
+- **THEN** its card shows no Tune preview and no Tune count
+
+### Requirement: Track card layout
+The UI track card SHALL give its content the full width of the card in every state: no column beside the content
+SHALL stay empty when the card is expanded. The generated artwork of a Track SHALL be a square of at most 64px in the
+header row of the card, next to the play button, from 640px up; under 640px it SHALL be left out so the title keeps
+the room. Toggling "More"/"Less" SHALL NOT move the
+header row horizontally.
+
+#### Scenario: Details use the full width
+- **GIVEN** a Track card opened with "More"
+- **THEN** the Performances list and the comments start at the left padding edge of the card, not indented by an artwork column
+
+#### Scenario: Small artwork in the header
+- **GIVEN** the track list on a desktop screen
+- **THEN** each card shows its artwork as a square of at most 64px in the header row
+- **AND** the title starts right after the play button and the artwork, not 160px from the card edge
+
+#### Scenario: Phone
+- **GIVEN** the track list on a 375px wide screen
+- **THEN** the cards show no artwork, and their details still use the full card width
+
+#### Scenario: No layout jump
+- **WHEN** the user opens then closes "More" on a card
+- **THEN** the left position of the card's title is the same before and after
+
+### Requirement: Track card Performances grid
+The UI track list SHALL show the Performances of a Track, in its *Tunes* list, as aligned columns: position, Tune name
+with its Dance type, start offset, key and Identification state. Each of the key and the Identification state SHALL be
+shown only when known, and the parts SHALL be separated by layout, never by run-on punctuation. A Performance's notes
+SHALL be shown on a second line aligned with its Tune name. The start offset SHALL be a button that plays the Track from
+that offset, starting it or moving it when already loaded; a Catalogue Track, which has no audio, SHALL show the offset as
+plain text. The Identification state SHALL NOT wrap under the text of the row on a wide screen, and on a narrow screen
+the row SHALL reflow to two lines with the Tune name first. Colours SHALL come from the theme tokens.
+
+#### Scenario: Columns
+- **GIVEN** a Track whose Performances are "Cooley's" (key Em, offset 0:00) and "The Kesh" (key G, offset 1:35.5)
+- **WHEN** a visitor opens "More" on its card
+- **THEN** the *Tunes* list shows the position, name, offset and key of each Performance, one row each
+- **AND** the offsets and keys of the two rows are vertically aligned
+
+#### Scenario: Separation
+- **GIVEN** a Performance with start offset 0:00 and key G
+- **THEN** its row reads "starts at 0:00" and "key G" as separate cells, with no punctuation glued to the offset
+
+#### Scenario: Play from the offset
+- **GIVEN** a Track with audio whose second Performance starts at 1:35.5
+- **WHEN** a visitor activates that Performance's start offset
+- **THEN** the Track plays from 1:35.5
+
+#### Scenario: Track already loaded
+- **GIVEN** the Track is loaded in the player at 0:10
+- **WHEN** a visitor activates a start offset of 1:35.5
+- **THEN** playback moves to 1:35.5 and continues
+
+#### Scenario: Catalogue Track
+- **GIVEN** a Catalogue Track with Performances
+- **THEN** each start offset is plain text, not a button
+
+#### Scenario: Notes alignment
+- **GIVEN** a Performance numbered 10 with notes "plays the B part twice"
+- **THEN** the notes appear on a line under its row, starting at the Tune name
+
+#### Scenario: Missing details
+- **GIVEN** a Performance with no key and no Identification state
+- **THEN** its row shows neither an empty key nor a badge
+
+#### Scenario: Narrow screen
+- **GIVEN** a viewport of 400px and a Performance with a long Tune name, the key G and the state "Identified from the audio"
+- **THEN** the Tune name is on the first line of the row, and the offset, key and badge are together on the second
+- **AND** the badge text is not split over two lines
