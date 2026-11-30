@@ -262,7 +262,10 @@
 				</executions>
 				<configuration>
 					<image>
-						<name>${docker-registry}/demo/${project.artifactId}:${project.version}</name>
+						<name>tunelad:${project.version}</name>
+						<env>
+							<BP_JVM_VERSION>25</BP_JVM_VERSION>
+						</env>
 					</image>
 					<excludes>
 						<exclude>

@@ -7,7 +7,7 @@
 
 ## 2. Application image
 
-- [ ] 2.1 Replace the `demo` image name in `server/pom.xml`/`pom.xml` (`docker-registry`) with a Tune Lad name and configure layered JVM buildpack. Verify `./mvnw -pl server -DskipTests spring-boot:build-image` produces the image and it starts.
+- [x] 2.1 Replace the `demo` image name in `server/pom.xml`/`pom.xml` (`docker-registry`) with a Tune Lad name and configure layered JVM buildpack. Verify `./mvnw -pl server -DskipTests spring-boot:build-image` produces the image and it starts.
 
 ## 3. Scalable sidecar
 
