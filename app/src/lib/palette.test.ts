@@ -40,8 +40,11 @@ const pairs: [string, string, number][] = [
 	['danger', 'danger-soft', 4.5],
 	['ink', 'accent-soft', 4.5],
 	['on-header', 'header', 4.5],
+	// Icon-only controls (play buttons) and large text
 	['on-accent', 'accent', 3],
+	// Text buttons: resting and hover
 	['on-accent', 'accent-strong', 4.5],
+	['on-accent', 'accent-deep', 4.5],
 	['success', 'surface', 3],
 	['ink-muted', 'chip', 4.5],
 	['ink', 'nested', 4.5],
