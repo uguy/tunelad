@@ -19,7 +19,7 @@ ADR 0003 fixes the shape (see proposal). Today: `track` owns Albums (`track_albu
 - **Provenance** as a nullable text column per value: `cover_source`, `release_date_source` on `track_albums`, `kind_source` on `track_artists`, `source` on `track_band_members`; `null`/`declared` means an Account set it, otherwise the source id (`thesession`). Existing rows are treated as declared. Fill commands apply `WHERE value IS NULL` (conditional update), so concurrent runs and re-runs cannot overwrite; a user edit sets the source to declared.
 - **Commands**: `track::command.FillAlbum(albumId|artist+title, coverKey, releaseDate, source)`, `ClassifyArtist(name, kind, members, source)`; `tune::command.FillTune(tuneId, author, abc, source)`. New Albums and Artists are created by the same command (match by Artist + title / name, ignoring case and whitespace, using the existing lower() unique indexes).
 - **Covers**: enrichment downloads with `WebClient` (size and content-type limits, timeout) and stores through a new `media` interface `CoverStore` (key = album id); `track` stores a cover URL `/api/albums/{id}/cover` and serves it via `media`'s controller. Never hotlinked.
-- **thesession.org source**: reuses the existing HTTP client settings (`ThesessionTuneSource` in `tune` stays internal; enrichment gets its own `ThesessionRecordingSource`). Recording lookup by Artist + Album title returns what the page offers. **Assumption to verify in task 3.1:** which of cover and release date thesession.org really exposes; whatever it lacks stays empty (spec says missing details stay empty).
+- **thesession.org source**: reuses the existing HTTP client settings (`ThesessionTuneSource` in `tune` stays internal; enrichment gets its own `ThesessionRecordingSource`). Recording lookup by Artist + Album title returns what the page offers. What it exposes is recorded in "thesession.org findings": neither a cover nor a release date, so `ThesessionRecordingSource` finds no Album details and the cover path is built and tested against the source abstraction only.
 - **Blocking**: none; all I/O through WebClient/R2DBC.
 - **OpenAPI**: `AlbumDTO` gains `coverSource`, `releaseDateSource`; `ArtistDTO` gains `kindSource`; new `GET /api/albums/{id}/cover`. All additive.
 
@@ -28,3 +28,17 @@ ADR 0003 fixes the shape (see proposal). Today: `track` owns Albums (`track_albu
 - thesession.org may not expose covers/dates → values stay empty; slice still delivers Album/Artist/Tune storing and the abstraction.
 - Duplicate runs (an event per upload and per update) → conditional updates and idempotent matching make them safe; skip a Track already enriched.
 - Remote image fetch → size/type/timeout limits, no redirects to private addresses.
+
+## Implementation notes
+
+- `FillAlbum` and `ClassifyArtist` carry `outranks` (ids of sources ranked after the winner): `track` cannot know the configured order, so a found value is replaced only by a higher-priority source.
+- `FillAlbum` takes `coverUrl` (the app URL) and is given it once `media` stores the cover (3.3); the pipeline fills an Album only when the Track is already on one.
+
+## thesession.org findings
+
+Checked with real requests (2026-11-30), fixtures in `server/src/test/resources/thesession/`:
+
+- `GET /recordings/search?q=<text>&format=json` answers `{q, pages, page, total, recordings: [{id, name, url, member, date, artist: {id, name, url}}]}`, paged; `q` matches recording names and artist names. An unknown text gives an empty `recordings` list.
+- `GET /recordings/{id}?format=json` adds `tracks: [{tunes: [{id, name, url}]}]` (the tunes of each track, in order) and `comments`. An unknown id is a 404 JSON/HTML error. `GET /recordings/artists/{id}?format=json` is not JSON (it answers HTML), and there is no artist search endpoint.
+- **Not exposed:** a cover image or URL, a release date (`date` is when a member added the recording to the site, not when it was released), whether the artist is a band, and band members. The `adactio/TheSession-data` dump the app already imports (`recordings.json`: artist, recording, track, number, tune, tuneId) carries nothing more.
+- So thesession.org gives, for an Album, only its existence, the Artist's name as spelt there and the tunes of its tracks (useful to task 4.1). `ThesessionRecordingSource.findAlbum` and `findArtist` therefore complete empty for every recording: missing details stay empty, nothing is invented, and a thesession.org `date` is never stored as a release date. Covers and Artist kinds/members have to come from the next sources (Wikipedia, Spotify); the cover download and storage path is built now against `AlbumFinding.cover` and exercised with a stub source.

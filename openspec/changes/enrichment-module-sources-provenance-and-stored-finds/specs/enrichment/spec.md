@@ -40,6 +40,11 @@ The system SHALL store a new Album when the tags or a source give an Album title
 - **WHEN** it is enriched
 - **THEN** no Album is searched or created for it
 
+#### Scenario: thesession.org knows the recording but gives no details
+- **GIVEN** thesession.org lists the Album (it exposes no cover, no release date, no Artist kind and no members)
+- **WHEN** a Track of that Album is enriched
+- **THEN** the Album's cover and release date stay empty and no value is stored with `thesession` as its source
+
 ### Requirement: Found Artists, Bands and Tunes are stored
 The system SHALL store an Artist named in the tags when none matches, store a found classification and Band members (as Musicians) when the Artist is unclassified or a Band without members, and store a Tune found by a source when the catalogue lacks it.
 
@@ -62,3 +67,12 @@ The system SHALL download a found cover and serve it from the app; the Album SHA
 #### Scenario: Cover copied
 - **WHEN** a source gives a cover URL for an Album with no cover
 - **THEN** the Album's cover URL points to the app and its image bytes equal the source's
+
+#### Scenario: Cover not copied
+- **WHEN** a source's cover is larger than the limit, is not a JPEG, PNG, WebP or GIF image, is slow, or is at (or redirects to) a private address
+- **THEN** no cover is stored and the Album keeps no cover, with no error for the Track
+
+#### Scenario: Declared cover is not downloaded over
+- **GIVEN** an Album whose cover was declared
+- **WHEN** a source finds a cover for it
+- **THEN** the declared cover is kept and the source's image is not stored

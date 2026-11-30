@@ -84,7 +84,7 @@ class EnrichmentPipelineTest {
     }
 
     private EnrichmentPipeline pipeline(EnrichmentSource... sources) {
-        return new EnrichmentPipeline(List.of(sources), tracks, Duration.ofMillis(200));
+        return new EnrichmentPipeline(List.of(sources), tracks, null, null, Duration.ofMillis(200));
     }
 
     private static TrackDTO track(boolean sessionRecording, String albumId) {

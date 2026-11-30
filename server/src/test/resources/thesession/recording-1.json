@@ -1,0 +1,67 @@
+{
+  "format": "json",
+  "id": 1,
+  "url": "https://thesession.org/recordings/1",
+  "name": "The Lonesome Touch",
+  "member": {
+    "id": 1,
+    "name": "Jeremy",
+    "url": "https://thesession.org/members/1"
+  },
+  "date": "2001-05-15 22:31:35",
+  "artist": {
+    "id": 1614,
+    "name": "Martin Hayes And Dennis Cahill",
+    "url": "https://thesession.org/recordings/artists/1614"
+  },
+  "tracks": [
+    {
+      "tunes": [
+        {
+          "name": "Paddy Fahy's",
+          "id": 150,
+          "url": "https://thesession.org/tunes/150"
+        }
+      ]
+    },
+    {
+      "tunes": [
+        {
+          "name": "The Kerfunken",
+          "id": 139,
+          "url": "https://thesession.org/tunes/139"
+        }
+      ]
+    },
+    {
+      "tunes": [
+        {
+          "name": "Paul Ha'penny",
+          "id": 841,
+          "url": "https://thesession.org/tunes/841"
+        },
+        {
+          "name": "The Garden Of Butterflies",
+          "id": 5503,
+          "url": "https://thesession.org/tunes/5503"
+        },
+        {
+          "name": "The Broken Pledge",
+          "id": 1423,
+          "url": "https://thesession.org/tunes/1423"
+        },
+        {
+          "name": "The Mother And Child",
+          "id": 1565,
+          "url": "https://thesession.org/tunes/1565"
+        },
+        {
+          "name": "Toss The Feathers",
+          "id": 113,
+          "url": "https://thesession.org/tunes/113"
+        }
+      ]
+    }
+  ],
+  "comments": []
+}

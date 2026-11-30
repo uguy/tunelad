@@ -13,3 +13,7 @@ The system SHALL store the image of an Album cover and serve it with its content
 #### Scenario: No cover
 - **WHEN** a client requests the cover of an Album that has none
 - **THEN** the response is 404 Not Found
+
+#### Scenario: The cover is the app's copy
+- **GIVEN** an Album whose cover was copied from a source
+- **THEN** its cover URL is `/api/albums/{id}/cover`, never the source's URL

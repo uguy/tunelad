@@ -1,0 +1,99 @@
+package org.tunelad.enrichment.internal;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import tools.jackson.databind.JsonNode;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * thesession.org, through its JSON API: {@code GET /recordings/search?q=&format=json} then
+ * {@code GET /recordings/{id}?format=json}.
+ * <p>
+ * What it exposes is a recording's name, its Artist's name and the tunes of its tracks. It exposes no cover, no release
+ * date (the {@code date} of a recording is when a member added it to the site), no Artist kind and no band members, so
+ * {@link #findAlbum} and {@link #findArtist} answer empty without asking: missing details stay empty. The recording
+ * lookup itself ({@link #findRecording}) is what the Tune finding builds on.
+ */
+@Component
+class ThesessionRecordingSource implements EnrichmentSource {
+
+    static final String ID = "thesession";
+
+    private final WebClient client;
+
+    private final Duration timeout;
+
+    @Autowired
+    ThesessionRecordingSource(@Value("${tunelad.enrichment.thesession-url:https://thesession.org}") String url,
+                              EnrichmentProperties properties) {
+        this(url, properties.timeout());
+    }
+
+    ThesessionRecordingSource(String url, Duration timeout) {
+        this.client = WebClient.builder().baseUrl(url).build();
+        this.timeout = timeout;
+    }
+
+    @Override
+    public String id() {
+        return ID;
+    }
+
+    @Override
+    public Mono<AlbumFinding> findAlbum(String artist, String title) {
+        return Mono.empty();
+    }
+
+    @Override
+    public Mono<ArtistFinding> findArtist(String name) {
+        return Mono.empty();
+    }
+
+    /**
+     * The recording with this name, by this Artist when one is given, ignoring case and surrounding whitespace; empty
+     * when thesession.org does not list it. Fails when thesession.org is unreachable, answers an error, or does not
+     * answer within the timeout.
+     */
+    Mono<ThesessionRecording> findRecording(String artist, String name) {
+        if (name == null || name.isBlank()) {
+            return Mono.empty();
+        }
+        return client.get().uri(uri -> uri.path("/recordings/search").queryParam("q", name.strip()).queryParam("format", "json").build())
+                .retrieve().bodyToMono(JsonNode.class)
+                .flatMapMany(json -> Flux.fromIterable(json.path("recordings")))
+                .filter(found -> same(found.path("name").asText(null), name) && (artist == null || artist.isBlank()
+                        || same(found.path("artist").path("name").asText(null), artist)))
+                .next()
+                .flatMap(found -> client.get().uri("/recordings/{id}?format=json", found.path("id").asInt())
+                        .retrieve().bodyToMono(JsonNode.class))
+                .map(ThesessionRecordingSource::toRecording)
+                .timeout(timeout)
+                .onErrorResume(WebClientResponseException.class,
+                        error -> error.getStatusCode().isSameCodeAs(HttpStatus.NOT_FOUND) ? Mono.empty() : Mono.error(error));
+    }
+
+    static ThesessionRecording toRecording(JsonNode json) {
+        var tracks = new ArrayList<List<Integer>>();
+        json.path("tracks").forEach(track -> {
+            var tunes = new ArrayList<Integer>();
+            track.path("tunes").forEach(tune -> tunes.add(tune.path("id").asInt()));
+            tracks.add(tunes);
+        });
+        return new ThesessionRecording(json.path("id").asInt(), json.path("name").asText(""),
+                json.path("artist").path("name").asText(null), tracks);
+    }
+
+    private static boolean same(String a, String b) {
+        return a != null && b != null && a.strip().toLowerCase(Locale.ROOT).equals(b.strip().toLowerCase(Locale.ROOT));
+    }
+}

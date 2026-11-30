@@ -4,6 +4,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.tunelad.media.CoverStore;
+import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.command.ClassifyArtist;
@@ -29,20 +31,31 @@ import java.util.stream.Collectors;
 @Component
 class EnrichmentPipeline {
 
+    /** Where the app serves the cover it copied for an Album. */
+    private static final String APP_COVER = "/api/albums/%s/cover";
+
     private final List<EnrichmentSource> sources;
 
     private final TrackService tracks;
 
+    private final CoverFetcher covers;
+
+    private final CoverStore coverStore;
+
     private final Duration timeout;
 
     @Autowired
-    EnrichmentPipeline(ObjectProvider<EnrichmentSource> available, TrackService tracks, EnrichmentProperties properties) {
-        this(ordered(available.orderedStream().toList(), properties.sources()), tracks, properties.timeout());
+    EnrichmentPipeline(ObjectProvider<EnrichmentSource> available, TrackService tracks, CoverFetcher covers,
+                       CoverStore coverStore, EnrichmentProperties properties) {
+        this(ordered(available.orderedStream().toList(), properties.sources()), tracks, covers, coverStore, properties.timeout());
     }
 
-    EnrichmentPipeline(List<EnrichmentSource> sources, TrackService tracks, Duration timeout) {
+    EnrichmentPipeline(List<EnrichmentSource> sources, TrackService tracks, CoverFetcher covers, CoverStore coverStore,
+                       Duration timeout) {
         this.sources = List.copyOf(sources);
         this.tracks = tracks;
+        this.covers = covers;
+        this.coverStore = coverStore;
         this.timeout = timeout;
     }
 
@@ -76,9 +89,30 @@ class EnrichmentPipeline {
             return Mono.empty();
         }
         return firstAnswer(source -> source.findAlbum(track.artist(), title), finding -> !finding.isEmpty())
-                // The cover is copied into the app before it is stored; until then only the date is stored
+                // The date is stored first: the Album it answers with says whether its cover may be replaced
                 .flatMap(answer -> tracks.execute(new FillAlbum(track.albumId(), null, null, null, answer.finding().releaseDate(),
-                        answer.source().id(), outranked(answer.source()))))
+                                answer.source().id(), outranked(answer.source())))
+                        .flatMap(album -> cover(album, answer)))
+                .then();
+    }
+
+    /**
+     * Copies the found cover into the app and gives the Album the app's URL for it, never the source's. Only when the
+     * Album has no cover, or one found by a lower-priority source: a declared cover, or one a higher-priority source
+     * found, is neither downloaded nor overwritten. A cover that cannot be copied is left out, the Album keeps what
+     * it has.
+     */
+    private Mono<Void> cover(AlbumDTO album, Answer<AlbumFinding> answer) {
+        var cover = answer.finding().cover();
+        var outranked = outranked(answer.source());
+        var replaceable = album.coverUrl() == null || (album.coverSource() != null && outranked.contains(album.coverSource()));
+        if (cover == null || !replaceable) {
+            return Mono.empty();
+        }
+        return covers.fetch(cover)
+                .flatMap(image -> coverStore.store(album.id(), image.bytes(), image.contentType())
+                        .then(Mono.defer(() -> tracks.execute(new FillAlbum(album.id(), null, null, APP_COVER.formatted(album.id()), null,
+                                answer.source().id(), outranked)))))
                 .then();
     }
 

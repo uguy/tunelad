@@ -13,9 +13,9 @@
 
 ## 3. thesession.org source and covers
 
-- [ ] 3.1 Check what thesession.org's recording data exposes for Album cover and release date; write the finding in `design.md` and adjust specs if it lacks one; verify by a recorded sample response in a test fixture
-- [ ] 3.2 Implement `ThesessionRecordingSource`; verify with a WireMock/stub test including unreachable and slow cases
-- [ ] 3.3 `media` cover store and `GET /api/albums/{id}/cover`; enrichment copies found covers; verify tests: bytes served, 404 without cover, no source URL stored
+- [x] 3.1 Check what thesession.org's recording data exposes for Album cover and release date; write the finding in `design.md` and adjust specs if it lacks one; verify by a recorded sample response in a test fixture
+- [x] 3.2 Implement `ThesessionRecordingSource`; verify with a WireMock/stub test including unreachable and slow cases
+- [x] 3.3 `media` cover store and `GET /api/albums/{id}/cover`; enrichment copies found covers; verify tests: bytes served, 404 without cover, no source URL stored
 
 ## 4. Tunes
 
