@@ -5,7 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
-		"build": "vite build && mkdir -p ../target/classes/static/ && cp -r ./build/* ../target/classes/static/",
+		"build": "vite build && mkdir -p ../server/target/classes/static/ && cp -r ./build/* ../server/target/classes/static/",
 		"preview": "vite preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
