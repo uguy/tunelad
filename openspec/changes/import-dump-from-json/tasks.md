@@ -25,9 +25,9 @@
 
 ## 6. Specs and delivery
 
-- [ ] 6.1 Run `openspec validate import-dump-from-json`; `README.adoc` and `GLOSSARY.md` need no change (confirm by search for "csv").
-- [ ] 6.2 Run `./mvnw clean verify` and fix anything it reports.
-- [ ] 6.3 Open a PR titled `refactor(tune): import the thesession.org dump from its json files` once verify passes.
+- [x] 6.1 Run `openspec validate import-dump-from-json`; `README.adoc` and `GLOSSARY.md` need no change (confirm by search for "csv").
+- [x] 6.2 Run `./mvnw clean verify` and fix anything it reports.
+- [x] 6.3 Open a PR titled `refactor(tune): import the thesession.org dump from its json files` once verify passes.
 
 ## Workflow follow-up
 
