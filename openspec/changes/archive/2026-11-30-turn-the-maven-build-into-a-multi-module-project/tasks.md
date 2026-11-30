@@ -22,5 +22,5 @@
 ## 4. Verify and ship
 
 - [x] 4.1 Run `cd app && bun run format`, then `./mvnw clean verify` from the root and confirm it runs the same tests as before
-- [ ] 4.2 Archive the change on the feature branch (`/openspec-archive-change`)
-- [ ] 4.3 Push and open the PR titled `build: turn the maven build into a multi-module project` with `Closes #929` in the body
+- [x] 4.2 Archive the change on the feature branch (`/openspec-archive-change`)
+- [x] 4.3 Push and open the PR titled `build: turn the maven build into a multi-module project` with `Closes #929` in the body
