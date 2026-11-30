@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.tunelad.account.AccountRef;
 import org.tunelad.media.CoverStore;
 import org.tunelad.track.AlbumDTO;
+import org.tunelad.track.ArtistKind;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.command.ClassifyArtist;
@@ -130,7 +131,12 @@ class EnrichmentPipeline {
         if (name == null || name.isBlank()) {
             return Mono.empty();
         }
-        return firstAnswer(source -> source.findArtist(name), finding -> !finding.isEmpty())
+        // Asked only while the Artist is unclassified or a Band without members
+        return tracks.findArtist(name)
+                .filter(artist -> artist.kind() == ArtistKind.BAND && !artist.members().isEmpty())
+                .hasElement()
+                .filter(complete -> !complete)
+                .flatMap(complete -> firstAnswer(source -> source.findArtist(name), finding -> !finding.isEmpty()))
                 .flatMap(answer -> tracks.execute(new ClassifyArtist(name, answer.finding().kind(), answer.finding().members(),
                         answer.source().id(), outranked(answer.source()))))
                 .then();

@@ -420,6 +420,16 @@ class DefaultTrackService implements TrackService {
     }
 
     @Override
+    public Mono<ArtistDTO> findArtist(String name) {
+        return artistService.findByName(name);
+    }
+
+    @Override
+    public Flux<ArtistDTO> findDeclaredBands(String name) {
+        return artistService.findDeclaredBands(name);
+    }
+
+    @Override
     public Mono<ArtistDTO> execute(ClassifyArtist command) {
         return artistService.classify(command);
     }

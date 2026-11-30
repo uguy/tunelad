@@ -59,6 +59,39 @@ class DbArtists implements Artists {
     }
 
     @Override
+    public Mono<Artist> findByName(String name) {
+        if (name == null || name.isBlank()) {
+            return Mono.empty();
+        }
+        return client.sql("SELECT id, name, kind, kind_source FROM track_artists WHERE lower(name) = lower(:name)")
+                .bind("name", name.trim())
+                .map(DbArtists::toArtist)
+                .one();
+    }
+
+    /**
+     * The one place a name is normalised, applied in SQL to the column and to the parameter alike: lower case, no
+     * punctuation, single spaces, no leading "the".
+     */
+    private static String normalised(String expression) {
+        return "regexp_replace(trim(regexp_replace(regexp_replace(lower(" + expression
+                + "), '[^[:alnum:][:space:]]', '', 'g'), '[[:space:]]+', ' ', 'g')), '^the ', '')";
+    }
+
+    @Override
+    public Flux<Artist> findDeclaredBands(String name) {
+        if (name == null || name.isBlank()) {
+            return Flux.empty();
+        }
+        return client.sql("SELECT id, name, kind, kind_source FROM track_artists WHERE kind = 'band' AND kind_source IS NULL AND "
+                        + normalised("name") + " = " + normalised("CAST(:name AS TEXT)") + " AND " + normalised("name") + " <> ''"
+                        + " ORDER BY lower(name), id")
+                .bind("name", name)
+                .map(DbArtists::toArtist)
+                .all();
+    }
+
+    @Override
     public Mono<Artist> find(String id) {
         return client.sql("SELECT id, name, kind, kind_source FROM track_artists WHERE id = :id")
                 .bind("id", id)

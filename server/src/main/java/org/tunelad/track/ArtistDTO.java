@@ -11,7 +11,7 @@ public record ArtistDTO(
 		String name,
 		@Schema(description = "Absent while the artist is not classified", nullable = true)
 		ArtistKind kind,
-		@Schema(description = "Provenance of the kind: `declared` when an Account set it, else the id of the source that found it (`thesession`); absent while the artist is not classified", nullable = true, example = "declared")
+		@Schema(description = "Provenance of the kind: `declared` when an Account set it, else the id of the source that found it (`declared-bands` for a Band recognised from a declared Band of the same name, `thesession`); absent while the artist is not classified", nullable = true, example = "declared")
 		String kindSource,
 		@Schema(description = "The musicians of a band, ordered by name; empty for anything else")
 		List<Ref> members,
