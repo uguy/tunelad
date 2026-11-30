@@ -90,7 +90,7 @@ Who set a stored value: an Account (declared) or a source such as the file's tag
 _Avoid_: Origin, author
 
 **Session recording**:
-A Track declared by an Account to come from a live session rather than a release, so it belongs to no Album and none is looked for. Declared, never inferred: a Track whose Album is simply not known yet is not a Session recording.
+A Track declared by an Account to come from a live session rather than a release, so it belongs to no Album and none is looked for. Declared, never inferred: a Track whose Album is simply not known yet is not a Session recording. Declared at upload, for a file or a whole imported directory.
 _Avoid_: Live track, unreleased track
 
 **Catalogue Track**:

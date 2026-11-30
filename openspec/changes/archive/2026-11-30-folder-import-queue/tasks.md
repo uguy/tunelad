@@ -25,7 +25,7 @@
 
 ## 5. Docs and wrap-up
 
-- [ ] 5.1 Update `GLOSSARY.md` if a term changed (Session recording, Album hint)
-- [ ] 5.2 Update `README.adoc` features: import of a directory
-- [ ] 5.3 Run `./mvnw clean verify` until green
-- [ ] 5.4 Archive the change on the branch, push and open the PR titled `feat(track): import a directory of audio files with a queue`, body with `Closes #866`
+- [x] 5.1 Update `GLOSSARY.md` if a term changed (Session recording, Album hint)
+- [x] 5.2 Update `README.adoc` features: import of a directory
+- [x] 5.3 Run `./mvnw clean verify` until green
+- [x] 5.4 Archive the change on the branch, push and open the PR titled `feat(track): import a directory of audio files with a queue`, body with `Closes #866`
