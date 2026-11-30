@@ -14,12 +14,16 @@ import org.tunelad.infrastructure.TransactionalEvents;
 import org.tunelad.media.MediaStore;
 import org.tunelad.set.SetCatalog;
 import org.tunelad.set.SetDTO;
+import org.tunelad.track.AlbumDTO;
+import org.tunelad.track.ArtistDTO;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.command.AddCatalogueTrack;
 import org.tunelad.track.command.AddTrackCommand;
 import org.tunelad.track.command.AttachAudio;
 import org.tunelad.track.command.ApplyTags;
+import org.tunelad.track.command.ClassifyArtist;
+import org.tunelad.track.command.FillAlbum;
 import org.tunelad.track.command.AttachSet;
 import org.tunelad.track.command.DeleteTrackCommand;
 import org.tunelad.track.command.PerformanceInput;
@@ -33,7 +37,11 @@ import org.tunelad.track.event.TrackUpdated;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import reactor.util.function.Tuple2;
+import reactor.util.function.Tuples;
+
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -49,6 +57,8 @@ class DefaultTrackService implements TrackService {
 
     private final Albums albums;
 
+    private final ArtistService artistService;
+
     private final AlbumMapper albumMapper;
 
     private final MediaStore mediaStore;
@@ -60,12 +70,13 @@ class DefaultTrackService implements TrackService {
     /** For uploads, whose transaction covers only part of the work; the other methods use the annotation. */
     private final TransactionalOperator transactionalOperator;
 
-    DefaultTrackService(TrackMapper trackMapper, Tracks tracks, Artists artists, Albums albums, AlbumMapper albumMapper, MediaStore mediaStore,
+    DefaultTrackService(TrackMapper trackMapper, Tracks tracks, Artists artists, Albums albums, ArtistService artistService, AlbumMapper albumMapper, MediaStore mediaStore,
                         SetCatalog sets, TransactionalEvents events, @Qualifier(ReactiveTransactional.MANAGER) ReactiveTransactionManager transactionManager) {
         this.trackMapper = trackMapper;
         this.tracks = tracks;
         this.artists = artists;
         this.albums = albums;
+        this.artistService = artistService;
         this.albumMapper = albumMapper;
         this.mediaStore = mediaStore;
         this.sets = sets;
@@ -119,7 +130,8 @@ class DefaultTrackService implements TrackService {
 
         var saveAndAnnounce = artists.findOrCreate(command.artist())
                 .doOnNext(track::setArtist)
-                .then(Mono.defer(() -> tracks.save(track)))
+                .then(Mono.defer(() -> storeAlbum(track, false)))
+                .flatMap(changed -> tracks.save(track).flatMap(saved -> announceAlbums(changed).thenReturn(saved)))
                 .map(trackMapper::toDto)
                 // Published within the transaction: module listeners only see it once the track is committed
                 .flatMap(dto -> tracks.createdAt(dto.id()).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
@@ -267,7 +279,8 @@ class DefaultTrackService implements TrackService {
                             track.setAlbum(blankToNull(command.album()));
                             // Whatever an edit leaves, tags read from the audio must not take it back
                             track.setProvidedTextFields(new java.util.ArrayList<>(List.of("title", "description", "artist", "album")));
-                            return tracks.save(track);
+                            return storeAlbum(track, false)
+                                    .flatMap(changed -> tracks.save(track).flatMap(saved -> announceAlbums(changed).thenReturn(saved)));
                         }))
                 .map(trackMapper::toDto)
                 .flatMap(updated -> events.publish(new TrackUpdated(updated)).thenReturn(updated));
@@ -362,32 +375,109 @@ class DefaultTrackService implements TrackService {
                                 track.setArtist(artist);
                                 return tagsChanged || artistChanged;
                             }).defaultIfEmpty(tagsChanged);
-                    return artistStep.flatMap(anyChange -> hintedAlbum(track)
-                                    .map(hinted -> {
-                                        track.setAlbum(hinted.getTitle());
-                                        track.setAlbumId(hinted.getId());
-                                        return java.util.Optional.of(hinted);
-                                    })
-                                    .defaultIfEmpty(java.util.Optional.empty())
-                                    .flatMap(hinted -> anyChange || hinted.isPresent() ? tracks.save(track)
-                                            .flatMap(saved -> hinted.isEmpty() ? Mono.just(saved)
-                                                    : events.publish(new AlbumChanged(albumMapper.toDto(hinted.get(), List.of()))).thenReturn(saved))
-                                            : Mono.<Track>empty()));
+                    return artistStep.flatMap(anyChange -> {
+                        var hinted = hintApplies(track);
+                        if (hinted) {
+                            track.setAlbum(track.getAlbumHint());
+                        }
+                        // Nothing changed and the Track is on its Album already: nothing to store or announce
+                        if (!anyChange && !hinted && (track.getAlbum() == null || track.getAlbumId() != null)) {
+                            return Mono.<Track>empty();
+                        }
+                        return storeAlbum(track, hinted)
+                                .flatMap(albumIds -> tracks.save(track).flatMap(saved -> announceAlbums(albumIds).thenReturn(saved)));
+                    });
                 })
                 .map(trackMapper::toDto)
                 .flatMap(updated -> events.publish(new TrackUpdated(updated)).thenReturn(updated));
     }
 
-    /**
-     * The Album the Track's hint names, found or created for the Track's Artist, when the Track may take it: it has
-     * no Album (from an Account or the tags), is not a Session recording and has an Artist (an Album has one).
-     */
-    private Mono<Album> hintedAlbum(Track track) {
-        if (track.getAlbumHint() == null || track.isSessionRecording() || track.getProvidedTextFields().contains("album")
-                || track.getAlbum() != null || track.getAlbumId() != null || track.getArtist() == null) {
-            return Mono.empty();
+    @ReactiveTransactional
+    @Override
+    public Mono<AlbumDTO> execute(FillAlbum command) {
+        if (command.source() == null || command.source().isBlank()) {
+            return Mono.error(new BadRequestException("A found value needs its source."));
         }
-        return albums.findOrCreate(track.getArtist(), track.getAlbumHint());
+        var coverUrl = blankToNull(command.coverUrl());
+        // Whether the Album existed, to announce a created one even when the source knew nothing about it
+        Mono<Tuple2<Album, Boolean>> target;
+        if (command.albumId() != null) {
+            target = albums.findById(command.albumId()).map(album -> Tuples.of(album, false));
+        } else if (blankToNull(command.title()) == null) {
+            return Mono.error(new BadRequestException("An album needs a title."));
+        } else {
+            var title = command.title().strip();
+            target = artists.findOrCreate(command.artist()).map(Optional::of).defaultIfEmpty(Optional.empty())
+                    .flatMap(artist -> albums.findByArtistAndTitle(artist.map(Artist::id).orElse(null), title)
+                            .map(album -> Tuples.of(album, false))
+                            .switchIfEmpty(Mono.defer(() -> albums.findOrCreate(artist.orElse(null), title)
+                                    .map(album -> Tuples.of(album, true)))));
+        }
+        return target.flatMap(found -> albums.fill(found.getT1().getId(), coverUrl, command.releaseDate(), command.source(), command.outranks())
+                .flatMap(changed -> albums.findById(found.getT1().getId())
+                        .map(album -> albumMapper.toDto(album, List.of()))
+                        .flatMap(dto -> changed || found.getT2() ? events.publish(new AlbumChanged(dto)).thenReturn(dto) : Mono.just(dto))));
+    }
+
+    @Override
+    public Mono<ArtistDTO> execute(ClassifyArtist command) {
+        return artistService.classify(command);
+    }
+
+    /**
+     * Whether the Track's hint gives its Album: it has no Album (from an Account or the tags) and is not a Session
+     * recording. An Album needs no Artist.
+     */
+    private static boolean hintApplies(Track track) {
+        return track.getAlbumHint() != null && !track.isSessionRecording() && !track.getProvidedTextFields().contains("album")
+                && track.getAlbum() == null && track.getAlbumId() == null;
+    }
+
+    /**
+     * Puts the Track on the Album its title and Artist name, found or created (the Album has no Artist when the Track
+     * has none), and takes it off the Album a changed title or Artist leaves; with no title it is on none, and the
+     * Album it leaves is kept. A Session recording and a Track on a place of a Catalogue are left as they are.
+     * Best effort: a failure is logged and leaves the Track's Album as it was, the upload or the tags still apply.
+     * Emits the ids of the Albums whose Tracks changed, for {@link #announceAlbums}. With {@code adoptTitle}, the
+     * Track takes the title of the Album it is put on (the first spelling is the one all of them show).
+     */
+    private Mono<List<String>> storeAlbum(Track track, boolean adoptTitle) {
+        if (track.isSessionRecording() || track.isCatalogue() || track.getAlbumPosition() != null) {
+            return Mono.just(List.of());
+        }
+        var former = track.getAlbumId();
+        var title = blankToNull(track.getAlbum());
+        Mono<List<String>> stored;
+        if (title == null) {
+            track.setAlbumId(null);
+            stored = Mono.just(former == null ? List.of() : List.of(former));
+        } else {
+            stored = albums.findOrCreate(track.getArtist(), title).map(album -> {
+                track.setAlbumId(album.getId());
+                if (adoptTitle) {
+                    track.setAlbum(album.getTitle());
+                }
+                var changed = new java.util.ArrayList<String>();
+                changed.add(album.getId());
+                if (former != null && !former.equals(album.getId())) {
+                    changed.add(former);
+                }
+                return (List<String>) changed;
+            });
+        }
+        return stored.onErrorResume(error -> {
+            log.warn("Could not store the album of track {}", track.getId(), error);
+            track.setAlbumId(former);
+            return Mono.just(List.of());
+        });
+    }
+
+    /** Publishes {@link AlbumChanged} for each Album, as it now is, so listings of its Tracks refresh. */
+    private Mono<Void> announceAlbums(List<String> albumIds) {
+        return Flux.fromIterable(albumIds)
+                .concatMap(albumId -> albums.findById(albumId)
+                        .flatMap(album -> events.publish(new AlbumChanged(albumMapper.toDto(album, List.of())))))
+                .then();
     }
 
     @ReactiveTransactional
@@ -432,7 +522,10 @@ class DefaultTrackService implements TrackService {
                     provided.add("title");
                     if (track.getArtist() != null) provided.add("artist");
                     track.setProvidedTextFields(provided.stream().distinct().collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new)));
-                    return tracks.save(track);
+                    // The Track now says the title of the Album it is on, as a tagged upload's does: Enrichment asks sources by it
+                    return (track.getAlbumId() == null ? Mono.just(track) : albums.findById(track.getAlbumId())
+                            .doOnNext(album -> track.setAlbum(album.getTitle())).thenReturn(track))
+                            .flatMap(tracks::save);
                 })
                 .map(trackMapper::toDto)
                 // NewTrackSaved so the audio is tagged, identified and indexed like an upload's (Identification

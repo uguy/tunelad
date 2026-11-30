@@ -9,7 +9,7 @@ import java.time.LocalDate;
 public record AlbumSearchResult(
         String id,
         String title,
-        String artist,
+        @Schema(description = "Absent when the album has no artist", nullable = true) String artist,
         @Schema(nullable = true) String coverUrl,
         @Schema(nullable = true) LocalDate releaseDate) {
 

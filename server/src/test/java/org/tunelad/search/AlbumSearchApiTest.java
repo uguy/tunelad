@@ -70,9 +70,13 @@ class AlbumSearchApiTest extends AbstractApiTest {
     }
 
     private void createAlbums(String... titles) {
+        var made = new java.util.HashMap<String, Integer>();
         for (var title : titles) {
+            // One Artist has one Album of a title: a repeated title comes from another Artist
+            var seen = made.merge(title, 1, Integer::sum);
+            var artist = seen == 1 ? "Dervish" : "Dervish " + seen;
             client.post().uri("/api/albums").headers(h -> h.setBearerAuth(UPLOADER_TOKEN))
-                    .contentType(MediaType.APPLICATION_JSON).bodyValue(Map.of("title", title, "artist", "Dervish"))
+                    .contentType(MediaType.APPLICATION_JSON).bodyValue(Map.of("title", title, "artist", artist))
                     .exchange().expectStatus().isCreated();
         }
         await().atMost(Duration.ofSeconds(10)).until(() -> search("", "").items().size() == titles.length);

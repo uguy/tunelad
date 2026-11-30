@@ -9,6 +9,8 @@ import org.tunelad.track.internal.Artists;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
@@ -45,23 +47,45 @@ class DbAlbums implements Albums {
 
     @Override
     public Mono<Album> findByArtistAndTitle(String artistId, String title) {
-        return hydrate(repository.findAllByArtistIdAndTitleIgnoreCaseOrderById(artistId, title)).next();
+        return hydrate(repository.findAllByArtistAndTitle(artistId == null ? "" : artistId, title)).next();
     }
 
     @Override
     public Mono<Album> findOrCreate(Artist artist, String title) {
+        var cleaned = title.strip();
+        var artistId = artist == null ? null : artist.id();
         // Two uploads of one folder are tagged at the same time: the lock, held until the transaction ends, makes the
         // second one find the Album the first created
         return client.sql("SELECT pg_advisory_xact_lock(hashtext(:key))")
-                .bind("key", "track_albums:" + artist.id() + ":" + title.toLowerCase(java.util.Locale.ROOT))
+                .bind("key", "track_albums:" + (artistId == null ? "" : artistId) + ":" + cleaned.toLowerCase(java.util.Locale.ROOT))
                 .fetch().rowsUpdated()
-                .then(Mono.defer(() -> findByArtistAndTitle(artist.id(), title)))
+                .then(Mono.defer(() -> findByArtistAndTitle(artistId, cleaned)))
+                // The unique index is the last word: when another transaction created the Album meanwhile, insert nothing and select it
                 .switchIfEmpty(Mono.defer(() -> {
-                    var album = new Album();
-                    album.setTitle(title);
-                    album.setArtist(artist);
-                    return save(album);
+                    var insert = client.sql("INSERT INTO track_albums (id, version, title, artist_id) VALUES (:id, 1, :title, :artist) ON CONFLICT DO NOTHING")
+                            .bind("id", UUID.randomUUID().toString()).bind("title", cleaned);
+                    insert = artistId == null ? insert.bindNull("artist", String.class) : insert.bind("artist", artistId);
+                    return insert.fetch().rowsUpdated().then(Mono.defer(() -> findByArtistAndTitle(artistId, cleaned)));
                 }));
+    }
+
+    @Override
+    public Mono<Boolean> fill(String id, String coverUrl, LocalDate releaseDate, String source, Collection<String> outranks) {
+        // Conditional updates: a concurrent run or an Account's edit cannot be overwritten
+        var cover = coverUrl == null ? Mono.just(0L) : update("cover_url", "cover_source", id, coverUrl, source, outranks);
+        var date = releaseDate == null ? Mono.just(0L) : update("release_date", "release_date_source", id, releaseDate, source, outranks);
+        return cover.zipWith(date, Long::sum).map(changed -> changed > 0);
+    }
+
+    private Mono<Long> update(String column, String sourceColumn, String id, Object value, String source, Collection<String> outranks) {
+        var replaceable = outranks.isEmpty() ? "" : " OR " + sourceColumn + " IN (:outranks)";
+        var spec = client.sql("UPDATE track_albums SET " + column + " = :value, " + sourceColumn + " = :source, version = version + 1 WHERE id = :id AND ("
+                        + column + " IS NULL" + replaceable + ")")
+                .bind("value", value).bind("source", source).bind("id", id);
+        if (!outranks.isEmpty()) {
+            spec = spec.bind("outranks", outranks);
+        }
+        return spec.fetch().rowsUpdated();
     }
 
     @Override

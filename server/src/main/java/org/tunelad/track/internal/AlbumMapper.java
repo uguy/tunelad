@@ -13,6 +13,12 @@ class AlbumMapper {
     AlbumDTO toDto(Album album, List<TrackDTO> tracks) {
         var artist = album.getArtist();
         return new AlbumDTO(album.getId(), album.getTitle(), artist == null ? null : artist.name(), album.getArtistId(),
-                album.getCoverUrl(), album.getReleaseDate(), tracks);
+                album.getCoverUrl(), album.getReleaseDate(), provenance(album.getCoverUrl(), album.getCoverSource()),
+                provenance(album.getReleaseDate(), album.getReleaseDateSource()), tracks);
+    }
+
+    /** What the API says of a value's Provenance: absent without a value, `declared` when no source is recorded. */
+    static String provenance(Object value, String source) {
+        return value == null ? null : source == null ? "declared" : source;
     }
 }

@@ -110,12 +110,13 @@ class AlbumHintTest extends AbstractApiTest {
     }
 
     @Test
-    void a_hint_cannot_make_an_album_without_an_artist() {
+    void a_hint_without_an_artist_makes_an_album_with_no_artist() {
         var uploaded = uploadTagged("one.mp3", Map.of("title", "One"), Map.of("albumHint", "Live at Doolin"));
 
-        var track = tagged(uploaded, "One");
+        tagged(uploaded, "One");
 
-        assertThat(track.album()).isNull();
-        assertThat(count("track_albums", null)).isZero();
+        await().atMost(Duration.ofSeconds(20)).until(() -> getTrack(uploaded.id()).albumId() != null);
+        assertThat(getTrack(uploaded.id()).album()).isEqualTo("Live at Doolin");
+        assertThat(count("track_albums", "artist_id IS NULL")).isEqualTo(1);
     }
 }

@@ -4,6 +4,8 @@ import org.tunelad.track.command.AddCatalogueTrack;
 import org.tunelad.track.command.AttachAudio;
 import org.tunelad.track.command.AddTrackCommand;
 import org.tunelad.track.command.ApplyTags;
+import org.tunelad.track.command.ClassifyArtist;
+import org.tunelad.track.command.FillAlbum;
 import org.tunelad.track.command.AttachSet;
 import org.tunelad.track.command.DeleteTrackCommand;
 import org.tunelad.track.command.ProposePerformances;
@@ -41,6 +43,24 @@ public interface TrackService {
      * audio, and returns the track. Completes empty when nothing changed, or when the track no longer exists.
      */
     Mono<TrackDTO> execute(ApplyTags command);
+
+    /**
+     * Stores what a source found for an Album: creates it when absent (by Artist and title, ignoring case and
+     * surrounding whitespace), then sets its cover and release date only where they are empty or were found by a
+     * lower-priority source, recording the source as their Provenance. A declared value is never changed. Announces the
+     * Album with an {@code AlbumChanged} event when it was created or changed. Completes empty when the command names
+     * an Album that does not exist; fails with {@code BadRequestException} for a blank source, or a blank title when
+     * no Album is named by id.
+     */
+    Mono<AlbumDTO> execute(FillAlbum command);
+
+    /**
+     * Stores what a source found about an Artist: creates it when absent (by name, ignoring case and surrounding
+     * whitespace), sets its kind and its Band members (as Musicians) only where they are empty or were found by a
+     * lower-priority source, recording the source as their Provenance. A declared kind or member is never changed.
+     * Fails with {@code BadRequestException} for a blank name or source.
+     */
+    Mono<ArtistDTO> execute(ClassifyArtist command);
 
     /**
      * Gives a Track without a Set the Set of the command, with its Performances identified at the offsets, and returns

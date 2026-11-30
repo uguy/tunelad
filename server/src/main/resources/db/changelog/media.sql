@@ -40,3 +40,14 @@ CREATE TABLE media_renditions
     PRIMARY KEY (file_key)
 );
 --rollback DROP TABLE media_renditions;
+
+--changeset tunelad:media-covers
+-- An Album's cover image, copied from the source that found it. cover_key is the Album's id: no foreign key to the track module.
+CREATE TABLE media_covers
+(
+    cover_key    TEXT  NOT NULL,
+    content_type TEXT  NOT NULL,
+    data         BYTEA NOT NULL,
+    PRIMARY KEY (cover_key)
+);
+--rollback DROP TABLE media_covers;

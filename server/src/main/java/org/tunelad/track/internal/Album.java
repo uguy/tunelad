@@ -30,4 +30,10 @@ public class Album {
 
     private String coverUrl;
     private LocalDate releaseDate;
+
+    /** The source that found the cover; null when an Account set it (declared) or there is none. */
+    private String coverSource;
+
+    /** The source that found the release date; null when an Account set it (declared) or there is none. */
+    private String releaseDateSource;
 }
