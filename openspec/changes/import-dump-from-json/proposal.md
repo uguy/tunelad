@@ -11,7 +11,7 @@ The Tune and Album imports read the CSV files of adactio/TheSession-data through
 - `CsvDump` becomes a generic `JsonDump`; `CsvParser` and its test are deleted once nothing else uses them.
 - The default of `tunelad.tune.dump-url` and `tunelad.track.dump-url` moves to `.../main/json`; the property names stay.
 - Behaviour is otherwise unchanged: same endpoints, same rules (first setting only, skipped rows, rerun and resume), same progress counts. Nothing new is imported (`tune_popularity.json`, `sessions.json`, `events.json` stay unused).
-- No breaking REST API change; the OpenAPI description needs no change (the endpoints, bodies and statuses stay).
+- No breaking REST API change; the OpenAPI descriptions of the two import endpoints name the JSON files, and nothing else about them changes.
 
 ## Capabilities
 

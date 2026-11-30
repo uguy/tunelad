@@ -20,7 +20,7 @@
 - **Mappers take records.** `toTune(TuneSettingRow, aliases)`, the alias map builder and `AlbumDumpImport`'s row reading change signature only; their logic is unchanged.
 - **Config.** Property names unchanged; defaults point at `.../main/json`. The base URL constant moves from `CsvDump.DEFAULT_URL` to `JsonDump.DEFAULT_URL`.
 - **Reactive.** No blocking call is added; decoding happens on the WebClient's event loop as today.
-- **OpenAPI.** Unchanged: no endpoint, schema or status changes.
+- **OpenAPI.** Only the two import endpoints' description texts change, to name the JSON files; no endpoint, schema or status changes.
 
 ## Risks / Trade-offs
 

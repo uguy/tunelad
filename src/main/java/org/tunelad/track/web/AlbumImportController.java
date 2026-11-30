@@ -31,7 +31,7 @@ public class AlbumImportController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	@Operation(summary = "Import the thesession.org recordings dump",
-			description = "Administrators only. Downloads recordings.csv from adactio/TheSession-data and creates the Albums, with their Catalogue Tracks and Performances, "
+			description = "Administrators only. Downloads json/recordings.json from adactio/TheSession-data and creates the Albums, with their Catalogue Tracks and Performances, "
 					+ "that the collection lacks. Artists are found by name or created unclassified. A tune whose thesession.org id is in the Tune catalogue is resolved; "
 					+ "otherwise its Performance stays unresolved with the listed name (Tunes are never created: run the Tune import first). A Track gets a Set only when all its tunes resolve. "
 					+ "What exists already is left unchanged, so running it again resumes an interrupted run. The import runs in the background: read its progress with GET.",
