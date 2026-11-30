@@ -327,3 +327,16 @@ The Tune detail page SHALL show a *Heard in* section listing the Tracks that con
 - **GIVEN** more Tracks than one page contain the Tune
 - **WHEN** a visitor activates *Load more*
 - **THEN** the next Tracks are appended and the button disappears after the last page
+
+### Requirement: Found composer and Reference transcription fill gaps
+The system SHALL set a Tune's author and Reference transcription from a found value only when it is empty, and SHALL NOT replace one an Account provided.
+
+#### Scenario: Empty composer filled
+- **GIVEN** a Tune with no author
+- **WHEN** enrichment finds its composer
+- **THEN** the Tune shows that author
+
+#### Scenario: Declared author kept
+- **GIVEN** a Tune whose author an Account set
+- **WHEN** enrichment finds a different composer
+- **THEN** the author is unchanged
