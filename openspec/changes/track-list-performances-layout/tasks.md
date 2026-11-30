@@ -17,7 +17,7 @@
 
 ## 4. Docs and finish
 
-- [ ] 4.1 Check `GLOSSARY.md` (no term change expected) and `README.adoc` features (update only if user-visible wording applies)
+- [x] 4.1 Check `GLOSSARY.md` (no term change expected) and `README.adoc` features (update only if user-visible wording applies)
 - [ ] 4.2 Run `./mvnw clean verify` and fix failures
 - [ ] 4.3 Archive the change on the branch (`/openspec-archive-change`)
 - [ ] 4.4 Push and open the PR titled `fix(ui): lay out the performances of a track card as a grid`, body with `Closes #887`
