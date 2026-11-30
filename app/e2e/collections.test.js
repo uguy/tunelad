@@ -25,6 +25,18 @@ test('the collections navigation has Favourites and Playlists only', async ({ pa
 	await expect(nav.getByRole('link', { name: 'Albums' })).toHaveCount(0);
 });
 
+test('the collection links are bounded segments and Log in to upload sits on the title row', async ({
+	page
+}) => {
+	await page.goto('/tracks');
+
+	const title = await page.getByRole('heading', { name: 'Tracks' }).boundingBox();
+	const action = await page.getByRole('link', { name: 'Log in to upload' }).boundingBox();
+	expect(Math.abs(title.y + title.height / 2 - (action.y + action.height / 2))).toBeLessThan(8);
+	const nav = page.getByRole('navigation', { name: 'collections' });
+	await expect(nav).toHaveCSS('border-top-width', '1px');
+});
+
 test('the albums page is gone', async ({ page }) => {
 	await page.goto('/tracks/albums');
 
