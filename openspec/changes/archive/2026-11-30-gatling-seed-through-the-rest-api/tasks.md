@@ -18,5 +18,5 @@
 - [ ] 4.3 Commit: `docs(load): explain how to seed the database`
 
 ## 5. Finish
-- [ ] 5.1 Run `./mvnw clean verify` (the load module must stay out of it)
-- [ ] 5.2 Archive the change on the branch, then open the PR titled `feat(load): seed the database through the rest api` with `Closes #927` in the body
+- [x] 5.1 Run `./mvnw clean verify` (the load module must stay out of it)
+- [x] 5.2 Archive the change on the branch, then open the PR titled `feat(load): seed the database through the rest api` with `Closes #927` in the body
