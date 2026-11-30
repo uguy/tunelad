@@ -23,7 +23,7 @@
 
 ## 5. End to end and docs
 
-- [ ] 5.1 Integration test: upload with tags, stub source, Album/Artist/Tune appear and live events fire; verify it passes
+- [x] 5.1 Integration test: upload with tags, stub source, Album/Artist/Tune appear and live events fire; verify it passes
 - [x] 5.2 Update `GLOSSARY.md` (Source, Provenance extended) and the README features line if user-visible; verify the diff
 - [ ] 5.3 Run `./mvnw clean verify`; verify it passes
 - [ ] 5.4 Open the PR titled `feat(enrichment): fill albums, artists and tunes from sources` with `Closes #867` in the body

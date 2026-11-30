@@ -522,7 +522,10 @@ class DefaultTrackService implements TrackService {
                     provided.add("title");
                     if (track.getArtist() != null) provided.add("artist");
                     track.setProvidedTextFields(provided.stream().distinct().collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new)));
-                    return tracks.save(track);
+                    // The Track now says the title of the Album it is on, as a tagged upload's does: Enrichment asks sources by it
+                    return (track.getAlbumId() == null ? Mono.just(track) : albums.findById(track.getAlbumId())
+                            .doOnNext(album -> track.setAlbum(album.getTitle())).thenReturn(track))
+                            .flatMap(tracks::save);
                 })
                 .map(trackMapper::toDto)
                 // NewTrackSaved so the audio is tagged, identified and indexed like an upload's (Identification
