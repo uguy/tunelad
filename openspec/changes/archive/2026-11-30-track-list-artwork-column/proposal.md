@@ -12,7 +12,7 @@ audit of the Track list (#880).
 ## What Changes
 
 - The Track card no longer has a left artwork column; its content spans the full card width in every state.
-- The artwork shrinks to a 56px square in the header row, next to the play button, and is shown at every screen width.
+- The artwork shrinks to a 56px square in the header row, next to the play button, and is shown from 640px up (it narrowed the title on a phone).
 - The expanded details (Set, Performances, edit form) and the comments use the full card width, with no layout jump
   when toggling More/Less.
 

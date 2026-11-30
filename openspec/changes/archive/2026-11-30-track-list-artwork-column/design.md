@@ -15,7 +15,7 @@ Everything is therefore indented by the square, which is hidden under `sm`.
 ## Decisions
 
 - Remove the artwork column and make the card a plain column (`flex-col`). The artwork becomes a `h-14 w-14 shrink-0
-  rounded-sm` element inside the header row, after the play button, always visible. Rejected: keeping the column but
+  rounded-sm` element inside the header row, after the play button, from `sm` up (under it the title needs the room). Rejected: keeping the column but
   shrinking it, which still indents the details by its width.
 - The artwork stays `aria-hidden` (decorative).
 - On a phone the header row already wraps (title below, actions indented `pl-14`); the indent is adjusted to the play

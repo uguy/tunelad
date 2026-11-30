@@ -142,7 +142,7 @@ test('a track card shows the title above the owner and a one-line tune preview o
 // --- Requirement: Track card layout (track spec) ------------------------------------------------------------
 
 for (const width of [1280, 375]) {
-	test(`track card uses the full width and keeps a small artwork at ${width} px`, async ({
+	test(`track card uses the full width and keeps a small artwork on wide screens at ${width} px`, async ({
 		page
 	}) => {
 		await page.setViewportSize({ width, height: 800 });
@@ -151,9 +151,15 @@ for (const width of [1280, 375]) {
 		const title = card.getByTestId('track-title');
 		await expect(title).toBeVisible();
 
-		const artwork = await card.getByTestId('track-artwork').boundingBox();
-		expect(artwork.width).toBeLessThanOrEqual(64);
-		expect(artwork.height).toBeLessThanOrEqual(64);
+		// A small artwork beside the play button from 640 px up; none on a phone, where the title needs the room
+		const artwork = card.getByTestId('track-artwork');
+		if (width >= 640) {
+			const box = await artwork.boundingBox();
+			expect(box.width).toBeLessThanOrEqual(64);
+			expect(box.height).toBeLessThanOrEqual(64);
+		} else {
+			await expect(artwork).toBeHidden();
+		}
 
 		const titleLeft = (await title.boundingBox()).x;
 		await card.getByRole('button', { name: /detail button/ }).click();

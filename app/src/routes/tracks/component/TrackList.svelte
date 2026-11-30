@@ -365,7 +365,7 @@
 						</button>
 
 						<div
-							class="h-14 w-14 shrink-0 rounded-sm"
+							class="hidden h-14 w-14 shrink-0 rounded-sm sm:block"
 							style:background-image={artworkGradient(track.id)}
 							aria-hidden="true"
 							data-testid="track-artwork"
@@ -415,7 +415,7 @@
 						</div>
 
 						<!-- Below the title on a phone (indented under it), beside it from `sm` up -->
-						<div class="flex basis-full items-center gap-3 pl-[7.75rem] sm:basis-auto sm:pl-0">
+						<div class="flex basis-full items-center gap-3 pl-14 sm:basis-auto sm:pl-0">
 							<FavouriteButton trackId={track.id} title={track.title} />
 							<AddToPlaylist trackId={track.id} title={track.title} />
 
