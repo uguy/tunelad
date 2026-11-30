@@ -9,7 +9,7 @@ with their tunes. Prefer idiomatic use of these tools over shortcuts.
 - `server/src/main/resources/db/changelog` - Liquibase changelogs
 - `app/` - SvelteKit + Tailwind frontend; shared state in `app/src/lib/*.svelte.ts`
 - `load` - Gatling simulations (opt-in `load` profile, outside the CI gate)
-- `sidecar/identification` - separate Node service for audio identification
+- `sidecar/identification` - separate Rust service for audio identification (`cargo fmt`, `cargo clippy -D warnings`, `cargo test`; CI job `sidecar`)
 - `openspec/specs/<module>` - current behaviour per module; `openspec/changes` - changes in flight
 - `GLOSSARY.md`, `docs/adr/` - domain language and decisions
 

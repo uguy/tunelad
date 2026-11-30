@@ -31,3 +31,12 @@ updates:
       interval: "daily"
     cooldown:
       default-days: 7
+
+  # Maintain dependencies for the identification sidecar (rust)
+  - package-ecosystem: "cargo"
+    directory: "/sidecar/identification"
+    target-branch: main
+    schedule:
+      interval: "daily"
+    cooldown:
+      default-days: 7

@@ -19,8 +19,12 @@ services:
   identification:
     container_name: identification
     build: ./sidecar/identification
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     volumes:
       - identification-data:/data
+    depends_on:
+      - otel-collector
     ports:
       - '8090:8090'
 

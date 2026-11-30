@@ -1,0 +1,14 @@
+[package]
+name = "cadence_transcriptor"
+version = "0.1.0"
+edition = "2021"
+description = "Spectral analysis of Cadence's note decoder (transcriptor/rust, commit 90149e9), native library build"
+repository = "https://github.com/Batpapa/Cadence"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+rustfft = "6.4"
