@@ -1,6 +1,7 @@
 package org.tunelad.tune;
 
 import org.tunelad.account.AccountRef;
+import org.tunelad.tune.command.FillTune;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -21,4 +22,10 @@ public interface TuneCatalog {
 	 * Empty, never an error, when thesession.org has no such Tune or cannot be reached.
 	 */
 	Mono<TuneDTO> findOrImport(AccountRef owner, int sourceId);
+
+	/**
+	 * Sets the author and Reference transcription of the Tune only where it has none: never replaces one, and an
+	 * Account's is never taken back. Announces {@code TuneChanged} when something was set. Empty when no such Tune.
+	 */
+	Mono<TuneDTO> execute(FillTune command);
 }

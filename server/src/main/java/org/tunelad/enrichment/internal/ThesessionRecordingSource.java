@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import org.tunelad.tune.DanceType;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import tools.jackson.databind.JsonNode;
@@ -57,6 +58,45 @@ class ThesessionRecordingSource implements EnrichmentSource {
     @Override
     public Mono<ArtistFinding> findArtist(String name) {
         return Mono.empty();
+    }
+
+    /**
+     * The tunes of the recording's track at this place: each with the Reference transcription thesession.org gives it.
+     * thesession.org publishes no composer for a tune, so the author stays unknown. Fails like {@link #findRecording},
+     * and when thesession.org fails on a tune.
+     */
+    @Override
+    public Flux<TuneFinding> findTunes(String artist, String album, int position) {
+        return findRecording(artist, album)
+                .flatMapMany(recording -> position < 1 || position > recording.tracks().size()
+                        ? Flux.empty() : Flux.fromIterable(recording.tracks().get(position - 1)))
+                .concatMap(this::tune);
+    }
+
+    private Mono<TuneFinding> tune(int sourceId) {
+        return client.get().uri("/tunes/{id}?format=json", sourceId).retrieve().bodyToMono(JsonNode.class)
+                .timeout(timeout)
+                .flatMap(json -> Mono.justOrEmpty(toTune(sourceId, json)))
+                .onErrorResume(WebClientResponseException.class,
+                        error -> error.getStatusCode().isSameCodeAs(HttpStatus.NOT_FOUND) ? Mono.empty() : Mono.error(error));
+    }
+
+    static TuneFinding toTune(int sourceId, JsonNode json) {
+        var name = json.path("name").asText("").trim();
+        var type = DanceType.fromValue(json.path("type").asText(null));
+        var setting = json.path("settings").path(0);
+        var body = setting.path("abc").asText(null);
+        if (name.isEmpty() || type.isEmpty() || body == null) {
+            return new TuneFinding(sourceId, null, null);
+        }
+        return new TuneFinding(sourceId, null, abc(name, type.get(), setting.path("key").asText(null), body));
+    }
+
+    /** A complete ABC tune: thesession.org settings are only the notes (as the Tune import builds it). */
+    static String abc(String name, DanceType type, String key, String body) {
+        var abcKey = key == null || key.isBlank() ? "C" : key.replace("major", "").replace("minor", "m")
+                .replace("dorian", "dor").replace("mixolydian", "mix").replace("lydian", "lyd").replace("phrygian", "phr");
+        return "X:1\nT:" + name + "\nM:" + type.meter() + "\nL:1/8\nK:" + abcKey + "\n" + body.replace("\r\n", "\n").replace("!", "\n");
     }
 
     /**

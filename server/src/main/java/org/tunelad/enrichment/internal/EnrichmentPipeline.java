@@ -4,12 +4,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.tunelad.account.AccountRef;
 import org.tunelad.media.CoverStore;
 import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.command.ClassifyArtist;
 import org.tunelad.track.command.FillAlbum;
+import org.tunelad.tune.TuneCatalog;
+import org.tunelad.tune.TuneDTO;
+import org.tunelad.tune.command.FillTune;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -42,20 +46,23 @@ class EnrichmentPipeline {
 
     private final CoverStore coverStore;
 
+    private final TuneCatalog tuneCatalog;
+
     private final Duration timeout;
 
     @Autowired
     EnrichmentPipeline(ObjectProvider<EnrichmentSource> available, TrackService tracks, CoverFetcher covers,
-                       CoverStore coverStore, EnrichmentProperties properties) {
-        this(ordered(available.orderedStream().toList(), properties.sources()), tracks, covers, coverStore, properties.timeout());
+                       CoverStore coverStore, TuneCatalog tuneCatalog, EnrichmentProperties properties) {
+        this(ordered(available.orderedStream().toList(), properties.sources()), tracks, covers, coverStore, tuneCatalog, properties.timeout());
     }
 
     EnrichmentPipeline(List<EnrichmentSource> sources, TrackService tracks, CoverFetcher covers, CoverStore coverStore,
-                       Duration timeout) {
+                       TuneCatalog tuneCatalog, Duration timeout) {
         this.sources = List.copyOf(sources);
         this.tracks = tracks;
         this.covers = covers;
         this.coverStore = coverStore;
+        this.tuneCatalog = tuneCatalog;
         this.timeout = timeout;
     }
 
@@ -79,7 +86,9 @@ class EnrichmentPipeline {
         return Mono.defer(() -> album(track))
                 .onErrorResume(error -> logged("album of track " + track.id(), error))
                 .then(Mono.defer(() -> artist(track)))
-                .onErrorResume(error -> logged("artist of track " + track.id(), error));
+                .onErrorResume(error -> logged("artist of track " + track.id(), error))
+                .then(Mono.defer(() -> tunes(track)))
+                .onErrorResume(error -> logged("tunes of track " + track.id(), error));
     }
 
     /** A Session recording is never given an Album, so none is searched; neither is a Track on no stored Album. */
@@ -125,6 +134,45 @@ class EnrichmentPipeline {
                 .flatMap(answer -> tracks.execute(new ClassifyArtist(name, answer.finding().kind(), answer.finding().members(),
                         answer.source().id(), outranked(answer.source()))))
                 .then();
+    }
+
+    /**
+     * Stores the Tunes a source lists for the Track's place on its Album that the catalogue lacks, for the Track's owner
+     * like an Account's import, and fills the gaps in their author and Reference transcription. Asked only when a
+     * Performance of the Track is unresolved or a Tune it resolves to lacks an author or a transcription. Performances
+     * are never linked to the Tunes found: that is Identification's job.
+     */
+    private Mono<Void> tunes(TrackDTO track) {
+        var album = track.album();
+        if (track.sessionRecording() || track.owner() == null || track.albumPosition() == null || album == null || album.isBlank()) {
+            return Mono.empty();
+        }
+        var owner = new AccountRef(track.owner().id(), track.owner().displayName(), false);
+        int position = track.albumPosition();
+        return needsTunes(track)
+                .filter(needed -> needed)
+                .flatMap(needed -> firstAnswer(source -> source.findTunes(track.artist(), album, position).collectList(),
+                        findings -> !findings.isEmpty()))
+                .flatMapMany(answer -> Flux.fromIterable(answer.finding()))
+                .concatMap(finding -> tuneCatalog.findOrImport(owner, finding.sourceId())
+                        .flatMap(tune -> tuneCatalog.execute(new FillTune(tune.id(), finding.author(), finding.abc())))
+                        .onErrorResume(error -> logged("tune " + finding.sourceId() + " of track " + track.id(), error).then(Mono.empty())))
+                .then();
+    }
+
+    private Mono<Boolean> needsTunes(TrackDTO track) {
+        if (track.performances() == null) {
+            return Mono.just(false);
+        }
+        if (track.performances().stream().anyMatch(performance -> performance.tuneId() == null)) {
+            return Mono.just(true);
+        }
+        var ids = track.performances().stream().map(performance -> performance.tuneId()).distinct().toList();
+        return tuneCatalog.findAllById(ids).any(EnrichmentPipeline::lacksDetails);
+    }
+
+    private static boolean lacksDetails(TuneDTO tune) {
+        return tune.author() == null || tune.author().isBlank() || tune.abc() == null || tune.abc().isBlank();
     }
 
     private record Answer<T>(EnrichmentSource source, T finding) {

@@ -46,6 +46,32 @@ class Tunes {
 		return value == null ? spec.bindNull(name, String.class) : spec.bind(name, value);
 	}
 
+	/**
+	 * Sets the author and the ABC where they are empty or blank, in one conditional statement so that concurrent runs
+	 * cannot overwrite. Empty when nothing was set (or there is no such Tune).
+	 */
+	Mono<TuneDTO> fillGaps(String id, String author, String abc) {
+		var sets = new ArrayList<String>();
+		var needs = new ArrayList<String>();
+		if (author != null) {
+			sets.add("author = CASE WHEN author IS NULL OR btrim(author) = '' THEN :author ELSE author END");
+			needs.add("author IS NULL OR btrim(author) = ''");
+		}
+		if (abc != null) {
+			sets.add("reference_abc = CASE WHEN reference_abc IS NULL OR btrim(reference_abc) = '' THEN :abc ELSE reference_abc END");
+			needs.add("reference_abc IS NULL OR btrim(reference_abc) = ''");
+		}
+		var spec = client.sql("UPDATE tune_tunes SET " + String.join(", ", sets) + " WHERE id = :id AND ("
+				+ String.join(" OR ", needs) + ")").bind("id", id);
+		if (author != null) {
+			spec = spec.bind("author", author);
+		}
+		if (abc != null) {
+			spec = spec.bind("abc", abc);
+		}
+		return spec.fetch().rowsUpdated().filter(rows -> rows > 0).flatMap(rows -> findById(id));
+	}
+
 	Mono<TuneDTO> findById(String id) {
 		return client.sql("SELECT " + COLUMNS + " FROM tune_tunes WHERE id = :id").bind("id", id).map(Tunes::map).one();
 	}

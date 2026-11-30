@@ -65,7 +65,7 @@ class EnrichmentCoverTest {
     }
 
     private void enrich(EnrichmentSource... sources) {
-        new EnrichmentPipeline(List.of(sources), tracks, fetcher, store, Duration.ofSeconds(1))
+        new EnrichmentPipeline(List.of(sources), tracks, fetcher, store, null, Duration.ofSeconds(1))
                 .enrich(new TrackDTO("t1", "Reels", "Dervish", "Live in Palma", null, null, null, null, List.of(), false, "a1", null, false))
                 .block();
     }

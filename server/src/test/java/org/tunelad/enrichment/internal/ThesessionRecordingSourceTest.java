@@ -33,6 +33,8 @@ class ThesessionRecordingSourceTest {
                     : "{\"q\":\"x\",\"format\":\"json\",\"pages\":0,\"page\":1,\"total\":0,\"recordings\":[]}");
         });
         server.createContext("/recordings/1", exchange -> reply(exchange, 200, fixture("thesession/recording-1.json")));
+        server.createContext("/tunes/150", exchange -> reply(exchange, 200, "{\"id\":150,\"name\":\"Paddy Fahy's\",\"type\":\"reel\",\"settings\":[{\"key\":\"Gmajor\",\"abc\":\"GABc dedB|\"}]}"));
+        server.createContext("/tunes/139", exchange -> reply(exchange, 404, "{}"));
         server.createContext("/recordings/500", exchange -> reply(exchange, 503, ""));
         server.start();
         source = new ThesessionRecordingSource(url(), Duration.ofSeconds(2));
@@ -61,6 +63,31 @@ class ThesessionRecordingSourceTest {
         assertThat(recording.artist()).isEqualTo("Martin Hayes And Dennis Cahill");
         assertThat(recording.tracks().subList(0, 2)).containsExactly(java.util.List.of(150), java.util.List.of(139));
         assertThat(recording.tracks().get(2)).startsWith(841, 5503, 1423);
+    }
+
+    @Test
+    void finds_the_tunes_of_a_track_with_their_transcription_and_no_author() {
+        var tunes = source.findTunes("martin hayes and dennis cahill", "The Lonesome Touch", 1).collectList().block();
+
+        assertThat(tunes).hasSize(1);
+        assertThat(tunes.get(0).sourceId()).isEqualTo(150);
+        assertThat(tunes.get(0).author()).isNull();
+        assertThat(tunes.get(0).abc()).isEqualTo("X:1\nT:Paddy Fahy's\nM:4/4\nL:1/8\nK:G\nGABc dedB|");
+    }
+
+    @Test
+    void a_tune_thesession_does_not_know_is_left_out_and_a_missing_place_has_none() {
+        assertThat(source.findTunes(null, "The Lonesome Touch", 2).collectList().block()).isEmpty();
+        assertThat(source.findTunes(null, "The Lonesome Touch", 99).collectList().block()).isEmpty();
+        assertThat(source.findTunes("Nobody", "Nothing Here", 1).collectList().block()).isEmpty();
+    }
+
+    @Test
+    void a_failing_recording_lookup_fails_the_tunes() {
+        server.removeContext("/recordings/1");
+        server.createContext("/recordings/1", exchange -> reply(exchange, 503, ""));
+
+        assertThatThrownBy(() -> source.findTunes(null, "The Lonesome Touch", 1).collectList().block()).isNotNull();
     }
 
     @Test

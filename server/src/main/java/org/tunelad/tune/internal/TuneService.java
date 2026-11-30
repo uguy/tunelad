@@ -11,6 +11,7 @@ import org.tunelad.tune.DanceType;
 import org.tunelad.tune.TuneCatalog;
 import org.tunelad.tune.TuneDTO;
 import org.tunelad.tune.TunePage;
+import org.tunelad.tune.command.FillTune;
 import org.tunelad.tune.event.TuneChanged;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -73,6 +74,18 @@ public class TuneService implements TuneCatalog {
 					log.warn("Could not find or import thesession.org tune {}: {}", sourceId, error.toString());
 					return Mono.empty();
 				});
+	}
+
+	@Override
+	@ReactiveTransactional
+	public Mono<TuneDTO> execute(FillTune command) {
+		var author = blankToNull(command.author());
+		var abc = blankToNull(command.abc());
+		if (author == null && abc == null) {
+			return tunes.findById(command.tuneId());
+		}
+		return tunes.fillGaps(command.tuneId(), author, abc).flatMap(this::announced)
+				.switchIfEmpty(Mono.defer(() -> tunes.findById(command.tuneId())));
 	}
 
 	/** Announces the Tune once the transaction commits. */

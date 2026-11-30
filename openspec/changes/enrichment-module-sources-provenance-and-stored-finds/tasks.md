@@ -19,11 +19,11 @@
 
 ## 4. Tunes
 
-- [ ] 4.1 `tune::command.FillTune` (author and Reference transcription only when empty) and enrichment's Tune finding via thesession.org; verify tests: empty filled, declared kept, missing Tune stored
+- [x] 4.1 `tune::command.FillTune` (author and Reference transcription only when empty) and enrichment's Tune finding via thesession.org; verify tests: empty filled, declared kept, missing Tune stored
 
 ## 5. End to end and docs
 
 - [ ] 5.1 Integration test: upload with tags, stub source, Album/Artist/Tune appear and live events fire; verify it passes
-- [ ] 5.2 Update `GLOSSARY.md` (Source, Provenance extended) and the README features line if user-visible; verify the diff
+- [x] 5.2 Update `GLOSSARY.md` (Source, Provenance extended) and the README features line if user-visible; verify the diff
 - [ ] 5.3 Run `./mvnw clean verify`; verify it passes
 - [ ] 5.4 Open the PR titled `feat(enrichment): fill albums, artists and tunes from sources` with `Closes #867` in the body

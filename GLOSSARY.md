@@ -86,8 +86,12 @@ The Sets an Account created plus the Sets it added by reference. This is what ot
 A release by one Artist grouping Tracks, with a title and optionally a cover and a release date. Imported from thesession.org recordings or created by hand.
 
 **Provenance**:
-Who set a stored value: an Account (declared) or a source such as the file's tags, thesession.org, Wikipedia or Spotify (found). A found value fills an empty one but never replaces a declared one, and an Account's edit always wins over a later import.
+Who set a stored value: an Account (declared) or a Source (found). A found value fills an empty one but never replaces a declared one, and an Account's edit always wins over a later import. Kept on an Album's cover and release date, an Artist's kind and a Band's members.
 _Avoid_: Origin, author
+
+**Source**:
+A place enrichment asks, in the background, for what a Track lacks: declared data, declared Albums, then thesession.org, Wikipedia and Spotify, in a fixed order. The first Source that answers wins and answers are never merged; a Source that is down is skipped.
+_Avoid_: Provider, origin
 
 **Session recording**:
 A Track declared by an Account to come from a live session rather than a release, so it belongs to no Album and none is looked for. Declared, never inferred: a Track whose Album is simply not known yet is not a Session recording. Declared at upload, for a file or a whole imported directory.

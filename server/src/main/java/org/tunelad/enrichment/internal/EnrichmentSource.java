@@ -1,5 +1,6 @@
 package org.tunelad.enrichment.internal;
 
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 /**
@@ -16,4 +17,12 @@ interface EnrichmentSource {
 
     /** What the source knows of the Artist of this name. */
     Mono<ArtistFinding> findArtist(String name);
+
+    /**
+     * What the source knows of the Tunes on the track of this place (from 1) of the Album of this Artist (null for
+     * none) with this title, in order; empty when it does not know. A source that does not know Tunes keeps this default.
+     */
+    default Flux<TuneFinding> findTunes(String artist, String album, int position) {
+        return Flux.empty();
+    }
 }
