@@ -15,6 +15,15 @@ public interface Artists {
 	 */
 	Mono<Artist> findOrCreate(String name);
 
+	/** The Artist with this name, ignoring case and surrounding whitespace; empty when there is none (nothing is created). */
+	Mono<Artist> findByName(String name);
+
+	/**
+	 * The Bands of this name whose kind an Account declared, ignoring case, surrounding and repeated whitespace,
+	 * punctuation and a leading "The"; ordered by name then id. Empty for a name with nothing left once normalised.
+	 */
+	Flux<Artist> findDeclaredBands(String name);
+
 	/** The Artist with this id; empty when there is none. */
 	Mono<Artist> find(String id);
 

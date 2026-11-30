@@ -32,6 +32,18 @@ public class ArtistService {
         return existing(id).flatMap(this::toDto);
     }
 
+    /** The Artist of this name, with its members; empty when there is none. */
+    @ReactiveTransactional(readOnly = true)
+    public Mono<ArtistDTO> findByName(String name) {
+        return artists.findByName(name).flatMap(this::toDto);
+    }
+
+    /** The Bands an Account declared whose name matches this one ignoring case, whitespace, punctuation and a leading "The". */
+    @ReactiveTransactional(readOnly = true)
+    public Flux<ArtistDTO> findDeclaredBands(String name) {
+        return artists.findDeclaredBands(name).concatMap(this::toDto);
+    }
+
     /** Sets the kind (null unclassifies). Conflicts when that would leave members without a Band or a Band as a member. */
     @ReactiveTransactional
     public Mono<ArtistDTO> setKind(String id, ArtistKind kind) {

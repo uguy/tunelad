@@ -110,6 +110,17 @@ public interface TrackService {
 
     Mono<TrackDTO> findById(String id);
 
+    /** The Artist of this name, ignoring case and surrounding whitespace, with its members; empty when there is none. */
+    Mono<ArtistDTO> findArtist(String name);
+
+    /**
+     * The Bands an Account declared (a Band whose kind a source found is not one) whose name equals {@code name}
+     * ignoring case, surrounding and repeated whitespace, punctuation and a leading "The", each with its members, ordered
+     * by name then id. Empty when the name has nothing left once normalised, and for a Musician, an unclassified Artist
+     * or a Band found by a source.
+     */
+    Flux<ArtistDTO> findDeclaredBands(String name);
+
     /** The tracks with these ids, in no particular order; ids that match no track are ignored. */
     Flux<TrackDTO> findAllById(java.util.Collection<String> ids);
 }
