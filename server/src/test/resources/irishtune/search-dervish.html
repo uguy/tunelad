@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>irishtune.info Album Search and Finder - Irish Traditional Music Tune Index</title>
+<link rel="stylesheet" href="/1.css" title="style">
+<style>
+.match { background-color : #FAFA77; }
+.button { background-color : #DDEEFF; }
+
+/* ================= Album Search: live query health =================
+   Sibling of the Tune Search form (search.php). Same sh- language: a health
+   spine + status chip beside the field and an advice card that previews the
+   *effective* search as you type, without ever mutating the field. Progressive
+   enhancement over the plain GET form (js/album-search.js). Members-only pieces
+   (the "My notes" pill) are emitted by PHP only when logged in. One mode is a
+   pick-list, not a fragment: the Instrument pill swaps the text field for the
+   instrument <select>. Palette/fonts follow 1.css. Light-only, matching site. */
+FORM#album {
+	margin-top: 1ex;
+	margin-bottom: 0.5ex;
+	max-width: 460px;
+}
+DIV.searchform {
+	--brand:#006600; --brand-bright:#009800;
+	--card:#fff; --hairline:#c9d2da; --panel-edge:#b7cfe8;
+	--ink:#141414; --ink-soft:#4a4a4a; --ink-faint:#767676;
+	--ready-ink:#006600; --ready-tint:#e4f5e8; --ready-spine:#009800;
+	--advise-ink:#8a5600; --advise-tint:#fff4d2; --advise-spine:#e0a300;
+	--block-ink:#9e1a1a; --block-tint:#fbe6e4; --block-spine:#d13b33;
+	--neutral-spine:#bcc4cc;
+	/* coaching/advice panel = NOT white so it never
+	   reads as a second field to type into. Was #eaeef3 */
+	--advice-bg:#f1f5f9;
+	/* selection = the old form's blue, re-cast as "your scope/choice" (mode pills).
+	   Kept distinct from the green/amber/red health triad so the two never blur. */
+	--select-ink:#134a86; --select-tint:#def; --select-edge:#5c8fca;
+	--sh-sans:Arial,Helvetica,sans-serif;
+	color:Black; padding:0.5em; margin-left:5px;
+}
+
+/* mode pills — the label alone carries the mode. Sized for legibility. */
+.sh-modes { display:flex; flex-wrap:wrap; gap:.4rem; margin:0 0 .5em; }
+.sh-mode {
+	flex:1; position:relative; cursor:pointer; border:1px solid var(--panel-edge);
+	border-radius:8px; background:var(--card); padding:.5rem .35rem; text-align:center;
+	font-family:var(--sh-sans); font-size:.98rem; line-height:1.15; color:var(--ink-soft);
+	transition:all .15s;
+}
+.sh-mode input { position:absolute; opacity:0; pointer-events:none; }
+.sh-mode:has(input:checked) {
+	border-color:var(--select-edge); color:var(--select-ink); font-weight:bold;
+	background:var(--select-tint);
+}
+.sh-mode:has(input:focus-visible) { outline:2px solid var(--select-edge); outline-offset:2px; }
+.sh-ico { flex:none; }
+/* "My notes" (members, rarely used): compact but legible */
+.sh-mode--notes {
+	flex:0 1 auto; flex-direction:row; align-items:center; gap:.35rem;
+	padding:.5rem .7rem; font-size:.93rem; white-space:nowrap;
+}
+.sh-mode--notes .sh-ico { width:.95em; height:.95em; color:var(--brand); opacity:.78; }
+.sh-mode--notes:has(input:checked) .sh-ico { color:var(--select-ink); opacity:1; }
+
+/* input field with health spine + status chip + magnifier submit. The instrument
+   variant (.sh-field--instr) reuses the same shell around a <select>. */
+.sh-field {
+	position:relative; display:flex; align-items:stretch; background:var(--card);
+	border:1.5px solid var(--panel-edge); border-radius:8px; overflow:hidden;
+	margin:0 0 .5em; transition:border-color .25s, background-color .25s;
+	/* a subtle resting lift marks this white box as THE control to type in */
+	box-shadow:0 1px 2px rgba(20,30,45,.06);
+}
+.sh-spine { width:4px; flex:none; background:var(--neutral-spine); transition:background-color .3s; }
+.sh-field input#term, .sh-field select#instr {
+	flex:1; min-width:0; border:0; outline:0; background:transparent; margin:0; max-width:none;
+	font-family:"Lucida Grande",Arial,Helvetica,sans-serif; color:var(--ink);
+	padding:.66rem .5rem .66rem .8rem;
+}
+.sh-field input#term { font-size:1.25rem; }
+.sh-field select#instr {
+	font-size:1.1rem; -webkit-appearance:none; -moz-appearance:none; appearance:none; cursor:pointer;
+}
+.sh-selcaret { align-self:center; flex:none; width:1.15rem; height:1.15rem; color:var(--ink-faint); margin-right:.1rem; pointer-events:none; }
+.sh-field:focus-within { border-color:var(--brand); }
+.sh-field .submit {
+	align-self:center; flex:none; display:grid; place-items:center; margin:0 .4rem 0 .15rem;
+	width:2rem; height:2rem; padding:0; background:transparent; border:none; border-radius:6px;
+	color:var(--ink-faint); cursor:pointer; transition:color .15s, background-color .15s;
+}
+.sh-field .submit svg { width:1.3rem; height:1.3rem; }
+.sh-field .submit:hover, .sh-field .submit:focus-visible { color:var(--brand); background:color-mix(in srgb, var(--brand) 9%, transparent); }
+.sh-field .submit:focus-visible { outline:2px solid var(--brand); outline-offset:1px; }
+.sh-chip {
+	flex:none; align-self:center; display:inline-flex; align-items:center; gap:.3rem;
+	margin-right:.15rem; padding:.16rem .5rem; border-radius:999px; font-family:var(--sh-sans);
+	font-size:.72rem; font-weight:bold; white-space:nowrap; opacity:0; transform:scale(.9);
+	transition:opacity .2s, transform .2s;
+}
+.sh-chip.show { opacity:1; transform:scale(1); }
+.sh-chip .sh-glyph {
+	width:1.05rem; height:1.05rem; border-radius:50%; display:grid; place-items:center;
+	font-size:.72rem; color:#fff; line-height:1;
+}
+
+/* per-state paint — "ready" is calmed (white field bg) so a results page isn't
+   washed in green; it keeps its green spine + green advice bar + Ready chip.
+   Advisory/block keep the full alert treatment including the tinted field bg. */
+.sh-field[data-state="ready"] .sh-spine { background:var(--ready-spine); }
+.sh-field[data-state="advisory"] { border-color:var(--advise-spine); }
+.sh-field[data-state="advisory"] .sh-spine { background:var(--advise-spine); }
+.sh-field[data-state="advisory"] input#term { background:var(--advise-tint); }
+.sh-field[data-state="block"] { border-color:var(--block-spine); }
+.sh-field[data-state="block"] .sh-spine { background:var(--block-spine); }
+.sh-field[data-state="block"] input#term { background:var(--block-tint); }
+.sh-chip[data-state="ready"] { color:var(--ready-ink); background:var(--ready-tint); }
+.sh-chip[data-state="ready"] .sh-glyph { background:var(--ready-spine); }
+.sh-chip[data-state="advisory"] { color:var(--advise-ink); background:var(--advise-tint); }
+.sh-chip[data-state="advisory"] .sh-glyph { background:var(--advise-spine); }
+.sh-chip[data-state="block"] { color:var(--block-ink); background:var(--block-tint); }
+.sh-chip[data-state="block"] .sh-glyph { background:var(--block-spine); }
+/* When submittable, the chip doubles as a click-to-search button (wired in JS). */
+.sh-chip[data-state="ready"], .sh-chip[data-state="advisory"] { cursor:pointer; }
+.sh-chip[data-state="ready"]:hover { background:color-mix(in srgb, var(--ready-spine) 22%, #fff); }
+.sh-chip[data-state="advisory"]:hover { background:color-mix(in srgb, var(--advise-spine) 26%, #fff); }
+
+/* advice card — reserved height (no layout shift), sits under the field */
+.sh-advice {
+	margin:0 0 .5em; min-height:3.1rem; border-radius:8px; border:1px solid transparent;
+	background:var(--advice-bg); overflow:hidden; display:flex; align-items:stretch;
+	font-family:var(--sh-sans); transition:border-color .25s;
+}
+.sh-advice .sh-bar { width:4px; flex:none; background:var(--neutral-spine); transition:background-color .3s; }
+.sh-advice .sh-body { padding:.55rem .8rem; flex:1; min-width:0; }
+.sh-advice[data-state="ready"] { border-color:color-mix(in srgb, var(--ready-spine) 45%, var(--hairline)); }
+.sh-advice[data-state="ready"] .sh-bar { background:var(--ready-spine); }
+.sh-advice[data-state="advisory"] { border-color:color-mix(in srgb, var(--advise-spine) 45%, var(--hairline)); }
+.sh-advice[data-state="advisory"] .sh-bar { background:var(--advise-spine); }
+.sh-advice[data-state="block"] { border-color:color-mix(in srgb, var(--block-spine) 45%, var(--hairline)); }
+.sh-advice[data-state="block"] .sh-bar { background:var(--block-spine); }
+.sh-a-title {
+	font-size:.72rem; font-weight:bold; letter-spacing:.04em; text-transform:uppercase;
+	margin:0 0 .12rem; color:var(--ink-faint);
+}
+.sh-advice[data-state="ready"] .sh-a-title { color:var(--ready-ink); }
+.sh-advice[data-state="advisory"] .sh-a-title { color:var(--advise-ink); }
+.sh-advice[data-state="block"] .sh-a-title { color:var(--block-ink); }
+.sh-a-msg { font-size:.88rem; color:var(--ink); margin:0; line-height:1.4; }
+.sh-a-msg .sh-term { font-weight:bold; background:#fff; box-shadow:inset 0 0 0 1px var(--hairline); padding:.03rem .32rem; border-radius:4px; }
+.sh-hint { font-size:.86rem; color:var(--ink-faint); font-style:italic; margin:0; }
+
+/* small help line under the form (instruments FAQ etc.) */
+.sh-formhelp { font-family:var(--sh-sans); font-size:.86rem; color:var(--ink-faint); margin:.2em 0 0 5px; }
+
+/* Results on screen: the coaching has done its job. Recede advice + chip so the
+   field + its term read as a clean header for the results below. */
+.searchform.results-on .sh-advice,
+.searchform.results-on .sh-chip { display:none; }
+.searchform.results-on .sh-field { box-shadow:0 1px 3px rgba(20,30,45,.12); }
+
+/* Big screens: the narrow column reads cramped on a desktop monitor. */
+@media screen and (min-width: 1200px) {
+FORM#album { max-width: 640px; }
+DIV.searchform { padding: 0.7em; }
+.sh-modes { gap: .55rem; margin-bottom: .6em; }
+.sh-mode { padding: .62rem .4rem; font-size: 1.1rem; }
+.sh-mode--notes { font-size: 1rem; padding: .6rem .85rem; }
+.sh-field { margin-bottom: .6em; }
+.sh-field input#term { font-size: 1.4rem; padding: .78rem .6rem .78rem .9rem; }
+.sh-field select#instr { font-size: 1.22rem; padding: .78rem .6rem .78rem .9rem; }
+.sh-chip { font-size: .78rem; padding: .2rem .6rem; }
+.sh-advice { margin-bottom: .6em; min-height: 3.4rem; }
+.sh-advice .sh-body { padding: .7rem 1rem; }
+.sh-a-title { font-size: .76rem; }
+.sh-a-msg { font-size: .98rem; }
+}
+
+@media screen and (max-width: 415px) {
+BODY { margin: 0; }
+H1, H2, P, .logo { margin-left: 1px; }
+FORM#album, DIV.searchform { padding: 0; margin: 0; width: 100%; }
+FORM#album { margin: .5em 0 0; }
+}
+</style>
+</head>
+
+<body>
+<div class="myheaderIn"><div class="barleft"><a href="/" class="logo" style="font-size:large;">irishtune.info</a></div><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle;margin-right:3px"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg><a href="/search.php" class="topButton">Tune Search</a><div class="barrightOut"><a href="https://www.irishtune.info/my/login.php?from=%2Falbum-search.php%3Fform%3Dmusician%26value%3DDervish" id="login">Sign in or join</a> &nbsp;to see your: &nbsp; &nbsp; Home &nbsp; Identify &nbsp; Playlists &nbsp; Practice Machine &nbsp; Stats &nbsp; Friends &nbsp; Albums &nbsp; Preferences &nbsp; Sign out</div></div>
+<main>
+<h1>Album Search and Finder <img src="g/cd.gif" width="17" height="15" alt="cd"></h1>
+
+<form action="album-search.php" method="get" name="album" id="album" onSubmit="return check()">
+  <div class="searchform results-on">
+
+	<!-- Search-in mode pills (value maps to the server's form= dispatch) -->
+	<div class="sh-modes" role="radiogroup" aria-label="Search albums by">
+	  <label class="sh-mode"><input type="radio" name="form" value="musician" accesskey="M" id="m-musician" checked>Musician</label>
+	  <label class="sh-mode"><input type="radio" name="form" value="title" accesskey="T" id="m-title" >Title</label>
+	  <label class="sh-mode"><input type="radio" name="form" value="instrument" accesskey="I" id="m-instrument" >Instrument</label>
+	</div>
+
+	<!-- Text fragment field (musician / title / notes) -->
+	<label for="term" class="visually-hidden">Search fragment:</label>
+	<div class="sh-field sh-field--text" data-state="empty">
+	  <span class="sh-spine" aria-hidden="true"></span>
+	  <input type="text" name="value" size="15" maxlength="15" id="term" autocomplete="off" value="Dervish">
+	  <span class="sh-chip" aria-hidden="true"><span class="sh-glyph"></span><span class="sh-chip-text"></span></span>
+	  <button type="submit" class="submit" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg></button>
+	</div>
+
+	<!-- Instrument pick-list (same field shell around a <select>) -->
+	<label for="instr" class="visually-hidden">Instrument:</label>
+	<div class="sh-field sh-field--instr" data-state="empty" style="display:none">
+	  <span class="sh-spine" aria-hidden="true"></span>
+	  <select name="value" id="instr" disabled>
+		<option value="nothing" selected>Select an instrument…</option>
+		<option value="accordion">accordion / melodeon / piano accordion</option>
+		<option value="banjo">banjo</option>
+		<option value="bodhr&aacute;n">bodhr&aacute;n (Irish drum)</option>
+		<option value="bouzouki">bouzouki / mandolin / mandola / mandocello</option>
+		<option value="concertina">concertina</option>
+		<option value="dulcimer">dulcimer (any type)</option>
+		<option value="fiddle">fiddle</option>
+		<option value="flute">flute</option>
+		<option value="guitar">guitar</option>
+		<option value="harp">harp</option>
+		<option value="piano">piano / keyboard / etc.</option>
+		<option value="whistle">tin whistle (penny whistle)</option>
+		<option value="pipes">uilleann pipes (bagpipes)</option>
+		<option value="vocals">vocals (song or lilting)</option>
+	  </select>
+	  <svg class="sh-selcaret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+	  <button type="submit" class="submit" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg></button>
+	</div>
+
+	<!-- Advice card (reserved height, no layout shift). Filled by js/album-search.js. -->
+	<div class="sh-advice" data-state="empty" role="status" aria-live="polite">
+	  <span class="sh-bar" aria-hidden="true"></span>
+	  <div class="sh-body"><p class="sh-hint">Type part of a band or musician’s name — even a few letters.</p></div>
+	</div>
+  </div>
+</form>
+
+<h2>Album Search Results <img src="g/cd.gif" width="17" height="15" alt="cd"></h2> <ul>
+<li>You asked for a list of albums in the <a href="r.htm">Discography</a> which have in the <b>artist</b> name or in any <b>musicians'</b> names this exact sequence of letters and spaces: '<span class="match">Dervish</span>'.</li>
+<li><b>5</b> albums match your search.</li>
+<li>Click &quot;<span class="datamed" style="background-color : #DDEEFF;">Album&nbsp;contents</span>&quot; in the left column to see album contents and detailed album information.</li>
+</ul>
+
+<p class="text">[Year] is <b>not</b> simply the year of publication. I have tried instead to identify the year that the material was actually recorded. In cases where the material is from a span of years, I give the year in which the newest material was recorded.</p>
+
+<table class="datatable"><thead><tr><th>Link to<br>
+  details</th><th>Year</th><th style="text-align:left">Artist. <i>Title</i>. Primary musicians.</th></tr></thead><tbody>
+<tr><td class="button"><a href="album/Drv+1/">Album&nbsp;contents</a></td><td>1992</td><td><span class="match">Dervish</span>. <i>Harmony Hill</i>. Cathy Jordan (vocals, bodhrán, bones), Liam Kelly (flute, whistle, vocals), Shane Mitchell (accordion), Shane McAleer (fiddle, viola), Brian McDonagh (mandola, mandolin), Michael Holmes (bouzouki, guitar).</td></tr>
+<tr><td class="button"><a href="album/Drv+2/">Album&nbsp;contents</a></td><td>1995</td><td><span class="match">Dervish</span>. <i>Playing with Fire</i>. Cathy Jordan (vocals, bodhrán, bones), Shane Mitchell (accordion), Shane Mc Aleer (fiddle), Liam Kelly (flute, whistle, vocals), Brian Mc Donagh (mandola, mandolin, guitar, vocals, bassola), Michael Holmes (bouzouki, guitar).</td></tr>
+<tr><td class="button"><a href="album/Drv+3/">Album&nbsp;contents</a></td><td>1996</td><td><span class="match">Dervish</span>. <i>At the End of the Day</i>. Cathy Jordan (vocals, bodhrán, bones), Shane Mc Aleer (fiddle), Liam Kelly (flute, whistle, vocals), Shane Mitchell (accordion), Michael Holmes (bouzouki), Brian McDonagh (mandola, bassola, mandolin, guitar).</td></tr>
+<tr><td class="button"><a href="album/Drv+4/">Album&nbsp;contents</a></td><td>1997</td><td><span class="match">Dervish</span>. <i>Live in Palma</i>. Cathy Jordan (vocals), Liam Kelly (flute), Shane McAleer (fiddle), Shane Mitchell (accordion), Brian McDonagh (mandola, guitar), Micheal Holmes (bouzouki).</td></tr>
+<tr><td class="button"><a href="album/Drv+5/">Album&nbsp;contents</a></td><td>1999</td><td><span class="match">Dervish</span>. <i>Midsummer's Night</i>. Cathy Jordan (vocals, bodhrán, bones), Tom Morrow (fiddle, viola, vocals), Shane Mitchell (accordion), Liam Kelly (flute, whistle), Séamus O'Dowd (guitar, fiddle, harmonica, vocals), Michael Holmes (bouzouki), Brian McDonagh (mandola, mandolin, vocals).</td></tr>
+</tbody></table><p class="text">Is your favorite album missing here? Maybe you could <a href="/faq/support.html#support">submit a copy to <span class="logo">irishtune.info</span></a> for indexing?</p>
+</main>
+<img src="g/blue.gif" style="width:100%" height="2" alt="line" class="spacer">
+<div id="footer" class="text"> <span style="float:right; text-align:right; width: 26em;" class="fine">&copy;&nbsp;2002&#8211;2026 Alan&nbsp;Ng.</span> <b>Questions? Comments?</b> Please use the easy <a href="/feedback/form.php?page=Album+Search+and+Finder+(Dervish)+(musician)">Feedback Form</a>. Thank you!<br>
+  Start at <a href="/" target="_top"><span class="logo">irishtune.info</span></a> </div>
+<script src="/js/album-search.js?v=1786330825"></script>
+</body>
+</html>
