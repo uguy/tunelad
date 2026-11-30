@@ -10,12 +10,13 @@ public interface Albums {
 
 	Mono<Album> findById(String id);
 
-	/** The album of this Artist with this title, ignoring case; empty when there is none. */
+	/** The album of this Artist (null for none) with this title, ignoring case and surrounding whitespace; empty when there is none. */
 	Mono<Album> findByArtistAndTitle(String artistId, String title);
 
 	/**
-	 * The album of this Artist with this title, ignoring case, created when there is none. Concurrent calls for the
-	 * same Artist and title in transactions find the same Album. Needs a transaction.
+	 * The album of this Artist (null for an Album with no Artist) with this title, ignoring case and surrounding
+	 * whitespace, created when there is none. Concurrent calls for the same Artist and title find the same Album.
+	 * Needs a transaction.
 	 */
 	Mono<Album> findOrCreate(Artist artist, String title);
 

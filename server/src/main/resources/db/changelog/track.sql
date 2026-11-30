@@ -174,3 +174,41 @@ ALTER TABLE track_tracks
 CREATE INDEX track_tracks_content_hash_idx ON track_tracks (content_hash);
 --rollback DROP INDEX track_tracks_content_hash_idx;
 --rollback ALTER TABLE track_tracks DROP COLUMN album_hint, DROP COLUMN session_recording, DROP COLUMN content_hash;
+
+--changeset tunelad:track-albums-best-effort
+-- A Track's Artist and Album title are stored as best effort: an Album may have no Artist, and is found by (Artist or
+-- none, title ignoring case and surrounding whitespace). Albums that differ only by case or whitespace are merged first
+-- (the lowest id stays, the Tracks move to it), so the unique index can be created. Then every Track that has an album
+-- title but no Album (and is neither a Session recording nor a Catalogue Track) is put on an Album, created when absent.
+ALTER TABLE track_albums ALTER COLUMN artist_id DROP NOT NULL;
+
+UPDATE track_tracks t
+SET album_id = keep.id
+FROM track_albums a
+         JOIN (SELECT min(id) AS id, coalesce(artist_id, '') AS artist_key, lower(btrim(title)) AS title_key
+               FROM track_albums GROUP BY coalesce(artist_id, ''), lower(btrim(title))) keep
+              ON keep.artist_key = coalesce(a.artist_id, '') AND keep.title_key = lower(btrim(a.title))
+WHERE t.album_id = a.id AND a.id <> keep.id;
+DELETE FROM track_albums a
+WHERE EXISTS (SELECT 1 FROM track_albums b
+              WHERE coalesce(b.artist_id, '') = coalesce(a.artist_id, '')
+                AND lower(btrim(b.title)) = lower(btrim(a.title)) AND b.id < a.id);
+
+CREATE UNIQUE INDEX track_albums_artist_title_idx ON track_albums (coalesce(artist_id, ''), lower(btrim(title)));
+
+INSERT INTO track_albums (id, version, title, artist_id)
+SELECT gen_random_uuid()::text, 1, min(btrim(t.album)), t.artist_id
+FROM track_tracks t
+WHERE t.album_id IS NULL AND NOT t.catalogue AND NOT t.session_recording AND btrim(coalesce(t.album, '')) <> ''
+GROUP BY t.artist_id, lower(btrim(t.album))
+ON CONFLICT DO NOTHING;
+
+UPDATE track_tracks t
+SET album_id = a.id
+FROM track_albums a
+WHERE t.album_id IS NULL AND NOT t.catalogue AND NOT t.session_recording AND btrim(coalesce(t.album, '')) <> ''
+  AND coalesce(a.artist_id, '') = coalesce(t.artist_id, '') AND lower(btrim(a.title)) = lower(btrim(t.album));
+--rollback UPDATE track_tracks SET album_id = NULL WHERE album_position IS NULL AND album_id IN (SELECT id FROM track_albums WHERE artist_id IS NULL);
+--rollback DELETE FROM track_albums WHERE artist_id IS NULL;
+--rollback DROP INDEX track_albums_artist_title_idx;
+--rollback ALTER TABLE track_albums ALTER COLUMN artist_id SET NOT NULL;

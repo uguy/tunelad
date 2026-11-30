@@ -22,5 +22,7 @@ public interface R2dbcAlbumRepository extends ReactiveCrudRepository<Album, Stri
 			ORDER BY a.title, a.id""")
 	Flux<Album> findAllByTune(String tuneId);
 
-	Flux<Album> findAllByArtistIdAndTitleIgnoreCaseOrderById(String artistId, String title);
+	/** The albums of the Artist ({@code ""} for none) with this title, ignoring case and surrounding whitespace. */
+	@Query("SELECT * FROM track_albums WHERE coalesce(artist_id, '') = :artistId AND lower(btrim(title)) = lower(btrim(:title)) ORDER BY id")
+	Flux<Album> findAllByArtistAndTitle(String artistId, String title);
 }

@@ -46,7 +46,8 @@ class AlbumPagingTest extends AbstractApiTest {
     @Test
     void same_title_across_a_page_boundary() {
         for (var i = 0; i < 3; i++) {
-            createAlbum("Live");
+            // One Artist has one Album of a title (ignoring case): the three come from three Artists
+            createAlbum("Live", "Artist " + i);
         }
 
         var first = page("limit=2");
@@ -75,8 +76,12 @@ class AlbumPagingTest extends AbstractApiTest {
     }
 
     private void createAlbum(String title) {
+        createAlbum(title, "Dervish");
+    }
+
+    private void createAlbum(String title, String artist) {
         client.post().uri("/api/albums").headers(h -> h.setBearerAuth(UPLOADER_TOKEN))
-                .contentType(MediaType.APPLICATION_JSON).bodyValue(Map.of("title", title, "artist", "Dervish"))
+                .contentType(MediaType.APPLICATION_JSON).bodyValue(Map.of("title", title, "artist", artist))
                 .exchange().expectStatus().isCreated();
     }
 

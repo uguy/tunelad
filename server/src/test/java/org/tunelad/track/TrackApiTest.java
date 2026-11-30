@@ -419,8 +419,10 @@ class TrackApiTest extends AbstractApiTest {
 
         var expected = new TrackDTO(before.id(), "Knees Up (live)", "Breabach", "Live",
                 "Recorded at Celtic Connections", before.format(), before.owner(), before.set(), before.performances());
-        assertThat(updated).isEqualTo(expected);
-        assertThat(getTrack(before.id())).isEqualTo(expected);
+        // Naming an album puts the track on it
+        assertThat(updated.albumId()).isNotNull();
+        assertThat(updated).isEqualTo(withAlbum(expected, updated.albumId()));
+        assertThat(getTrack(before.id())).isEqualTo(withAlbum(expected, updated.albumId()));
     }
 
     @Test
@@ -713,5 +715,11 @@ class TrackApiTest extends AbstractApiTest {
 
     private long artistCount() {
         return count("track_artists", "TRUE");
+    }
+
+    private static TrackDTO withAlbum(TrackDTO track, String albumId) {
+        return new TrackDTO(track.id(), track.title(), track.artist(), track.album(), track.description(), track.format(),
+                track.owner(), track.set(), track.performances(), track.catalogue(), albumId, track.albumPosition(),
+                track.sessionRecording());
     }
 }

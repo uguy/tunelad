@@ -91,7 +91,10 @@ public class TrackController {
                     + "the track a Session recording, shown as `sessionRecording` in the track; it is never inferred, and such a track gets no album from "
                     + "`albumHint`. The optional part `albumHint` is the title of the folder the file came from: when the file's tags have been read "
                     + "and neither `album` nor the tags give an album, the track takes an album of that title by its artist (shared by the tracks "
-                    + "of that artist with the same hint, ignoring case and surrounding whitespace); it is ignored when there is no artist. Both parts "
+                    + "of that artist with the same hint, ignoring case and surrounding whitespace), or an album with no artist when it has none. "
+                    + "The track's `artist` and `album` (declared, read from the tags or hinted) are stored as best effort: unless the track is a Session recording, "
+                    + "an album with that title (and that artist, or no artist) is found, ignoring case and surrounding whitespace, or created, and the track is on it (`albumId`); "
+                    + "a failure to store the album never fails the upload. Both parts "
                     + "are ignored with `catalogueTrackId`.",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses(value = {
@@ -119,7 +122,7 @@ public class TrackController {
             @RequestPart(name = "allowDuplicate", required = false) String allowDuplicate,
             @Parameter(description = "`true` to declare the track a Session recording (recorded at a session): it gets no album from `albumHint`. Declared, never inferred; default `false`")
             @RequestPart(name = "sessionRecording", required = false) String sessionRecording,
-            @Parameter(description = "The title suggested by the folder the file came from. Kept with the track, and used as its album only if no `album` is given, the file's tags give none and the track is not a Session recording; tracks of one artist with the same hint (ignoring case and surrounding whitespace) share one album")
+            @Parameter(description = "The title suggested by the folder the file came from. Kept with the track, and used as its album only if no `album` is given, the file's tags give none and the track is not a Session recording; tracks of one artist (or of none) with the same hint (ignoring case and surrounding whitespace) share one album")
             @RequestPart(name = "albumHint", required = false) String albumHint,
             @RequestPart("file") FilePart filePart) {
         List<PerformanceInput> inputs;
@@ -201,7 +204,8 @@ public class TrackController {
     @PutMapping(value = "{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Edit a track",
             description = "Replaces the track's title, description, artist and album; only the title is required, and an omitted description, "
-                    + "artist or album is cleared. BREAKING: the description is no longer required. An omitted `performances` leaves the performances unchanged; given, it replaces their start offset, key and "
+                    + "artist or album is cleared; the track is put on the album of its new title and artist (created when absent; an album with no artist when the track has none), "
+                    + "or on none when the title is cleared, and a Session recording is on none. BREAKING: the description is no longer required. An omitted `performances` leaves the performances unchanged; given, it replaces their start offset, key and "
                     + "notes, one entry per performance in order. The set, audio, format and owner stay unchanged. Only the track's owner or an administrator "
                     + "may edit it.",
             security = @SecurityRequirement(name = "bearerAuth"))
