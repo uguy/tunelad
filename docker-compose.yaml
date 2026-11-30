@@ -87,8 +87,8 @@ services:
       - traefik.http.services.keycloak.loadbalancer.server.port=8080
 
   # Front door of the `full` profile: tunelad.localhost (the application) and keycloak.localhost. Browsers resolve
-  # *.localhost to the loopback address; containers reach them through Traefik's network aliases, so that one issuer URL
-  # works from the browser and from the application. Services declare their routes with labels.
+  # *.localhost to the loopback address; the application reaches them through the host gateway (see its extra_hosts), so that
+  # one issuer URL works from the browser and from the application. Services declare their routes with labels.
   traefik:
     image: traefik:v3.6
     profiles: [full]
@@ -100,18 +100,20 @@ services:
       - '80:80'
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    networks:
-      default:
-        aliases:
-          - tunelad.localhost
-          - keycloak.localhost
 
   # The application image built with `./mvnw -pl server -DskipTests spring-boot:build-image` (profile full, one replica).
   tunelad:
     image: tunelad:${TUNELAD_VERSION:-0.0.1-SNAPSHOT}
     profiles: [full]
+    # Reactor Netty resolves *.localhost to the container's own loopback, whatever Docker's DNS says. The application
+    # reaches Traefik (published on the host's port 80) through the host gateway instead, under the names the browser uses.
+    extra_hosts:
+      - keycloak.localhost:host-gateway
+      - tunelad.localhost:host-gateway
     environment:
       SPRING_PROFILES_ACTIVE: compose
+      # The buildpack's memory calculator allows Netty only 10 MB of direct memory by default: too little for uploads
+      JAVA_TOOL_OPTIONS: -XX:MaxDirectMemorySize=256M
     depends_on:
       postgres:
         condition: service_healthy

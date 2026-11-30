@@ -38,7 +38,7 @@ class CadenceSourceTest {
         });
         server.start();
         return new CadenceSource(WebClient.builder(), new IdentificationProperties("http://localhost:" + server.getAddress().getPort(),
-                Duration.ofSeconds(5), 0.5));
+                Duration.ofSeconds(5), 0.5), new org.springframework.beans.factory.support.StaticListableBeanFactory().getBeanProvider(org.springframework.cloud.client.loadbalancer.reactive.ReactorLoadBalancerExchangeFilterFunction.class));
     }
 
     private static Flux<org.springframework.core.io.buffer.DataBuffer> audio() {
