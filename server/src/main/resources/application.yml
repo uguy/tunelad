@@ -138,7 +138,7 @@ tunelad:
     # What a Track lacks (an Album's release date and cover, an Artist's kind and members) is asked of these sources, in
     # this order: the first to answer for a value wins, nothing is merged. A source that fails or is slower than the
     # timeout is skipped. `declared-bands` reuses a Band an Account declared under another spelling of its name.
-    sources: declared-bands,thesession
+    sources: declared-bands,thesession,wikipedia
     timeout: 10s
   identification:
     # The sidecar that hears which tunes a recording holds (docker compose starts it; see sidecar/identification)

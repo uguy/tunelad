@@ -1,0 +1,6 @@
+{{Infobox album
+| name = Live in Palma
+| artist = [[Some Rock Band]]
+| cover = Rock.jpg
+| released = {{Start date|2005|3|7}}
+}}

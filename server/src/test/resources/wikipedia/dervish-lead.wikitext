@@ -1,0 +1,16 @@
+{{Short description|Irish folk band}}
+{{Use dmy dates|date=March 2020}}
+{{Infobox musical artist
+| name = Dervish
+| image = Dervish band.jpg
+| caption = Dervish in concert
+| origin = [[Sligo (town)|Sligo]], Ireland
+| genre = [[Irish folk music|Irish folk]], [[Celtic music|Celtic]]
+| years_active = 1989–present
+| background = group_or_band<!-- not a solo act -->
+| current_members = {{hlist|[[Cathy Jordan]]|[[Shane Mitchell]]|Liam Kelly<ref>Joined 1991</ref>|[[Brian McDonagh]]}}
+| past_members =
+* [[Michael Holmes (musician)|Michael Holmes]] (1989–2004)
+* Martin McGinley
+}}
+'''Dervish''' are an Irish traditional music group formed in [[Sligo]] in 1989.
