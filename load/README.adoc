@@ -25,6 +25,42 @@ Reads are anonymous. For authenticated calls, `KeycloakToken` gets a password-gr
 == Simulations
 
 `SmokeSimulation`:: one user reads `GET /api/tracks` anonymously, then calls `GET /api/me` as alice. Proves the setup; fails unless every request succeeds.
+`SeedSimulation`:: fills the stack with data, see <<Seeding>>.
+
+== Seeding
+
+`SeedSimulation` fills the stack through the REST API only, as alice: Tunes, Albums, Sets, Tracks (multipart upload of a generated half-second WAV, with its Set and one Performance per Tune) and Comments, in that order. No SQL, no `/api/tunes/import`.
+
+[source,bash]
+----
+./mvnw -Pload -pl load gatling:test -Dgatling.simulationClass=org.tunelad.load.SeedSimulation
+----
+
+Targets (system property `tunelad.seed.<name>`, then environment variable `TUNELAD_SEED_<NAME>`, then default):
+
+[cols="1,1,3"]
+|===
+|Name |Default |Meaning
+
+|`tunes` |200 |Tunes named `Seed Tune 00000`...
+|`albums` |20 |Albums named `Seed Album 00000`..., by ten `Seed Artist NN`
+|`sets` |100 |Sets of one to three consecutive seeded Tunes
+|`tracks` |100 |Tracks named `Seed Track 00000`..., spread over the seeded Albums and Sets
+|`comments` |200 |Comments, spread evenly over the seeded Tracks
+|`parallelism` |4 |Users working in parallel in each phase
+|===
+
+Tracks need at least one Set and one Album, Sets at least one Tune, Comments at least one Track.
+
+It is idempotent: before starting it pages the API for the seeded items that exist and creates only the missing ones, so a second run adds nothing and a higher target adds only the difference. (Sets are posted every time: the server answers with the existing Set for the same ordered Tunes.) Run one seed at a time: two at once may duplicate Albums or Tracks.
+
+Duration on a laptop, against an empty local stack with the defaults: about 6 seconds for roughly 600 requests (3 seconds, 100 requests, when already seeded). Identification and enrichment keep working in the background afterwards.
+
+Fake audio and the background work:
+
+* The generated files are accepted and indexed without errors: no waveform or tag failure is logged.
+* Identification does not call the analysis sidecar for them: their Tunes were created by hand, without a thesession.org id, so the Performances stay `pending`.
+* Enrichment looks the fake Artists and Albums up in its Sources (for example Wikipedia): expect `Enrichment source ... skipped` warnings, including `429 Too Many Requests`, on a large seed.
 
 == Reading the report
 

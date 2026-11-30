@@ -9,12 +9,12 @@
 ## 3. Seed simulation
 - [x] 3.1 `SeedSimulation`: chained scenarios Tunes → Sets and Albums → Tracks (multipart WAV, `setId`, `performances`) → Comments, as `alice`, with parallel injection from config
 - [x] 3.2 Run it against an empty local stack: counts match targets through the API; run again: nothing added; raise a target: only the difference is added
-- [ ] 3.3 Check the backend log and Identification state after seeding: no noisy waveform or tag indexing failure from the fake audio; adjust the generated audio or record the finding (and file an issue if the server needs a change)
+- [x] 3.3 Check the backend log and Identification state after seeding: no noisy waveform or tag indexing failure from the fake audio; adjust the generated audio or record the finding (and file an issue if the server needs a change)
 - [ ] 3.4 Commit: `feat(load): seed the database through the rest api`
 
 ## 4. Docs
-- [ ] 4.1 `load/README.adoc`: seeding section (command, targets, idempotence, one seed at a time, measured duration, fake-audio finding)
-- [ ] 4.2 Update `GLOSSARY.md` only if a term changed (none expected)
+- [x] 4.1 `load/README.adoc`: seeding section (command, targets, idempotence, one seed at a time, measured duration, fake-audio finding)
+- [x] 4.2 Update `GLOSSARY.md` only if a term changed (none expected)
 - [ ] 4.3 Commit: `docs(load): explain how to seed the database`
 
 ## 5. Finish
