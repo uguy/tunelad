@@ -100,11 +100,18 @@ export class ImportQueue {
 		item.override = value;
 	}
 
-	/** Queues the audio among the files, in their order, and starts uploading; notes how many were not audio. */
+	/**
+	 * Queues the audio among the files, sorted by path (browsers list a directory in whatever order the file system
+	 * gives, which differs between machines), and starts uploading; notes how many were not audio.
+	 */
 	add(files: Iterable<File>) {
 		const audio: ImportItem[] = [];
 		let ignored = 0;
-		for (const file of files) {
+		const byPath = (a: File, b: File) =>
+			(a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, {
+				numeric: true
+			});
+		for (const file of [...files].sort(byPath)) {
 			if (isAudio(file)) audio.push(new ImportItem(this.#next++, file));
 			else ignored++;
 		}

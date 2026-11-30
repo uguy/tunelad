@@ -70,17 +70,30 @@ describe('ImportQueue', () => {
 		expect(queue.summary).toBe('3 of 3 uploaded');
 	});
 
+	it('queues the files sorted by path, whatever order the browser lists them in', () => {
+		const queue = new ImportQueue(manual().send);
+
+		queue.add([file('D/c.mp3'), file('D/track 10.mp3'), file('D/a.mp3'), file('D/track 2.mp3')]);
+
+		expect(queue.items.map((i) => i.file.name)).toEqual([
+			'a.mp3',
+			'c.mp3',
+			'track 2.mp3',
+			'track 10.mp3'
+		]);
+	});
+
 	it('rejects a file that is too large without sending it, and goes on', async () => {
 		const { send, sent } = manual();
 		const queue = new ImportQueue(send);
 
-		queue.add([file('D/big.mp3', MAX_FILE_SIZE + 1), file('D/a.mp3')]);
+		queue.add([file('D/a-big.mp3', MAX_FILE_SIZE + 1), file('D/b.mp3')]);
 		await tick();
 
 		expect(queue.items[0].status).toBe('rejected');
 		expect(queue.items[0].message).toContain('100 MB');
 		expect(sent).toHaveLength(1);
-		expect(sent[0].upload.file.name).toBe('a.mp3');
+		expect(sent[0].upload.file.name).toBe('b.mp3');
 	});
 
 	it('tracks the progress of the file being sent', async () => {
