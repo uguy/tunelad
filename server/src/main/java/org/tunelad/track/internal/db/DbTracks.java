@@ -129,10 +129,12 @@ class DbTracks implements Tracks {
         var catalogue = track.isCatalogue();
         var albumId = track.getAlbumId();
         var albumPosition = track.getAlbumPosition();
+        var contentHash = track.getContentHash();
         track.setArtistId(artist == null ? null : artist.id());
         return trackRepository.save(track)
                 .flatMap(saved -> storeSetId(saved.getId(), setId)
                         .then(storeAlbumPlace(saved.getId(), catalogue, albumId, albumPosition))
+                        .then(storeContentHash(saved.getId(), contentHash))
                         .then(storeProvidedFields(saved.getId(), provided))
                         .then(replacePerformances(saved.getId(), performances)).thenReturn(saved))
                 .doOnNext(saved -> {
@@ -140,6 +142,7 @@ class DbTracks implements Tracks {
                     saved.setCatalogue(catalogue);
                     saved.setAlbumId(albumId);
                     saved.setAlbumPosition(albumPosition);
+                    saved.setContentHash(contentHash);
                     saved.setArtist(artist);
                     saved.setTuneSet(set);
                     saved.setPerformances(performances);
@@ -170,6 +173,13 @@ class DbTracks implements Tracks {
     }
 
     @Override
+    public Mono<String> findIdByContentHash(String contentHash, String exceptId) {
+        return client.sql("SELECT id FROM track_tracks WHERE content_hash = :hash AND id <> :except ORDER BY created_at, id LIMIT 1")
+                .bind("hash", contentHash).bind("except", exceptId)
+                .map(row -> row.get("id", String.class)).one();
+    }
+
+    @Override
     public Mono<Track> findByIdForUpdate(String id) {
         return client.sql("SELECT id FROM track_tracks WHERE id = :id FOR UPDATE").bind("id", id).fetch().first()
                 .then(Mono.defer(() -> findById(id)));
@@ -184,6 +194,13 @@ class DbTracks implements Tracks {
     public Mono<Void> delete(Track track) {
         // its Performances go with it: ON DELETE CASCADE
         return trackRepository.delete(track);
+    }
+
+    /** Only a hash that is set is written: a Track loaded without its hash and saved again keeps the one it has. */
+    private Mono<Void> storeContentHash(String trackId, String contentHash) {
+        return contentHash == null ? Mono.empty()
+                : client.sql("UPDATE track_tracks SET content_hash = :hash WHERE id = :track")
+                .bind("track", trackId).bind("hash", contentHash).then();
     }
 
     private Mono<Void> storeSetId(String trackId, String setId) {

@@ -24,5 +24,14 @@ public record AddTrackCommand(
         List<PerformanceInput> performances,
         Publisher<DataBuffer> data,
         TrackFormat format,
-        @NotNull TrackOwner owner) implements TrackCommand {
+        @NotNull TrackOwner owner,
+        /** True: store the track even when its audio is the audio of a Track already stored. */
+        boolean allowDuplicate) implements TrackCommand {
+
+    /** A command that refuses audio already stored. */
+    public AddTrackCommand(String title, String fileName, String artist, String album, String description, String setId,
+                           List<PerformanceInput> performances, Publisher<DataBuffer> data, TrackFormat format,
+                           TrackOwner owner) {
+        this(title, fileName, artist, album, description, setId, performances, data, format, owner, false);
+    }
 }

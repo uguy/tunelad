@@ -104,6 +104,8 @@ public abstract class AbstractApiTest {
         var builder = new MultipartBodyBuilder();
         // Every track records a Set: uploads get a default one unless the test says otherwise (a null value omits it)
         if (!parts.containsKey("setId")) builder.part("setId", defaultSetId());
+        // Tests upload the same fixtures again and again: they are stored twice unless the test says otherwise (a null value omits it)
+        if (!parts.containsKey("allowDuplicate")) builder.part("allowDuplicate", "true");
         parts.forEach((name, value) -> {
             if (value != null) builder.part(name, value);
         });

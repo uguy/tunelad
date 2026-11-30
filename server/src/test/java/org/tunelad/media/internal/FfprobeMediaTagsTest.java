@@ -21,7 +21,7 @@ class FfprobeMediaTagsTest {
     private static MediaStore storing(byte[] audio) {
         return new MediaStore() {
             @Override
-            public Mono<Void> store(String key, Publisher<DataBuffer> data, String contentType) {
+            public Mono<String> store(String key, Publisher<DataBuffer> data, String contentType) {
                 return Mono.empty();
             }
 

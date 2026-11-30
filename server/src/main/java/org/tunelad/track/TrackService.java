@@ -12,7 +12,11 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 public interface TrackService {
-    /** Stores the track with its audio and returns the stored track. */
+    /**
+     * Stores the track with its audio and returns the stored track. Fails with 409 Conflict naming the existing Track
+     * when the audio has the SHA-256 of a stored Track's and the command does not allow duplicates; nothing is left
+     * behind then.
+     */
     Mono<TrackDTO> execute(AddTrackCommand command);
 
     /**
@@ -57,7 +61,7 @@ public interface TrackService {
      * Stores the audio of a Catalogue Track like an upload does (nothing is left behind when it fails), makes the
      * owner its Owner and turns it into an ordinary Track keeping its Album, position, title, Performances and Set.
      * Fails with {@code NotFoundException} for an unknown track and 409 Conflict when the track is not a Catalogue
-     * Track or already has audio. Announces the track like a new upload, so its audio is prepared, tagged and indexed.
+     * Track or already has audio, or when the audio is that of another Track (unless the command allows duplicates). Announces the track like a new upload, so its audio is prepared, tagged and indexed.
      */
     Mono<TrackDTO> execute(AttachAudio command);
 

@@ -125,10 +125,21 @@ class DefaultTrackService implements TrackService {
                 .as(transactionalOperator::transactional);
 
         return mediaStore.store(id, command.data(), command.format().mimeType())
+                .flatMap(hash -> refuseDuplicate(hash, id, command.allowDuplicate()).thenReturn(hash))
+                .doOnNext(track::setContentHash)
                 .then(saveAndAnnounce)
                 .onErrorResume(error -> deleteAudio(id).then(Mono.error(error)))
                 // Nobody waits for the result of a cancelled upload: the deletion runs on its own
                 .doOnCancel(() -> deleteAudio(id).subscribe());
+    }
+
+    /** Fails with {@link DuplicateAudioException} when another Track has this audio, unless duplicates are allowed. */
+    private Mono<Void> refuseDuplicate(String hash, String id, boolean allowDuplicate) {
+        if (allowDuplicate) {
+            return Mono.empty();
+        }
+        return tracks.findIdByContentHash(hash, id)
+                .flatMap(existing -> Mono.<Void>error(new DuplicateAudioException(existing)));
     }
 
     /**
@@ -371,17 +382,20 @@ class DefaultTrackService implements TrackService {
                 .switchIfEmpty(Mono.error(() -> new NotFoundException("No track found for id: " + id)))
                 .doOnNext(DefaultTrackService::requireCatalogue)
                 .then(Mono.defer(() -> mediaStore.store(id, command.data(), command.format().mimeType())))
-                .then(Mono.defer(() -> attach(command)))
-                .onErrorResume(error -> (isConflict(error) ? Mono.<Void>empty() : deleteAudio(id)).then(Mono.error(error)))
+                .flatMap(hash -> refuseDuplicate(hash, id, command.allowDuplicate()).thenReturn(hash))
+                .flatMap(hash -> attach(command, hash))
+                // A conflict of the checks leaves the audio the Track has; a duplicate is refused after the audio was written
+                .onErrorResume(error -> (isConflict(error) && !(error instanceof DuplicateAudioException) ? Mono.<Void>empty() : deleteAudio(id)).then(Mono.error(error)))
                 .doOnCancel(() -> deleteAudio(id).subscribe());
     }
 
-    private Mono<TrackDTO> attach(AttachAudio command) {
+    private Mono<TrackDTO> attach(AttachAudio command, String contentHash) {
         return tracks.findByIdForUpdate(command.trackId())
                 .switchIfEmpty(Mono.error(() -> new NotFoundException("No track found for id: " + command.trackId())))
                 .doOnNext(DefaultTrackService::requireCatalogue)
                 .flatMap(track -> {
                     track.setCatalogue(false);
+                    track.setContentHash(contentHash);
                     track.setFormat(command.format());
                     track.setOwner(command.owner());
                     // Tags read from the audio must not replace what the Catalogue Track already says

@@ -10,9 +10,10 @@ public interface MediaStore {
 
     /**
      * Stores the audio under the given key, with the content type it is played back with (such as {@code audio/flac});
-     * nothing is read until the returned Mono is subscribed.
+     * nothing is read until the returned Mono is subscribed. The Mono emits the SHA-256 of the audio, as lower case
+     * hexadecimal, computed on the way without holding the audio in memory.
      */
-    Mono<Void> store(String key, Publisher<DataBuffer> audio, String contentType);
+    Mono<String> store(String key, Publisher<DataBuffer> audio, String contentType);
 
     /**
      * The whole audio stored under the given key, in order; empty when there is none. Nothing is read until the

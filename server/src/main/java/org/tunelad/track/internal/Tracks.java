@@ -17,6 +17,9 @@ public interface Tracks {
 
 	Mono<Track> findById(String id);
 
+	/** The id of the oldest Track whose audio has this SHA-256, except {@code exceptId}; empty when there is none. */
+	Mono<String> findIdByContentHash(String contentHash, String exceptId);
+
 	/** The tracks of the album, ordered by position. */
 	Flux<Track> findByAlbumId(String albumId);
 

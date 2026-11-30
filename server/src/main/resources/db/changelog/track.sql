@@ -161,3 +161,16 @@ CREATE INDEX track_tracks_created_idx ON track_tracks (created_at DESC, id DESC)
 -- The list of Albums pages by (title, id).
 CREATE INDEX track_albums_title_idx ON track_albums (title, id);
 --rollback DROP INDEX track_albums_title_idx;
+
+--changeset tunelad:track-content-hash
+-- The SHA-256 (hex) of a Track's audio, to refuse the same audio twice; null for a Track with no audio, and for audio
+-- stored before it was computed. Indexed, not unique: a duplicate an Account confirmed is stored.
+-- session_recording is declared by an Account at upload, never inferred. album_hint is the title suggested by the
+-- folder of the file, kept until the tags have been read.
+ALTER TABLE track_tracks
+    ADD COLUMN content_hash       TEXT,
+    ADD COLUMN session_recording  BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN album_hint         TEXT;
+CREATE INDEX track_tracks_content_hash_idx ON track_tracks (content_hash);
+--rollback DROP INDEX track_tracks_content_hash_idx;
+--rollback ALTER TABLE track_tracks DROP COLUMN album_hint, DROP COLUMN session_recording, DROP COLUMN content_hash;
