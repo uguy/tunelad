@@ -8,7 +8,7 @@ import { start } from '../src/server.ts';
 
 // The recording of two reels used as a fixture by the application's own tests.
 const FIXTURE = path.resolve(path.dirname(fileURLToPath(import.meta.url)),
-  '../../../src/test/resources/mp3/Stephen_Doherty_Patrick_Doocey-Mossy_banks_Ravens_rock.mp3');
+  '../../../server/src/test/resources/mp3/Stephen_Doherty_Patrick_Doocey-Mossy_banks_Ravens_rock.mp3');
 const MOSSY_BANKS = '1846';
 
 let service: Awaited<ReturnType<typeof start>>;
