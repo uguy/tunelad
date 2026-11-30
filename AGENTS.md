@@ -8,6 +8,7 @@ with their tunes. Prefer idiomatic use of these tools over shortcuts.
 - `server/src/main/java/org/tunelad/<module>` - backend (Maven module `server`; the root `pom.xml` is the aggregator), one Spring Modulith module per package (`track`, `tune`, `set`, `search`, `favourite`, `playlist`, `comment`, `account`, `live`, `media`, `identification`, `infrastructure`)
 - `server/src/main/resources/db/changelog` - Liquibase changelogs
 - `app/` - SvelteKit + Tailwind frontend; shared state in `app/src/lib/*.svelte.ts`
+- `load` - Gatling simulations (opt-in `load` profile, outside the CI gate)
 - `sidecar/identification` - separate Node service for audio identification
 - `openspec/specs/<module>` - current behaviour per module; `openspec/changes` - changes in flight
 - `GLOSSARY.md`, `docs/adr/` - domain language and decisions
@@ -17,6 +18,7 @@ with their tunes. Prefer idiomatic use of these tools over shortcuts.
 - `docker compose up -d` - PostgreSQL, Keycloak and the observability stack for running locally; Docker must also run for tests (Testcontainers)
 - `./mvnw clean verify` - the CI gate (frontend lint + check, Java tests, vitest, Playwright e2e). `-DskipITs` skips e2e, `-DskipTests` skips all tests
 - `./mvnw spring-boot:run -pl server` - run the backend (the root is an aggregator, so name the module)
+- `./mvnw -Pload -pl load gatling:test` - Gatling load tests against the local stack, opt-in (`load/README.adoc`)
 - `cd app && bun run dev` - frontend with live reload; `bun run format` before committing (CI only checks)
 - `node docs/images/screenshots.mjs` (needs a build) retakes the README screenshot
 

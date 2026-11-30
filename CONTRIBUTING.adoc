@@ -73,6 +73,8 @@ Use the usual maven flags to skip tests:
 ./mvnw verify -DskipTests  # skip all Java and frontend tests
 ----
 
+Load tests (Gatling) are opt-in and not part of the gate: see link:load/README.adoc[load/README.adoc].
+
 From the `app/` folder, `bun run test:unit` and `bun run test:e2e` run each frontend suite on its own.
 
 ==== Frontend
