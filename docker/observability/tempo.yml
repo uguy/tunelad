@@ -1,9 +1,10 @@
 # Traces: a single Tempo process, storing on its own filesystem. Ephemeral: development only.
+# Grafana streams search results over HTTP, not over the gRPC port it would otherwise try on the HTTP one
+# ("http2: frame too large"). A top-level option, not part of `server`.
+stream_over_http_enabled: true
+
 server:
   http_listen_port: 3200
-  # Grafana streams search results over HTTP, not over the gRPC port it would otherwise try on the HTTP one
-  # ("http2: frame too large")
-  stream_over_http_enabled: true
 
 distributor:
   receivers:
