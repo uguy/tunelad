@@ -1,13 +1,13 @@
 ## 1. Branch and spikes
 
 - [x] 1.1 Branch `feat/shared-state-in-redis` from an up-to-date `main` (already created; confirm it is rebased on main)
-- [ ] 1.2 Spike test: `OAuth2AuthenticationToken`/`OidcUser`, the CSRF token and the saved request round-trip as JSON with Jackson 3 and Spring Security's allowlist modules; a stored session, logout and the CSRF cookie work through a Redis Testcontainer
-- [ ] 1.3 Spike test: the reactive listener container re-subscribes after the Redis container is stopped and restarted
-- [ ] 1.4 Commit: `test(live): check that sessions and pub/sub survive json and a redis outage`
+- [x] 1.2 Spike test: `OAuth2AuthenticationToken`/`OidcUser`, the CSRF token and the saved request round-trip as JSON with Jackson 3 and Spring Security's allowlist modules; a stored session, logout and the CSRF cookie work through a Redis Testcontainer
+- [x] 1.3 Spike test: the reactive listener container re-subscribes after the Redis container is stopped and restarted
+- [x] 1.4 Commit: `test(live): check that sessions and pub/sub survive json and a redis outage`
 
 ## 2. Shared sessions
 
-- [ ] 2.1 Add Spring Session Data Redis and reactive Spring Data Redis to `server/pom.xml`; add the Valkey Testcontainer (`RedisContainerDefinition`) to `TestContainerDefinitions`
+- [x] 2.1 Add Spring Session Data Redis and reactive Spring Data Redis to `server/pom.xml`; add the Valkey Testcontainer (`RedisContainerDefinition`) to `TestContainerDefinitions`
 - [ ] 2.2 Configure the Redis web session with the JSON serializer (no JDK serialization), in `account`/`infrastructure` configuration
 - [ ] 2.3 Tests (Testcontainers): login visible from a second application context, logout on one ends it on the other, CSRF token accepted across contexts
 - [ ] 2.4 Commit: `feat(account): keep web sessions in redis as json`

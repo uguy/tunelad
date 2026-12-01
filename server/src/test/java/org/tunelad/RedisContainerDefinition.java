@@ -1,0 +1,30 @@
+package org.tunelad;
+
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+
+import java.time.Duration;
+
+/**
+ * Valkey (Redis-compatible) for application tests: it holds the web sessions and will carry live updates between
+ * instances. Most tests import it through {@link TestContainerDefinitions}. The image is not named "redis", so the
+ * service connection is declared by name.
+ */
+@TestConfiguration(proxyBeanMethods = false)
+public class RedisContainerDefinition {
+
+    public static final String IMAGE = "valkey/valkey:8-alpine";
+    public static final int PORT = 6379;
+
+    @Bean
+    @ServiceConnection(name = "redis")
+    public GenericContainer<?> valkeyContainer() {
+        return new GenericContainer<>(IMAGE)
+                .withExposedPorts(PORT)
+                .waitingFor(Wait.forLogMessage(".*Ready to accept connections.*", 1))
+                .withStartupTimeout(Duration.ofMinutes(2));
+    }
+}
