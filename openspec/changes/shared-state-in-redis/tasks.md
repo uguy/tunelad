@@ -23,7 +23,7 @@
 ## 4. Compose and docs
 
 - [x] 4.1 `docker-compose.yaml`: replace `nats` with `valkey`; make `app` scalable (no `container_name`/fixed host port), round-robin without sticky sessions; app depends on valkey
-- [ ] 4.2 Check by hand: `docker compose --profile full up -d --scale app=2`, log in, reload several times, raise a live event on one replica and see it on a client of the other
+- [x] 4.2 Check by hand: `docker compose --profile full up -d --scale app=2`, log in, reload several times, raise a live event on one replica and see it on a client of the other
 - [x] 4.3 Update `README.adoc`, `CONTRIBUTING.adoc`, `FEATURES.adoc`, the Grafana `live.json` wording
 - [x] 4.4 New ADR 0010 (shared store: Valkey, JSON sessions, pub/sub, no sticky sessions); edit ADR 0008's "stays at one replica" consequence to point to it
 - [x] 4.5 `GLOSSARY.md`: check that no term changed (none expected; update if one did)
@@ -34,11 +34,11 @@
 - [x] 5.1 Traces: Redis commands are client spans with `db.system=redis`, `peer.service=valkey`, no keys or values; test with an in-memory span exporter that a login and a publish produce them
 - [x] 5.2 Envelope with `traceparent` on the live channel; `RedisLiveBus` continues the trace on delivery; test that publisher and subscriber spans share a trace id across two contexts
 - [x] 5.3 Collector: switch to the contrib image, add the `redis` receiver for `valkey:6379` to the metrics pipeline; check the metrics reach Prometheus
-- [ ] 5.4 Dashboards: Valkey row in `services.json`, `live.json` on Valkey instead of NATS; check by hand that the service map shows `tunelad → valkey` with two replicas
+- [x] 5.4 Dashboards: Valkey row in `services.json`, `live.json` on Valkey instead of NATS; check by hand that the service map shows `tunelad → valkey` with two replicas
 - [x] 5.5 Amend ADR 0007 (or 0010) with the Valkey spans, envelope and receiver
 - [x] 5.6 Commit: `feat(infrastructure): trace and measure valkey in the observability stack`
 
 ## 6. Verify and ship
 
-- [ ] 6.1 Run `./mvnw clean verify`
+- [x] 6.1 Run `./mvnw clean verify`
 - [ ] 6.2 Open the PR titled `feat(live): share sessions and live updates through redis`, body ending with `Closes #947`
