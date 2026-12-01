@@ -61,3 +61,25 @@ test('to review says when nothing needs review', async ({ page }) => {
 
 	await expect(page.getByText('Nothing to review')).toBeVisible();
 });
+
+test('the review queue has its selection bar, and leaving it clears the selection', async ({
+	page
+}) => {
+	await mockApi(page, [RAIN]);
+	await page.route('**/api/me', (route) =>
+		route.fulfill({ json: { id: 'account-alice', displayName: 'Alice Liddell', admin: false } })
+	);
+	await page.goto('/tracks');
+	await page.getByRole('button', { name: 'To review' }).click();
+	await expect(page.getByText('Rain on tin')).toBeVisible();
+
+	await page.getByRole('checkbox', { name: 'Select Rain on tin' }).check();
+
+	await expect(page.getByText('1 selected')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByText('1 selected')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'To review' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+});

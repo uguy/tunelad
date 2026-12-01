@@ -107,9 +107,10 @@ test('the favourites page pages the favourites, and hearts are right beyond the 
 
 	// the Tracks page lists track 1, which only the second page of favourites holds
 	await page.goto('/tracks');
-	await expect(
-		page.getByRole('button', { name: 'favourite track Reel 001 button' })
-	).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('button', { name: 'Add Reel 001 to favourites' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
 });
 
 test('a heart is right on an unloaded favourite from the first page of the Tracks page', async ({
@@ -120,10 +121,12 @@ test('a heart is right on an unloaded favourite from the first page of the Track
 
 	await page.goto('/tracks');
 
-	await expect(
-		page.getByRole('button', { name: 'favourite track Reel 001 button' })
-	).toHaveAttribute('aria-pressed', 'true');
-	await expect(
-		page.getByRole('button', { name: 'favourite track Reel 002 button' })
-	).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.getByRole('button', { name: 'Add Reel 001 to favourites' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(page.getByRole('button', { name: 'Add Reel 002 to favourites' })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
 });

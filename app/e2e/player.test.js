@@ -67,13 +67,6 @@ const playTrack = (page, title) =>
 const metadataLoaded = (page) =>
 	expect.poll(() => audio(page).evaluate((a) => a.readyState)).toBeGreaterThanOrEqual(1);
 const loadedTrackSrc = (page) => audio(page).getAttribute('src');
-const waveformOf = (page, title) => page.getByRole('slider', { name: `seek ${title}` });
-/** Clicks a track's waveform at a share of its width. */
-const clickWaveform = async (page, title, fraction) => {
-	const waveform = waveformOf(page, title);
-	const box = await waveform.boundingBox();
-	await waveform.click({ position: { x: box.width * fraction, y: box.height / 2 } });
-};
 
 // --- Requirement: Start playback at a position from a link ---------------------------------
 
@@ -300,36 +293,14 @@ test('seek with the progress control', async ({ page }) => {
 	expect(await audioTime(page)).toBeLessThan(110);
 });
 
-test('seek by clicking the waveform of the loaded track', async ({ page }) => {
-	await page.goto('/tracks');
-	await playTrack(page, 'Knees Up');
-	await metadataLoaded(page);
-	await audio(page).evaluate((a) => a.pause());
-
-	await clickWaveform(page, 'Knees Up', 0.75);
-
-	// 3/4 of about 207 seconds
-	await expect.poll(() => audioTime(page)).toBeGreaterThanOrEqual(150);
-	expect(await audioTime(page)).toBeLessThan(162);
-	await expect(waveformOf(page, 'Knees Up')).toHaveAttribute('aria-valuenow', /^7[4-9]$/);
-});
-
-test('start another track from its waveform', async ({ page }) => {
-	await page.goto('/tracks');
-	await playTrack(page, 'Knees Up');
-
-	await clickWaveform(page, 'Reel', 0.5);
-
-	await expect(audio(page)).toHaveAttribute('src', '/api/tracks/track-2/play');
-	await expect.poll(() => audioTime(page)).toBeGreaterThanOrEqual(100);
-	expect(await audioTime(page)).toBeLessThan(110);
-});
-
-test('waveform still pending', async ({ page }) => {
+// Rows show no waveform: seeking by waveform returns with the player bar's waveform (spec "The player bar shows the
+// waveform"); until then the bar's seek slider above is the way to seek.
+test('a row shows no waveform', async ({ page }) => {
 	await page.goto('/tracks');
 
-	await expect(page.getByTestId('track-track-2').getByTestId('waveform-placeholder')).toBeVisible();
-	await expect(page.getByTestId('track-track-1').getByTestId('waveform')).toBeVisible();
+	await expect(page.getByTestId('track-track-1')).toBeVisible();
+	await expect(page.getByTestId('waveform')).toHaveCount(0);
+	await expect(page.getByTestId('waveform-placeholder')).toHaveCount(0);
 });
 
 // --- Requirement: Volume and mute -----------------------------------------------------------

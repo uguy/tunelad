@@ -33,7 +33,12 @@ describe('a track with no description, artist, album or set', () => {
 
 		const details = screen.container.querySelector('.details');
 		expect(details).not.toBeNull();
-		expect(details?.textContent?.trim()).toBe('');
+		// Only what the track has: its Owner, and the Comments toggle; no description, tags or Tunes
+		expect(details?.querySelector('p')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+			'Owner: Bob Smith'
+		);
+		expect(details?.querySelectorAll('p')).toHaveLength(1);
+		expect(details?.querySelector('ol')).toBeNull();
 		await expect.element(page.getByRole('heading', { name: 'Tunes' })).not.toBeInTheDocument();
 	});
 });

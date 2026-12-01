@@ -81,7 +81,7 @@ test('anonymous visitor', async ({ page }) => {
 test('mark and unmark from the list', async ({ page }) => {
 	const api = await loggedIn(page, []);
 	await page.goto('/tracks');
-	const heart = page.getByRole('button', { name: 'favourite track Knees Up button' });
+	const heart = page.getByRole('button', { name: 'Add Knees Up to favourites' });
 	await expect(heart).toHaveAttribute('aria-pressed', 'false');
 
 	await heart.click();
@@ -99,12 +99,14 @@ test('hearts reflect the favourites the server has', async ({ page }) => {
 	await loggedIn(page, [MOSSY_BANKS]);
 	await page.goto('/tracks');
 
-	await expect(
-		page.getByRole('button', { name: 'favourite track Mossy Banks button' })
-	).toHaveAttribute('aria-pressed', 'true');
-	await expect(
-		page.getByRole('button', { name: 'favourite track Knees Up button' })
-	).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.getByRole('button', { name: 'Add Mossy Banks to favourites' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(page.getByRole('button', { name: 'Add Knees Up to favourites' })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
 });
 
 test('the player bar has a heart for the loaded track', async ({ page }) => {
@@ -113,9 +115,9 @@ test('the player bar has a heart for the loaded track', async ({ page }) => {
 	await page.getByRole('button', { name: 'play track Knees Up button' }).click();
 
 	const bar = page.getByRole('region', { name: 'player' });
-	await bar.getByRole('button', { name: /favourite track/ }).click();
+	await bar.getByRole('button', { name: /to favourites/i }).click();
 
-	await expect(bar.getByRole('button', { name: /favourite track/ })).toHaveAttribute(
+	await expect(bar.getByRole('button', { name: /to favourites/i })).toHaveAttribute(
 		'aria-pressed',
 		'true'
 	);
@@ -126,7 +128,7 @@ test('a refused change goes back and says so', async ({ page }) => {
 	const api = await loggedIn(page, []);
 	api.refuse = true;
 	await page.goto('/tracks');
-	const heart = page.getByRole('button', { name: 'favourite track Knees Up button' });
+	const heart = page.getByRole('button', { name: 'Add Knees Up to favourites' });
 
 	await heart.click();
 
@@ -147,5 +149,5 @@ test('no favourite control for an anonymous visitor', async ({ page }) => {
 	await page.goto('/tracks');
 
 	await expect(page.getByTestId('track-title')).toHaveText('Knees Up');
-	await expect(page.getByRole('button', { name: /favourite track/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /to favourites/i })).toHaveCount(0);
 });

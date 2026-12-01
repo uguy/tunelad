@@ -46,7 +46,9 @@ for (const theme of ['light', 'dark']) {
 		await page.goto('/tracks');
 		await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
-		const card = page.getByTestId('track-track-1');
+		await page.getByRole('button', { name: /detail button/ }).click();
+		// The expander is the card: the surface the chips and comments sit on
+		const card = page.getByTestId('track-track-1').locator('.details');
 		await card.getByRole('button', { name: /^Comments/ }).click();
 		await expect(card.getByTestId('comment')).toBeVisible();
 

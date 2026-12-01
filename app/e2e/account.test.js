@@ -144,6 +144,7 @@ test('the header link opens the login page', async ({ page }) => {
 test('uploader shown in the list', async ({ page }) => {
 	await page.route('**/api/me', anonymous);
 	await page.goto('/tracks');
+	await page.getByRole('button', { name: /detail button/ }).click();
 
-	await expect(page.getByTestId('track-owner')).toHaveText('Alice Liddell');
+	await expect(page.getByTestId('track-owner')).toHaveText('Owner: Alice Liddell');
 });

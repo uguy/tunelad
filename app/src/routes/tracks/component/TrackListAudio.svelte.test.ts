@@ -91,7 +91,7 @@ describe('audio of the tracks the server converts', () => {
 			.element(page.getByRole('status').filter({ hasText: 'Audio could not be prepared' }))
 			.toBeVisible();
 		await expect.element(playButton('Touching Cloth')).toBeDisabled();
-		await page.getByRole('button', { name: 'actions for track Touching Cloth' }).click();
+		await page.getByRole('button', { name: 'More actions for Touching Cloth' }).click();
 		await expect
 			.element(page.getByRole('menuitem', { name: 'edit track Touching Cloth' }))
 			.toBeVisible();
@@ -106,7 +106,7 @@ describe('audio of the tracks the server converts', () => {
 		session.account = { id: 'account-bob', displayName: 'Bob Smith' } as typeof session.account;
 		await render(TrackList, { tracks: [track('track-1', 'Knees Up', 'MP3')] });
 
-		const kebab = page.getByRole('button', { name: 'actions for track Knees Up' });
+		const kebab = page.getByRole('button', { name: 'More actions for Knees Up' });
 		await kebab.click();
 
 		const items = page.getByRole('menuitem');

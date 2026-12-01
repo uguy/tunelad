@@ -299,7 +299,7 @@ test('add a track from the list', async ({ page }) => {
 	const api = await loggedIn(page, [{ id: 'p1', name: 'Session tunes', tracks: [] }]);
 	await page.goto('/tracks');
 
-	await page.getByRole('button', { name: 'add track Knees Up to a playlist button' }).click();
+	await page.getByRole('button', { name: 'Add Knees Up to a playlist' }).click();
 	await page.getByRole('menuitem', { name: /Session tunes/ }).click();
 
 	expect(api.requests).toEqual(['PUT /api/playlists/p1/tracks/track-1']);
@@ -310,7 +310,7 @@ test('create a playlist from the add menu', async ({ page }) => {
 	const api = await loggedIn(page, []);
 	await page.goto('/tracks');
 
-	await page.getByRole('button', { name: 'add track Knees Up to a playlist button' }).click();
+	await page.getByRole('button', { name: 'Add Knees Up to a playlist' }).click();
 	await page.getByRole('menuitem', { name: 'New playlist' }).click();
 	await page.getByLabel('Name of the new playlist').fill('Reels');
 	await page.getByRole('button', { name: 'Create' }).click();
@@ -334,4 +334,24 @@ test('no add to playlist control for an anonymous visitor', async ({ page }) => 
 
 	await expect(titles(page)).toHaveText('Knees Up');
 	await expect(page.getByRole('button', { name: /to a playlist/ })).toHaveCount(0);
+});
+
+// --- Requirement: Select Tracks in a list (track spec) ------------------------------------------
+
+test('select tracks of a playlist, with a range, and clear them', async ({ page }) => {
+	await loggedIn(page, [
+		{ id: 'p1', name: 'Session tunes', tracks: [KNEES_UP, MOSSY_BANKS, SLOW_AIR] }
+	]);
+	await page.goto('/tracks/playlists/p1');
+	await expect(titles(page)).toHaveCount(3);
+	const box = page.getByRole('checkbox', { name: 'Select Knees Up' });
+	await expect(box).toHaveCSS('opacity', '0');
+
+	await box.check();
+	await page.getByRole('checkbox', { name: 'Select Slow Air' }).click({ modifiers: ['Shift'] });
+
+	await expect(page.getByText('3 selected')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByText('3 selected')).toHaveCount(0);
+	await expect(page.getByRole('checkbox', { name: 'Select Mossy Banks' })).not.toBeChecked();
 });

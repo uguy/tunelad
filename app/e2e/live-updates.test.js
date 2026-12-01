@@ -105,6 +105,7 @@ async function openTracks(page, { account = ALICE, tracks = [KNEES_UP, MOSSY_BAN
 test.describe('comment counts', () => {
 	test('a count follows a comment posted elsewhere', async ({ page }) => {
 		const server = await openTracks(page, { tracks: [KNEES_UP] });
+		await page.getByRole('button', { name: /detail button/ }).click();
 		server.commentCounts = { [KNEES_UP.id]: 2 };
 		await emit(page, 'comment.changed', KNEES_UP.id);
 		await expect(page.getByRole('button', { name: 'Comments (2)' })).toBeVisible();
@@ -117,39 +118,17 @@ test.describe('comment counts', () => {
 });
 
 test.describe('waveforms', () => {
-	test('a waveform appears without a reload once it is computed', async ({ page }) => {
+	// A row shows no waveform (the player bar shows the loaded Track's): nothing is fetched, announced or not
+	test('a row asks for no waveform, whatever the server announces', async ({ page }) => {
 		const server = await openTracks(page, { tracks: [KNEES_UP] });
-		await expect(page.getByTestId('waveform-placeholder')).toBeVisible();
-		await page.evaluate(() => (window.__notReloaded = true));
-
-		server.waveform = { status: 'READY', peaks: PEAKS };
-		await emit(page, 'waveform.computed', KNEES_UP.id);
-
-		await expect(page.getByTestId('waveform')).toBeVisible();
 		await expect(page.getByTestId('waveform-placeholder')).toHaveCount(0);
-		expect(await page.evaluate(() => window.__notReloaded)).toBe(true);
-	});
-
-	test('a waveform computed long after the page was opened still appears', async ({ page }) => {
-		const server = await openTracks(page, { tracks: [KNEES_UP] });
-		// The polling this replaced gave up after 30 seconds; the placeholder just stays until the server says so
-		await page.waitForTimeout(3500);
-		expect(server.waveformRequests).toBe(1);
 
 		server.waveform = { status: 'READY', peaks: PEAKS };
 		await emit(page, 'waveform.computed', KNEES_UP.id);
+		await page.waitForTimeout(500);
 
-		await expect(page.getByTestId('waveform')).toBeVisible();
-	});
-
-	test('a waveform that failed shows no waveform and no error', async ({ page }) => {
-		const server = await openTracks(page, { tracks: [KNEES_UP] });
-
-		server.waveform = { status: 'FAILED', peaks: [] };
-		await emit(page, 'waveform.computed', KNEES_UP.id);
-
-		await expect.poll(() => server.waveformRequests).toBe(2);
-		await expect(page.getByTestId('waveform-placeholder')).toBeVisible();
+		await expect(page.getByTestId('waveform')).toHaveCount(0);
+		expect(server.waveformRequests).toBe(0);
 	});
 });
 
@@ -337,14 +316,14 @@ test.describe('favourites and playlists across tabs', () => {
 	test('the heart of a track follows a favourite changed in another tab', async ({ page }) => {
 		const server = await open(page, '/tracks');
 		await expect(
-			page.getByRole('button', { name: 'favourite track Mossy Banks button' })
+			page.getByRole('button', { name: 'Add Mossy Banks to favourites' })
 		).toHaveAttribute('aria-pressed', 'false');
 
 		server.favourites = [KNEES_UP, MOSSY_BANKS];
 		await emit(page, 'favourite.changed', MOSSY_BANKS.id);
 
 		await expect(
-			page.getByRole('button', { name: 'favourite track Mossy Banks button' })
+			page.getByRole('button', { name: 'Add Mossy Banks to favourites' })
 		).toHaveAttribute('aria-pressed', 'true');
 	});
 

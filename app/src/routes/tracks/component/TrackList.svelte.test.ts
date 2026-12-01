@@ -4,7 +4,8 @@ import { page } from 'vitest/browser';
 import { live } from '#lib/live.svelte.js';
 import { FakeEventSource } from '#lib/live.testing.js';
 import { player } from '#lib/player.svelte.js';
-import type { Track, Waveform } from '../Tracks.js';
+import { viewMode } from '#lib/viewMode.svelte.js';
+import type { Track } from '../Tracks.js';
 import TrackList from './TrackList.svelte';
 
 const track = (id: string, title: string): Track => ({
@@ -18,15 +19,8 @@ const track = (id: string, title: string): Track => ({
 	owner: { id: 'account-bob', displayName: 'Bob Smith' }
 });
 
-const PENDING: Waveform = { status: 'PENDING', peaks: [] };
-const READY: Waveform = {
-	status: 'READY',
-	peaks: Array.from({ length: 200 }, (_, i) => (i % 10) / 10)
-};
-
-/** The ids of the tracks whose waveform was asked for, in order, and what the server answers to the next ask. */
+/** The other paths asked for, which a row should not need: a waveform, say. */
 let asked: string[];
-let answer: (id: string) => Promise<Waveform> | Waveform;
 /** The tracks `GET /api/tracks/{id}` gives, by id; a track without an entry has no Performances. */
 let wholes: Record<string, Track>;
 /** The ids of the tracks fetched whole, in order. */
@@ -36,7 +30,8 @@ beforeEach(() => {
 	asked = [];
 	wholes = {};
 	detailAsks = [];
-	answer = () => PENDING;
+	viewMode.set('list');
+	viewMode.wide = true;
 	FakeEventSource.instances = [];
 	vi.stubGlobal('EventSource', FakeEventSource);
 	vi.stubGlobal(
@@ -50,8 +45,8 @@ beforeEach(() => {
 			// The track whole, fetched for the Tune preview: not a waveform ask
 			if (path.split('/').length === 4) detailAsks.push(id);
 			if (path.split('/').length === 4) return Response.json(wholes[id] ?? track(id, id));
-			asked.push(id);
-			return Response.json(await answer(id));
+			asked.push(path);
+			return Response.json({});
 		})
 	);
 	live.open();
@@ -64,104 +59,34 @@ afterEach(() => {
 });
 
 const source = () => FakeEventSource.instances[0];
-const computed = (id: string) =>
-	source().emit('waveform.computed', { type: 'waveform.computed', id });
-const asks = (id: string) => asked.filter((asked) => asked === id).length;
 
-describe('waveforms of the tracks list', () => {
-	it('replaces the placeholder as soon as the server says the waveform is computed', async () => {
+describe('the rows of the tracks list', () => {
+	it('shows no waveform and asks for none', async () => {
 		const screen = await render(TrackList, { tracks: [track('track-1', 'Knees Up')] });
-		await vi.waitFor(() => expect(asks('track-1')).toBe(1));
-		await expect.element(page.getByTestId('waveform-placeholder')).toBeVisible();
+		await vi.waitFor(() => expect(detailAsks).toEqual(['track-1']));
 
-		answer = () => READY;
-		computed('track-1');
-
-		await expect.element(page.getByTestId('waveform')).toBeVisible();
-		expect(screen.container.querySelector('[data-testid="waveform-placeholder"]')).toBeNull();
-		expect(asks('track-1')).toBe(2);
+		expect(screen.container.querySelector('[data-testid^="waveform"]')).toBeNull();
+		expect(asked).toEqual([]);
 	});
 
-	// The polling gave up after 30 seconds, so a waveform computed later (the startup backfill, say) never showed.
-	// An event has no deadline, and nothing waits on a timer any more.
-	it('does not poll: no timer asks again for a waveform that is still pending', async () => {
-		const timers = vi.spyOn(globalThis, 'setTimeout');
-		await render(TrackList, { tracks: [track('track-1', 'Knees Up')] });
-		await vi.waitFor(() => expect(asks('track-1')).toBe(1));
-		await new Promise((resolve) => setTimeout(resolve, 200));
-
-		// The polling this replaces waited 3 seconds between attempts
-		const polling = timers.mock.calls.filter(
-			([, delay]) => typeof delay === 'number' && delay >= 3000
-		);
-		expect(polling).toHaveLength(0);
-		expect(asks('track-1')).toBe(1);
-	});
-
-	it('does not fetch the waveform of a track that is not on screen, whatever the server says', async () => {
+	it('asks for the Tunes of the tracks near the viewport only', async () => {
 		const tracks = Array.from({ length: 40 }, (_, i) => track(`track-${i}`, `Tune ${i}`));
 		await render(TrackList, { tracks });
-		await vi.waitFor(() => expect(asks('track-0')).toBe(1));
+		await vi.waitFor(() => expect(detailAsks).toContain('track-0'));
 
-		computed('track-39');
-		await new Promise((resolve) => setTimeout(resolve, 200));
-
-		expect(asks('track-39')).toBe(0);
-	});
-
-	it('ignores events without an id and for tracks it does not show', async () => {
-		await render(TrackList, { tracks: [track('track-1', 'Knees Up')] });
-		await vi.waitFor(() => expect(asks('track-1')).toBe(1));
-
-		computed('track-unknown');
-		source().emit('waveform.computed', { type: 'waveform.computed' });
-		await new Promise((resolve) => setTimeout(resolve, 100));
-
-		expect(asked).toEqual(['track-1']);
-	});
-
-	it('keeps the latest answer when an earlier one arrives after it', async () => {
-		await render(TrackList, { tracks: [track('track-1', 'Knees Up')] });
-		let late!: (waveform: Waveform) => void;
-		answer = () => new Promise<Waveform>((resolve) => (late = resolve));
-		// Rendering asked once already (answered at once, before `answer` changed): ask again, slowly
-		await vi.waitFor(() => expect(asks('track-1')).toBe(1));
-		computed('track-1');
-		await vi.waitFor(() => expect(asks('track-1')).toBe(2));
-		const slow = late;
-		answer = () => READY;
-		computed('track-1');
-		await expect.element(page.getByTestId('waveform')).toBeVisible();
-
-		// The slow answer, from before the waveform was computed, must not bring the placeholder back
-		slow(PENDING);
-		await new Promise((resolve) => setTimeout(resolve, 100));
-
-		await expect.element(page.getByTestId('waveform')).toBeVisible();
-	});
-
-	it('asks again for the waveforms it showed when the connection is back after a failure', async () => {
-		await render(TrackList, { tracks: [track('track-1', 'Knees Up')] });
-		await vi.waitFor(() => expect(asks('track-1')).toBe(1));
-		source().open();
-		answer = () => READY;
-
-		source().fail();
-		source().open();
-
-		await expect.element(page.getByTestId('waveform')).toBeVisible();
-		expect(asks('track-1')).toBe(2);
+		expect(detailAsks).not.toContain('track-39');
 	});
 
 	it('stops listening when the list goes away', async () => {
 		const screen = await render(TrackList, { tracks: [track('track-1', 'Knees Up')] });
-		await vi.waitFor(() => expect(asks('track-1')).toBe(1));
+		await vi.waitFor(() => expect(detailAsks).toEqual(['track-1']));
+		await page.getByRole('button', { name: 'show track Knees Up detail button' }).click();
 
 		screen.unmount();
-		computed('track-1');
+		source().emit('track.indexed', { type: 'track.indexed', id: 'track-1' });
 		await new Promise((resolve) => setTimeout(resolve, 100));
 
-		expect(asks('track-1')).toBe(1);
+		expect(detailAsks).toEqual(['track-1']);
 	});
 });
 
@@ -172,7 +97,7 @@ describe('the details of a track without a set', () => {
 			'fetch',
 			vi.fn(async (input: RequestInfo | URL) => {
 				const path = new URL(String(input), 'http://localhost').pathname;
-				return path.endsWith('/waveform') ? Response.json(PENDING) : Response.json(whole);
+				return path.endsWith('/comment-counts') ? Response.json({}) : Response.json(whole);
 			})
 		);
 		await render(TrackList, { tracks: [track('track-1', 'Knees Up')] });
@@ -213,49 +138,66 @@ describe('the details of a track without a set', () => {
 	});
 });
 
-describe('the title block of a card', () => {
+describe('the row of a track', () => {
 	const performances = (...names: (string | [string, boolean])[]): Track['performances'] =>
 		names.map((name, i) =>
 			typeof name === 'string'
 				? { position: i + 1, tuneId: `tune-${i}`, tuneName: name, startOffsetSeconds: 0 }
 				: { position: i + 1, listedName: name[0], startOffsetSeconds: 0 }
 		);
+	const withDance = (names: [string, string][]): Track['performances'] =>
+		names.map(([name, danceType], i) => ({
+			position: i + 1,
+			tuneId: `tune-${i}`,
+			tuneName: name,
+			danceType,
+			startOffsetSeconds: 0
+		}));
 
-	it('shows the title above the Owner, and larger and bolder', async () => {
-		await render(TrackList, { tracks: [track('track-1', 'Knees Up')] });
+	it('shows the title above the Artist, and larger and bolder', async () => {
+		await render(TrackList, {
+			tracks: [{ ...track('track-1', 'Knees Up'), artist: 'Altan' }]
+		});
 		const title = page.getByTestId('track-title').element() as HTMLElement;
-		const owner = page.getByTestId('track-owner').element() as HTMLElement;
+		const artist = page.getByTestId('track-artist').element() as HTMLElement;
 
-		expect(title.compareDocumentPosition(owner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		const [titleStyle, ownerStyle] = [getComputedStyle(title), getComputedStyle(owner)];
-		expect(parseFloat(titleStyle.fontSize)).toBeGreaterThan(parseFloat(ownerStyle.fontSize));
-		expect(Number(titleStyle.fontWeight)).toBeGreaterThan(Number(ownerStyle.fontWeight));
+		expect(title.compareDocumentPosition(artist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		const [titleStyle, artistStyle] = [getComputedStyle(title), getComputedStyle(artist)];
+		expect(parseFloat(titleStyle.fontSize)).toBeGreaterThan(parseFloat(artistStyle.fontSize));
+		expect(Number(titleStyle.fontWeight)).toBeGreaterThan(Number(artistStyle.fontWeight));
 	});
 
-	it('gives the Owner, Artist, Album and number of Tunes on one meta line, then the Tune preview', async () => {
+	it('gives the Artist, then the Dance types and the first Tune names on the second line', async () => {
+		wholes['track-1'] = {
+			...track('track-1', 'Knees Up'),
+			performances: withDance([
+				["Cooley's", 'reel'],
+				['The Kesh', 'jig'],
+				["Morrison's", 'jig']
+			])
+		};
+		await render(TrackList, { tracks: [{ ...track('track-1', 'Knees Up'), artist: 'Altan' }] });
+
+		await expect
+			.element(page.getByTestId('track-meta'))
+			.toHaveTextContent("Altan·reel · jig·Cooley's, The Kesh +1");
+		await expect
+			.element(page.getByTestId('track-tunes'))
+			.toHaveAttribute('title', "Cooley's, The Kesh, Morrison's");
+		expect(detailAsks).toEqual(['track-1']);
+	});
+
+	it('truncates the second line rather than wrapping it', async () => {
 		wholes['track-1'] = {
 			...track('track-1', 'Knees Up'),
 			performances: performances("Cooley's", 'The Kesh')
 		};
-		await render(TrackList, {
-			tracks: [{ ...track('track-1', 'Knees Up'), artist: 'Altan', album: 'Island Angel' }]
-		});
+		await render(TrackList, { tracks: [{ ...track('track-1', 'Knees Up'), artist: 'Altan' }] });
 
-		await expect
-			.element(page.getByTestId('track-meta'))
-			.toHaveTextContent('Bob Smith·Altan·Island Angel·2 tunes');
-		await expect.element(page.getByTestId('track-tunes')).toHaveTextContent("Cooley's, The Kesh");
-		await expect
-			.element(page.getByTestId('track-tunes'))
-			.toHaveAttribute('title', "Cooley's, The Kesh");
-		expect(detailAsks).toEqual(['track-1']);
-	});
-
-	it('says "1 tune" for a single Performance, and leaves out a missing Artist and Album', async () => {
-		wholes['track-1'] = { ...track('track-1', 'Knees Up'), performances: performances("Cooley's") };
-		await render(TrackList, { tracks: [track('track-1', 'Knees Up')] });
-
-		await expect.element(page.getByTestId('track-meta')).toHaveTextContent('Bob Smith·1 tune');
+		const line = page.getByTestId('track-meta');
+		await expect.element(line).toHaveTextContent("Altan·Cooley's, The Kesh");
+		// The look is Tailwind's, which the unit tests do not load: the end-to-end tests check the layout
+		await expect.element(line).toHaveClass('truncate');
 	});
 
 	it('shows an unresolved Performance by its listed name', async () => {
@@ -270,12 +212,56 @@ describe('the title block of a card', () => {
 			.toHaveTextContent("Cooley's, Mystery Jig");
 	});
 
-	it('shows neither a Tune count nor a preview for a Track without Performances', async () => {
+	it('leaves out an empty second line, and shows a dash for a missing Album', async () => {
 		await render(TrackList, { tracks: [track('track-1', 'Knees Up')] });
 		await vi.waitFor(() => expect(detailAsks).toEqual(['track-1']));
 
-		expect(page.getByTestId('track-meta').element().textContent?.trim()).toBe('Bob Smith');
+		await expect.element(page.getByTestId('track-meta')).not.toBeInTheDocument();
 		await expect.element(page.getByTestId('track-tunes')).not.toBeInTheDocument();
+		expect(page.getByTestId('track-album').element().textContent?.trim()).toBe('—');
+	});
+
+	it('names every icon-only control by its action and the track', async () => {
+		await render(TrackList, { tracks: [track('track-1', 'Drowsy Maggie')] });
+
+		// The heart, plus and menu of a logged-in visitor are tested with the page in the end-to-end tests: here nobody is
+		await expect
+			.element(page.getByRole('button', { name: 'show track Drowsy Maggie detail button' }))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole('button', { name: 'play track Drowsy Maggie button' }))
+			.toBeVisible();
+	});
+
+	it('shows no checkbox to a visitor who is not logged in, or without a selection', async () => {
+		await render(TrackList, { tracks: [track('track-1', 'Knees Up')] });
+
+		await expect.element(page.getByRole('checkbox')).not.toBeInTheDocument();
+	});
+
+	it('shows the Tunes in a Tunes column in the Compact view', async () => {
+		viewMode.set('compact');
+		viewMode.wide = true;
+		wholes['track-1'] = {
+			...track('track-1', 'Knees Up'),
+			performances: performances("Cooley's", ['Mystery Jig', false])
+		};
+		await render(TrackList, { tracks: [track('track-1', 'Knees Up')] });
+
+		await expect
+			.element(page.getByTestId('track-tunes-column'))
+			.toHaveTextContent("Cooley's · Mystery Jig");
+		await expect.element(page.getByTestId('track-artwork')).not.toBeInTheDocument();
+	});
+
+	it('shows the Added and Time columns when the tracks have them', async () => {
+		const added = new Date(Date.now() - 2 * 86400_000).toISOString();
+		await render(TrackList, {
+			tracks: [{ ...track('track-1', 'Knees Up'), createdAt: added, durationSeconds: 252 }]
+		});
+
+		await expect.element(page.getByTestId('track-added')).toHaveTextContent('2 days ago');
+		await expect.element(page.getByTestId('track-time')).toHaveTextContent('4:12');
 	});
 
 	it('fetches a Track whole once, and not at all for a Catalogue Track', async () => {
@@ -290,6 +276,31 @@ describe('the title block of a card', () => {
 		await new Promise((resolve) => setTimeout(resolve, 100));
 
 		expect(detailAsks).toEqual(['track-1']);
+	});
+
+	it('shows the Owner, tags and description only in the expander', async () => {
+		await render(TrackList, {
+			tracks: [{ ...track('track-1', 'Knees Up'), tags: ['reel'] }]
+		});
+		await expect.element(page.getByTestId('track-owner')).not.toBeInTheDocument();
+		await expect.element(page.getByText('#reel')).not.toBeInTheDocument();
+
+		await page.getByRole('button', { name: 'show track Knees Up detail button' }).click();
+
+		await expect.element(page.getByTestId('track-owner')).toHaveTextContent('Owner: Bob Smith');
+		await expect.element(page.getByText('#reel')).toBeVisible();
+	});
+
+	it('marks the loaded track and turns its play button into a pause button', async () => {
+		await render(TrackList, { tracks: [track('track-1', 'Knees Up')] });
+		await page.getByRole('button', { name: 'play track Knees Up button' }).click();
+
+		await expect
+			.element(page.getByRole('button', { name: 'pause track Knees Up button' }))
+			.toBeVisible();
+		expect(document.querySelector('[data-loaded]')).not.toBeNull();
+		player.source = null;
+		player.paused = true;
 	});
 });
 
@@ -354,7 +365,7 @@ describe('the Performances of a card', () => {
 
 		await page
 			.getByRole('button', {
-				name: 'play The Kesh, also known as The Castle Jig of the Long Name from 1:35.5'
+				name: 'Play The Kesh, also known as The Castle Jig of the Long Name from 1:35.5'
 			})
 			.click();
 

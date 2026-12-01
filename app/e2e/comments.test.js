@@ -115,6 +115,8 @@ test('a collapsed track card shows the comment count and neither thread nor form
 		existing: [comment('c1', 'x', 'Bob', 'Hi'), comment('c2', 'x', 'Bob', 'Yo')]
 	});
 
+	// The comments are behind their own toggle, in the row's expander
+	await page.getByRole('button', { name: 'show track Knees Up detail button' }).click();
 	const toggle = page.getByRole('button', { name: 'Comments (2)' });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await expect(page.getByTestId('comment')).toHaveCount(0);
@@ -128,6 +130,7 @@ test('the comments of a track open with the keyboard and the form is reachable',
 		existing: [comment('c1', 'x', 'Bob', 'Hi'), comment('c2', 'x', 'Bob', 'Yo')]
 	});
 
+	await page.getByRole('button', { name: 'show track Knees Up detail button' }).click();
 	const toggle = page.getByRole('button', { name: 'Comments (2)' });
 	await toggle.focus();
 	await page.keyboard.press('Enter');

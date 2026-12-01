@@ -4,7 +4,11 @@
 	import { playlists } from './playlists.svelte.js';
 	import { session } from './session.svelte.js';
 
-	let { trackId, title }: { trackId: string; title: string } = $props();
+	let {
+		trackId,
+		title,
+		class: className = 'h-11 w-11'
+	}: { trackId: string; title: string; class?: string } = $props();
 
 	let creating = $state(false);
 	let name = $state('');
@@ -24,12 +28,12 @@
 <!-- Only for a logged-in user: playlists belong to an account -->
 {#if session.account}
 	<Menu
-		label="add track {title} to a playlist button"
+		label="Add {title} to a playlist"
 		onopen={() => {
 			creating = false;
 			void playlists.load();
 		}}
-		triggerClass="hit h-9 rounded-full px-2 pointer-coarse:h-11 text-ink-muted transition-colors hover:bg-canvas hover:text-ink"
+		triggerClass="hit rounded-full text-ink-muted transition-colors hover:bg-canvas hover:text-ink {className}"
 	>
 		{#snippet trigger()}
 			<Icon name="playlistAdd" />

@@ -107,12 +107,12 @@ test('a track title is readable in full on a phone', async ({ page }) => {
 	expect(clipped).toBe(false);
 	// the controls sit below the title
 	const favourite = await page
-		.getByRole('button', { name: /^favourite track/i })
+		.getByRole('button', { name: /to favourites/i })
 		.first()
 		.boundingBox();
 	const heading = await title.boundingBox();
 	expect(favourite.y).toBeGreaterThanOrEqual(heading.y + heading.height - 1);
-	const remove = await page.getByRole('button', { name: /^actions for track/i }).boundingBox();
+	const remove = await page.getByRole('button', { name: /^More actions for/i }).boundingBox();
 	expect(remove.y).toBeGreaterThanOrEqual(heading.y + heading.height - 1);
 	expect(remove.x + remove.width).toBeLessThanOrEqual(390);
 	const overflow = await page.evaluate(
@@ -121,26 +121,24 @@ test('a track title is readable in full on a phone', async ({ page }) => {
 	expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('a track card shows the title above the owner and a one-line tune preview on a phone', async ({
-	page
-}) => {
+test('a track row shows the title above a one-line tune preview on a phone', async ({ page }) => {
 	await page.goto('/tracks');
 	const card = page.getByTestId('track-track-1');
 	const tunes = card.getByTestId('track-tunes');
 	await expect(tunes).toHaveText("Cooley's, Mystery Jig");
 
-	const [title, owner, preview] = await Promise.all([
+	const [title, preview] = await Promise.all([
 		card.getByTestId('track-title').boundingBox(),
-		card.getByTestId('track-owner').boundingBox(),
 		tunes.boundingBox()
 	]);
-	expect(title.y + title.height).toBeLessThanOrEqual(owner.y + 1);
-	expect(owner.y).toBeLessThanOrEqual(preview.y);
+	expect(title.y + title.height).toBeLessThanOrEqual(preview.y + 1);
 	// one line: truncated, not wrapped
-	const lines = await tunes.evaluate(
-		(element) =>
-			element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)
-	);
+	const lines = await card
+		.getByTestId('track-meta')
+		.evaluate(
+			(element) =>
+				element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)
+		);
 	expect(Math.round(lines)).toBe(1);
 });
 

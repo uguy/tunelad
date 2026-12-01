@@ -39,6 +39,10 @@ export interface Track {
 	albumId?: string | null;
 	albumPosition?: number | null;
 	owner?: { id: string; displayName: string } | null;
+	/** When the track was added (ISO 8601). The API does not send it yet: a row shows the column when it is there. */
+	createdAt?: string | null;
+	/** The audio's length in seconds. The API does not send it yet: a row shows the column when it is there. */
+	durationSeconds?: number | null;
 	tags?: string[];
 	/** The set the track records: absent from search results and from tracks stored before sets existed. */
 	set?: TuneSet | null;

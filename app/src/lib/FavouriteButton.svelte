@@ -6,7 +6,7 @@
 	let {
 		trackId,
 		title,
-		class: className = ''
+		class: className = 'h-11 w-11'
 	}: { trackId: string; title: string; class?: string } = $props();
 
 	const marked = $derived(favourites.has(trackId));
@@ -17,9 +17,9 @@
 	<button
 		type="button"
 		aria-pressed={marked}
-		aria-label="favourite track {title} button"
+		aria-label="Add {title} to favourites"
 		title={marked ? 'Remove from favourites' : 'Add to favourites'}
-		class="hit h-9 w-9 shrink-0 rounded-full pointer-coarse:h-11 pointer-coarse:w-11 transition-colors hover:bg-canvas {marked
+		class="hit shrink-0 rounded-full transition-colors hover:bg-canvas {marked
 			? 'text-accent-ink'
 			: 'text-ink-muted hover:text-ink'} {className}"
 		onclick={() => favourites.toggle(trackId)}

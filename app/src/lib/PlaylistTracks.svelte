@@ -3,6 +3,7 @@
 	import { artworkGradient } from './artwork.js';
 	import { dropIndex, inLowerHalf, moveItem } from './playlistOrder.js';
 	import { player } from './player.svelte.js';
+	import type { Selection } from './selection.svelte.js';
 	import type { Track } from '../routes/tracks/Tracks.js';
 
 	interface Props {
@@ -13,9 +14,11 @@
 		onremove: (track: Track) => void;
 		/** Plays the track at that index, with the playlist as the player's queue. */
 		onplay: (index: number) => void;
+		/** The selection the rows feed: each row offers a checkbox, shown on hover and focus (always on touch). */
+		selection?: Selection;
 	}
 
-	let { tracks, onreorder, onremove, onplay }: Props = $props();
+	let { tracks, onreorder, onremove, onplay, selection }: Props = $props();
 
 	/** The index of the row being dragged, and where it would land. */
 	let dragging = $state<number | null>(null);
@@ -74,7 +77,7 @@
 		<li
 			data-testid="playlist-track-{track.id}"
 			draggable="true"
-			class="card flex items-center gap-3 border-l-4 p-3 transition-opacity {loaded
+			class="card group/row flex items-center gap-3 border-l-4 p-3 transition-opacity {loaded
 				? 'border-accent'
 				: 'border-transparent'} {dragging === index ? 'opacity-40' : ''} {here && !target?.after
 				? 'shadow-[inset_0_3px_0_0_var(--accent)]'
@@ -84,6 +87,20 @@
 			ondrop={onDrop}
 			ondragend={endDrag}
 		>
+			{#if selection}
+				<label class="grid h-11 w-11 shrink-0 cursor-pointer place-items-center">
+					<input
+						type="checkbox"
+						class="h-5 w-5 rounded-sm border-line text-accent-strong focus:ring-accent {selection.count >
+						0
+							? ''
+							: 'opacity-0 group-hover/row:opacity-100 pointer-coarse:opacity-100'} focus-visible:opacity-100"
+						aria-label="Select {track.title}"
+						checked={selection.has(track.id)}
+						onclick={(event) => selection.toggle(track.id, ids, event.shiftKey)}
+					/>
+				</label>
+			{/if}
 			<span class="cursor-grab text-ink-muted" aria-hidden="true" title="Drag to reorder">
 				<Icon name="grip" />
 			</span>

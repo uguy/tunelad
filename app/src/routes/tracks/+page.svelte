@@ -11,10 +11,14 @@
 
 	import { PagedList } from '#lib/paging.svelte.js';
 	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
+	import SelectionBar from '#lib/ui/SelectionBar.svelte';
+	import ViewSwitch from '#lib/ui/ViewSwitch.svelte';
+	import { Selection } from '#lib/selection.svelte.js';
 
 	import TrackService, { type Track } from './Tracks.js';
 
 	const trackService = new TrackService();
+	const selection = new Selection();
 	let query = $state('');
 	// The search text of the tracks shown, which is not the text typed since: live updates reload with this one
 	let shownQuery = $state('');
@@ -59,11 +63,13 @@
 	});
 
 	function toggleReview() {
+		selection.clear();
 		reviewing = !reviewing;
 		void list.reset();
 	}
 
 	function search() {
+		selection.clear();
 		reviewing = false;
 		shownQuery = query;
 		void list.reset();
@@ -156,19 +162,25 @@
 		</div>
 	</form>
 
-	<div>
-		<button
-			id="review-toggle"
-			type="button"
-			aria-pressed={reviewing}
-			class="rounded-full px-4 py-1.5 text-sm font-medium ring-1 ring-line transition-colors {reviewing
-				? 'bg-accent text-on-accent'
-				: 'bg-surface text-ink hover:bg-accent-soft'}"
-			onclick={toggleReview}
-		>
-			To review
-		</button>
-	</div>
+	<!-- The action bar takes the toolbar's place while Tracks are selected -->
+	{#if selection.count > 0}
+		<SelectionBar {selection} />
+	{:else}
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<button
+				id="review-toggle"
+				type="button"
+				aria-pressed={reviewing}
+				class="hit rounded-full px-4 py-1.5 text-sm font-medium ring-1 ring-line transition-colors {reviewing
+					? 'bg-accent-strong text-on-accent'
+					: 'bg-surface text-ink hover:bg-accent-soft'}"
+				onclick={toggleReview}
+			>
+				To review
+			</button>
+			<ViewSwitch />
+		</div>
+	{/if}
 
 	{#if list.status === 'error' && tracks.length === 0}
 		<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
@@ -178,6 +190,7 @@
 		<TrackList
 			{tracks}
 			review={reviewing}
+			{selection}
 			onupdated={replaceTrack}
 			ondeleted={removeTrack}
 			ontagclick={searchTag}
