@@ -41,4 +41,4 @@
 ## 6. Verify and ship
 
 - [x] 6.1 Run `./mvnw clean verify`
-- [ ] 6.2 Open the PR titled `feat(live): share sessions and live updates through redis`, body ending with `Closes #947`
+- [x] 6.2 Open the PR titled `feat(live): share sessions and live updates through redis`, body ending with `Closes #947`
