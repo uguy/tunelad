@@ -14,11 +14,11 @@
 
 ## 3. Live bus over Redis, NATS removed
 
-- [ ] 3.1 Add `RedisLiveBus` (publish, pattern subscribe, retry after outage, one warning per outage); delete `NatsLiveBus`; adapt `LiveSubjects` (`tunelad.*`), `LiveProperties` (drop `nats`), `LiveBridge`/`LiveMetrics` wording
-- [ ] 3.2 Remove `jnats` from the poms, `NatsContainerDefinition`, and `tunelad.live.nats.url` from `application.yml`/`application-compose.yml`
-- [ ] 3.3 Update `AbstractLiveTest`, `TwoInstancesTest`, `LiveResilienceTest`, `LivePropertiesTest` and the other live tests to the Redis container
-- [ ] 3.4 `ModularApplicationTests` still passes
-- [ ] 3.5 Commit: `feat(live): carry live updates over redis pub/sub instead of nats`
+- [x] 3.1 Add `RedisLiveBus` (publish, pattern subscribe, retry after outage, one warning per outage); delete `NatsLiveBus`; adapt `LiveSubjects` (`tunelad.*`), `LiveProperties` (drop `nats`), `LiveBridge`/`LiveMetrics` wording
+- [x] 3.2 Remove `jnats` from the poms, `NatsContainerDefinition`, and `tunelad.live.nats.url` from `application.yml`/`application-compose.yml`
+- [x] 3.3 Update `AbstractLiveTest`, `TwoInstancesTest`, `LiveResilienceTest`, `LivePropertiesTest` and the other live tests to the Redis container
+- [x] 3.4 `ModularApplicationTests` still passes
+- [x] 3.5 Commit: `feat(live): carry live updates over redis pub/sub instead of nats`
 
 ## 4. Compose and docs
 

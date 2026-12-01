@@ -2,6 +2,7 @@ package org.tunelad.live.internal;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.io.ClassPathResource;
@@ -9,7 +10,9 @@ import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.reactive.function.BodyInserters;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.tunelad.RedisContainerDefinition;
 import org.tunelad.TestSecurityConfiguration;
 import org.tunelad.TuneladApplication;
 import org.tunelad.track.TrackDTO;
@@ -20,12 +23,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /**
- * Two instances of the application on one database and one NATS: what the second one raises reaches a browser that is
+ * Two instances of the application on one database and one Valkey: what the second one raises reaches a browser that is
  * connected to the first. The test's own application is the first instance.
  */
 class TwoInstancesTest extends AbstractLiveTest {
 
     @Autowired PostgreSQLContainer postgres;
+    @Autowired @Qualifier("valkeyContainer") GenericContainer<?> valkey;
 
     @Test
     void a_waveform_computed_on_another_instance_reaches_a_client_of_this_one() {
@@ -58,7 +62,7 @@ class TwoInstancesTest extends AbstractLiveTest {
     }
 
     /**
-     * Another instance of the application, on a port of its own, sharing this one's PostgreSQL and NATS. The settings
+     * Another instance of the application, on a port of its own, sharing this one's PostgreSQL and Valkey. The settings
      * are command line arguments: as defaults of the builder, they would lose to the ones in application.yml.
      */
     private ConfigurableApplicationContext secondInstance() {
@@ -73,6 +77,7 @@ class TwoInstancesTest extends AbstractLiveTest {
                         "--spring.datasource.url=" + postgres.getJdbcUrl(),
                         "--spring.datasource.username=" + postgres.getUsername(),
                         "--spring.datasource.password=" + postgres.getPassword(),
-                        "--tunelad.live.nats.url=" + natsUrl);
+                        "--spring.data.redis.host=" + valkey.getHost(),
+                        "--spring.data.redis.port=" + valkey.getMappedPort(RedisContainerDefinition.PORT));
     }
 }

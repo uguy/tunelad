@@ -10,7 +10,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-/** What a client sees on the stream when tracks change, through the whole path: module events, NATS, SSE. */
+/** What a client sees on the stream when tracks change, through the whole path: module events, Redis, SSE. */
 class LiveUpdatesTest extends AbstractLiveTest {
 
     private static String body(String type, String id) {

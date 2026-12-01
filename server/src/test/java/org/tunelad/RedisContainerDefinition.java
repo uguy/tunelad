@@ -1,5 +1,6 @@
 package org.tunelad;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -9,9 +10,10 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import java.time.Duration;
 
 /**
- * Valkey (Redis-compatible) for application tests: it holds the web sessions and will carry live updates between
+ * Valkey (Redis-compatible) for application tests: it holds the web sessions and carries live updates between
  * instances. Most tests import it through {@link TestContainerDefinitions}. The image is not named "redis", so the
- * service connection is declared by name.
+ * service connection is declared by name. A test that starts Valkey itself (to have it unreachable, say) sets
+ * {@code tunelad.test.valkey-container=false} and the {@code spring.data.redis.*} properties.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class RedisContainerDefinition {
@@ -20,6 +22,7 @@ public class RedisContainerDefinition {
     public static final int PORT = 6379;
 
     @Bean
+    @ConditionalOnProperty(prefix = "tunelad.test", name = "valkey-container", havingValue = "true", matchIfMissing = true)
     @ServiceConnection(name = "redis")
     public GenericContainer<?> valkeyContainer() {
         return new GenericContainer<>(IMAGE)

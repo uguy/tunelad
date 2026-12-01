@@ -10,7 +10,7 @@ import java.util.function.BiConsumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Routing on its own: no NATS, the bus is a stand-in that hands over what the test "publishes". */
+/** Routing on its own: no Redis, the bus is a stand-in that hands over what the test "publishes". */
 class LiveRouterTest {
 
     private static final String ALICE = "alice-id.with.dots*and>stars";
@@ -38,7 +38,7 @@ class LiveRouterTest {
 
     @Test
     void listens_to_every_live_subject_once() {
-        assertThat(subscribedTo).isEqualTo("tunelad.>");
+        assertThat(subscribedTo).isEqualTo("tunelad.*");
     }
 
     @Test

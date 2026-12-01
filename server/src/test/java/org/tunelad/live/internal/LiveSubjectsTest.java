@@ -32,7 +32,7 @@ class LiveSubjectsTest {
     void an_account_id_never_breaks_the_subject(String accountId) {
         var subject = LiveSubjects.account(accountId, "favourites.changed");
 
-        assertThat(LiveSubjects.accountKey(accountId)).doesNotContain(".", "*", ">", " ", "=");
+        assertThat(LiveSubjects.accountKey(accountId)).doesNotContain(".", "*", "?", "[", "]", "\\", " ", "=");
         if (!accountId.isEmpty()) {
             assertThat(LiveSubjects.route(subject, BODY).orElseThrow().audience())
                     .isEqualTo(new Audience(LiveSubjects.accountKey(accountId)));

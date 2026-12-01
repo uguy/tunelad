@@ -13,7 +13,7 @@ import java.time.Duration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-/** {@code GET /api/live}: who receives what. Events are published on NATS as another instance would. */
+/** {@code GET /api/live}: who receives what. Events are published on Redis as another instance would. */
 class LiveStreamTest extends AbstractLiveTest {
 
     @Autowired MeterRegistry meters;
@@ -183,9 +183,8 @@ class LiveStreamTest extends AbstractLiveTest {
         var reading = follow(null);
 
         for (int i = 0; i < 300; i++) {
-            nats().publish(LiveSubjects.library("track.indexed"), body("track.indexed", "id-" + i).getBytes());
+            publishRaw(LiveSubjects.library("track.indexed"), body("track.indexed", "id-" + i));
         }
-        nats().flush(Duration.ofSeconds(5));
 
         await().atMost(Duration.ofSeconds(10)).until(() -> reading.dataOf("track.indexed").size() == 300);
         stalled.close();

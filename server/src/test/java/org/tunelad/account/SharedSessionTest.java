@@ -87,7 +87,6 @@ class SharedSessionTest {
                         "--spring.datasource.url=" + postgres.getJdbcUrl(),
                         "--spring.datasource.username=" + postgres.getUsername(),
                         "--spring.datasource.password=" + postgres.getPassword(),
-                        "--tunelad.live.nats.url=nats://localhost:1",
                         "--spring.data.redis.host=" + valkey.getHost(),
                         "--spring.data.redis.port=" + valkey.getMappedPort(RedisContainerDefinition.PORT));
         first = client(port);

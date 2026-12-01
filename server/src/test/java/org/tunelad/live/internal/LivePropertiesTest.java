@@ -13,20 +13,18 @@ class LivePropertiesTest {
             .withUserConfiguration(LiveConfig.class);
 
     @Test
-    void defaultsToALocalNatsAndAFifteenSecondHeartbeat() {
+    void defaultsToAFifteenSecondHeartbeat() {
         runner.run(context -> {
             var properties = context.getBean(LiveProperties.class);
-            assertThat(properties.nats().url()).isEqualTo("nats://localhost:4222");
             assertThat(properties.heartbeat()).isEqualTo(Duration.ofSeconds(15));
         });
     }
 
     @Test
-    void bindsAnotherNatsUrlAndHeartbeat() {
-        runner.withPropertyValues("tunelad.live.nats.url=nats://nats.example:4333", "tunelad.live.heartbeat=2s")
+    void bindsAnotherHeartbeat() {
+        runner.withPropertyValues("tunelad.live.heartbeat=2s")
                 .run(context -> {
                     var properties = context.getBean(LiveProperties.class);
-                    assertThat(properties.nats().url()).isEqualTo("nats://nats.example:4333");
                     assertThat(properties.heartbeat()).isEqualTo(Duration.ofSeconds(2));
                 });
     }

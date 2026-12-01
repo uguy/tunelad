@@ -21,13 +21,12 @@ import org.tunelad.tune.event.TuneChanged;
 import org.tunelad.search.event.TrackUnindexed;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-/** The events of the modules that own the state, on their way out to NATS. */
+/** The events of the modules that own the state, on their way out to Redis. */
 class LiveBridgeTest extends AbstractLiveTest {
 
     @Autowired ApplicationEventPublisher events;
@@ -158,23 +157,16 @@ class LiveBridgeTest extends AbstractLiveTest {
                 .until(() -> count("event_publication", "completion_date IS NULL") == 0);
     }
 
-    private record Published(String subject, String body) {
-    }
-
-    /** Publishes the event in a transaction, as its module does, and returns what reached NATS. */
+    /** Publishes the event in a transaction, as its module does, and returns what reached Redis. */
     private Published publishedAfter(Object event) throws Exception {
-        return publishedAfter(event, "tunelad.>");
+        return publishedAfter(event, "tunelad.*");
     }
 
     /** As above, listening on one subject only: other modules react to some events too (a saved Track is indexed). */
     private Published publishedAfter(Object event, String subject) throws Exception {
-        var subscription = nats().subscribe(subject);
-        nats().flush(Duration.ofSeconds(5));
-
-        new TransactionTemplate(transactionManager).executeWithoutResult(status -> events.publishEvent(event));
-
-        var message = subscription.nextMessage(Duration.ofSeconds(10));
-        assertThat(message).as("a message on NATS").isNotNull();
-        return new Published(message.getSubject(), new String(message.getData(), StandardCharsets.UTF_8));
+        var message = messageOn(subject, () ->
+                new TransactionTemplate(transactionManager).executeWithoutResult(status -> events.publishEvent(event)));
+        assertThat(message).as("a message on Redis").isNotNull();
+        return message;
     }
 }
