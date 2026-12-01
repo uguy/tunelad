@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tracks – Compact view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#121215;color:#f2f2f4;font-family:Inter,system-ui,sans-serif;font-size:14px}
+*{box-sizing:border-box}
+.top{height:56px;background:#17171b;display:flex;align-items:center;gap:24px;padding:0 24px;flex:none}
+.logo{font-weight:800;font-size:18px;color:#fb923c}
+.nav{display:flex;gap:18px}.nav span{color:#a1a1ab;font-weight:500}.nav .on{color:#f2f2f4;border-bottom:2px solid #ea580c;padding-bottom:2px}
+.srch{flex:1;max-width:420px;height:36px;border-radius:18px;background:#2a2a31;color:#a1a1ab;padding:0 16px;display:flex;align-items:center}
+.avatar{margin-left:auto;width:32px;height:32px;border-radius:16px;background:#c2410c;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.main{flex:1;padding:20px 32px;overflow:hidden}
+.muted{color:#a1a1ab}.ink-acc{color:#fb923c}
+.tool{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.pbtn{width:48px;height:48px;border-radius:24px;background:#ea580c;display:flex;align-items:center;justify-content:center}
+.btnq{height:36px;border:1px solid #2f2f37;background:#1d1d22;border-radius:18px;padding:0 16px;display:inline-flex;align-items:center;color:#f2f2f4;font-weight:500}
+.seg{display:inline-flex;border:1px solid #2f2f37;border-radius:18px;overflow:hidden}.seg span{padding:7px 14px;color:#a1a1ab;font-weight:500}.seg .on{background:#3a2415;color:#fb923c}
+.chip{background:#36363e;color:#a1a1ab;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:500}
+.chipa{background:#3a2415;color:#fb923c;border-radius:12px;padding:3px 12px;font-size:12px;font-weight:600}
+.hd,.tr{display:grid;grid-template-columns:28px minmax(0,1.3fr) 150px minmax(0,1.6fr) 150px 54px 90px;gap:14px;align-items:center;padding:0 12px}
+.hd{height:30px;color:#a1a1ab;border-bottom:1px solid #2f2f37;font-size:13px;margin-bottom:4px}
+.tr{height:36px;border-radius:5px}
+.tr.hover{background:#1d1d22}.tr.cur{background:#241c16}
+.ttl{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:13px;color:#a1a1ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{color:#a1a1ab;text-align:center;font-variant-numeric:tabular-nums}
+.act{display:flex;gap:12px;justify-content:flex-end;color:#a1a1ab;font-size:15px}
+.tn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:#fb923c}
+.tn b{color:#a1a1ab;font-weight:400}
+.pl{height:72px;background:#17171b;border-top:1px solid #2f2f37;display:flex;align-items:center;padding:0 24px;gap:16px;flex:none}
+.art{border-radius:4px;flex:none}
+.bar{flex:1;height:4px;background:#36363e;border-radius:2px;max-width:520px}.bar i{display:block;width:34%;height:4px;background:#ea580c;border-radius:2px}
+.note{margin-top:18px;padding:12px 16px;border:1px dashed #2f2f37;border-radius:8px;color:#a1a1ab;max-width:760px;line-height:1.5}
+</style>
+</helmet>
+<div style="width:1200px;height:760px;display:flex;flex-direction:column;background:#121215">
+  <div class="top"><span class="logo">Tune Lad</span><div class="nav"><span class="on">Tracks</span><span>Tunes</span><span>Sets</span><span>Albums</span></div><div class="srch">Search tracks, tunes, artists…</div><div class="avatar">U</div></div>
+  <div class="main">
+    <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:14px"><h1 style="margin:0;font-size:32px;font-weight:800">Tracks</h1><span class="muted">1,284 recordings</span><span style="margin-left:auto" class="btnq">Upload</span></div>
+    <div class="tool">
+      <div class="pbtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></div>
+      <span class="btnq">Shuffle</span>
+      <span class="chipa">All</span><span class="chip">Favourites</span><span class="chip">Playlists</span><span class="chip">To review (12)</span>
+      <span style="margin-left:auto" class="seg"><span class="on">Compact</span><span>List</span></span>
+    </div>
+    <div class="hd"><span class="num">#</span><span>Title</span><span>Artist</span><span>Tunes</span><span>Album</span><span style="text-align:right">Time</span><span></span></div>
+
+    <div class="tr cur"><span class="num ink-acc">▮▮</span><span class="ttl ink-acc">Morning Rory / The Sligo Maid</span><span class="sub">Michael McGoldrick</span><span class="tn">Morning Rory <b>jig</b> · The Sligo Maid <b>reel</b></span><span class="sub">Morning Rory</span><span class="num">4:12</span><span class="act"><span>♥</span><span>+</span><span>•••</span></span></div>
+    <div class="tr hover"><span class="num">2</span><span class="ttl">The Kesh / Morrison's / Tarbolton</span><span class="sub">Matt Molloy</span><span class="tn">The Kesh <b>jig</b> · Morrison's <b>jig</b> · Tarbolton <b>reel</b></span><span class="sub">Heathery Heights</span><span class="num">5:31</span><span class="act"><span>♡</span><span>+</span><span>•••</span></span></div>
+    <div class="tr"><span class="num">3</span><span class="ttl">Session at Hughes' Bar, 14 Nov</span><span class="sub">Session recording</span><span class="tn">The Silver Spear · Dinky's · +4 more</span><span class="sub">—</span><span class="num">12:48</span><span class="act"><span>♡</span><span>+</span><span>•••</span></span></div>
+    <div class="tr"><span class="num">4</span><span class="ttl">Cooley's / The Wind that Shakes the Barley</span><span class="sub">Altan</span><span class="tn">Cooley's <b>reel</b> · The Wind that Shakes the Barley <b>reel</b></span><span class="sub">Island Angel</span><span class="num">3:58</span><span class="act"><span>♡</span><span>+</span><span>•••</span></span></div>
+    <div class="tr"><span class="num">5</span><span class="ttl">Drowsy Maggie / The Rakes of Kildare</span><span class="sub">Dervish</span><span class="tn">Drowsy Maggie <b>reel</b> · The Rakes of Kildare <b>reel</b></span><span class="sub">Playing with Fire</span><span class="num">4:20</span><span class="act"><span>♡</span><span>+</span><span>•••</span></span></div>
+    <div class="tr"><span class="num">6</span><span class="ttl">The Mason's Apron</span><span class="sub">Frankie Gavin</span><span class="tn">The Mason's Apron <b>reel</b></span><span class="sub">Frankie Goes to Town</span><span class="num">3:12</span><span class="act"><span>♡</span><span>+</span><span>•••</span></span></div>
+    <div class="tr"><span class="num">7</span><span class="ttl">Lilting Banshee / Kesh</span><span class="sub">Lúnasa</span><span class="tn">The Lilting Banshee <b>jig</b> · The Kesh <b>jig</b></span><span class="sub">The Kinnitty Sessions</span><span class="num">4:47</span><span class="act"><span>♡</span><span>+</span><span>•••</span></span></div>
+    <div class="tr"><span class="num">8</span><span class="ttl">Untitled upload 03</span><span class="sub">—</span><span class="tn" style="color:#a1a1ab">Identifying tunes…</span><span class="sub">—</span><span class="num">6:02</span><span class="act"><span>♡</span><span>+</span><span>•••</span></span></div>
+    <div class="note">Compact = one line per track, 36 px rows, a Tunes column that spreads the set into names and dance types. List view (screen 1) keeps tunes, tags, owner and comments behind the row's expander. The switch lives in the toolbar and is remembered per browser. On a phone, Compact falls back to List.</div>
+  </div>
+  <div class="pl"><div class="art" style="background:linear-gradient(135deg,#ea580c,#3a2415);width:48px;height:48px"></div><div style="width:240px"><div class="ttl">Morning Rory / The Sligo Maid</div><div class="sub">Michael McGoldrick · Morning Rory</div></div><div class="pbtn" style="width:40px;height:40px"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></div><span class="muted">1:24</span><div class="bar"><i></i></div><span class="muted">4:12</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

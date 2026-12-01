@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Artists list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#121215;color:#f2f2f4;font-family:Inter,system-ui,sans-serif;font-size:14px}
+*{box-sizing:border-box}
+.top{height:56px;background:#17171b;display:flex;align-items:center;gap:24px;padding:0 24px}
+.logo{font-weight:800;font-size:18px;color:#fb923c}
+.nav{display:flex;gap:18px}.nav span{color:#a1a1ab;font-weight:500}.nav .on{color:#f2f2f4;border-bottom:2px solid #ea580c;padding-bottom:2px}
+.avatar{margin-left:auto;width:32px;height:32px;border-radius:16px;background:#c2410c;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.muted{color:#a1a1ab}.ink-acc{color:#fb923c}
+.main{padding:24px 32px}
+.chip{background:#36363e;color:#a1a1ab;border-radius:14px;padding:5px 14px;font-size:13px;font-weight:500}
+.chipa{background:#3a2415;color:#fb923c;border-radius:14px;padding:5px 14px;font-size:13px;font-weight:600}
+.btnq{height:36px;border:1px solid #2f2f37;background:#1d1d22;border-radius:18px;padding:0 16px;display:inline-flex;align-items:center;color:#a1a1ab}
+.hd,.tr{display:grid;grid-template-columns:minmax(0,1fr) 110px 80px 80px 80px 150px;gap:16px;align-items:center;padding:0 12px}
+.hd{height:30px;color:#a1a1ab;border-bottom:1px solid #2f2f37;font-size:13px;margin:18px 0 4px}
+.tr{height:56px;border-radius:6px}.tr.hv{background:#1d1d22}
+.who{display:flex;gap:12px;align-items:center;min-width:0}
+.ph{width:40px;height:40px;border-radius:20px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+.nm{font-weight:500;font-size:15px}
+.sub{font-size:13px;color:#a1a1ab}
+.num{font-variant-numeric:tabular-nums;color:#a1a1ab}
+.type{font-size:12px;font-weight:600;border-radius:10px;padding:2px 10px;display:inline-block;background:#2a2a31}
+.todo{font-size:12px;color:#fb923c;font-weight:600}
+.pbar{height:4px;width:80px;background:#36363e;border-radius:2px;display:inline-block;vertical-align:middle;margin-right:8px}.pbar i{display:block;height:4px;background:#ea580c;border-radius:2px}
+</style>
+</helmet>
+<div style="width:1200px;height:760px;background:#121215;overflow:hidden">
+  <div class="top"><span class="logo">Tune Lad</span><div class="nav"><span>Tracks</span><span>Tunes</span><span>Sets</span><span>Albums</span><span class="on">Artists</span></div><div class="avatar">U</div></div>
+  <div class="main">
+    <div style="display:flex;align-items:baseline;gap:12px"><h1 style="margin:0;font-size:32px;font-weight:800">Artists</h1><span class="muted">486 artists</span></div>
+    <div style="display:flex;gap:10px;margin-top:16px;align-items:center"><span class="chipa">All</span><span class="chip">Bands</span><span class="chip">Musicians</span><span class="chip">Unclassified (63)</span><span class="chip">Needs info</span><span class="btnq" style="margin-left:auto;min-width:300px">Filter by name or instrument</span><span class="btnq">Sort: Most tracks ▾</span></div>
+    <div class="hd"><span>Name</span><span>Type</span><span>Tracks</span><span>Albums</span><span>Tunes</span><span>Profile</span></div>
+    <div class="tr hv"><div class="who"><div class="ph" style="background:#c2410c">MM</div><div><div class="nm">Michael McGoldrick</div><div class="sub">Flute, uilleann pipes · Manchester</div></div></div><span><span class="type">Musician</span></span><span class="num">48</span><span class="num">7</span><span class="num">212</span><span><span class="pbar"><i style="width:90%"></i></span><span class="muted">90%</span></span></div>
+    <div class="tr"><div class="who"><div class="ph" style="background:#1d4ed8">Al</div><div><div class="nm">Altan</div><div class="sub">Band · Donegal · 5 members</div></div></div><span><span class="type">Band</span></span><span class="num">41</span><span class="num">9</span><span class="num">187</span><span><span class="pbar"><i style="width:80%"></i></span><span class="muted">80%</span></span></div>
+    <div class="tr"><div class="who"><div class="ph" style="background:#7c3aed">De</div><div><div class="nm">Dervish</div><div class="sub">Band · Sligo</div></div></div><span><span class="type">Band</span></span><span class="num">33</span><span class="num">6</span><span class="num">140</span><span><span class="pbar"><i style="width:60%"></i></span><span class="muted">60%</span></span></div>
+    <div class="tr"><div class="who"><div class="ph" style="background:#0f766e">MM</div><div><div class="nm">Matt Molloy</div><div class="sub">Flute</div></div></div><span><span class="type">Musician</span></span><span class="num">27</span><span class="num">4</span><span class="num">98</span><span><span class="pbar"><i style="width:50%"></i></span><span class="muted">50%</span></span></div>
+    <div class="tr"><div class="who"><div class="ph" style="background:#a21caf">FG</div><div><div class="nm">Frankie Gavin</div><div class="sub">Fiddle, flute</div></div></div><span><span class="type">Musician</span></span><span class="num">22</span><span class="num">3</span><span class="num">84</span><span><span class="pbar"><i style="width:50%"></i></span><span class="muted">50%</span></span></div>
+    <div class="tr"><div class="who"><div class="ph" style="background:#3f3f46">Lú</div><div><div class="nm">Lúnasa</div><div class="sub">No details yet</div></div></div><span><span class="type muted">Unclassified</span></span><span class="num">19</span><span class="num">5</span><span class="num">77</span><span class="todo">Complete profile →</span></div>
+    <div class="tr"><div class="who"><div class="ph" style="background:#3f3f46">Pa</div><div><div class="nm">Paddy Fahey</div><div class="sub">No details yet</div></div></div><span><span class="type muted">Unclassified</span></span><span class="num">11</span><span class="num">1</span><span class="num">40</span><span class="todo">Complete profile →</span></div>
+    <div class="muted" style="margin-top:20px;max-width:800px;line-height:1.5">Browse by name, type or instrument; sort by tracks, albums or tunes. “Needs info” lists Artists with no type, instruments, origin or bio, so completing profiles is a queue anyone can work through. Profile % counts filled fields.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

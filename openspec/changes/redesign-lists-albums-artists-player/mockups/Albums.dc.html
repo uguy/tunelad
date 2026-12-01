@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Albums – cover grid</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#121215;color:#f2f2f4;font-family:Inter,system-ui,sans-serif;font-size:14px}
+*{box-sizing:border-box}
+.top{height:56px;background:#17171b;display:flex;align-items:center;gap:24px;padding:0 24px}
+.logo{font-weight:800;font-size:18px;color:#fb923c}
+.nav{display:flex;gap:18px}.nav span{color:#a1a1ab;font-weight:500}.nav .on{color:#f2f2f4;border-bottom:2px solid #ea580c;padding-bottom:2px}
+.avatar{margin-left:auto;width:32px;height:32px;border-radius:16px;background:#c2410c;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.muted{color:#a1a1ab}.ink-acc{color:#fb923c}
+.main{padding:24px 32px}
+.btnq{height:36px;border:1px solid #2f2f37;background:#1d1d22;border-radius:18px;padding:0 16px;display:inline-flex;align-items:center;color:#f2f2f4;font-weight:500}
+.btn{height:36px;border-radius:18px;padding:0 18px;display:inline-flex;align-items:center;font-weight:600;background:#c2410c;color:#fff}
+.chip{background:#36363e;color:#a1a1ab;border-radius:14px;padding:5px 14px;font-size:13px;font-weight:500}
+.chipa{background:#3a2415;color:#fb923c;border-radius:14px;padding:5px 14px;font-size:13px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px;margin-top:20px}
+.c{padding:10px;border-radius:8px}
+.c.hv{background:#1d1d22}
+.cv{aspect-ratio:1/1;border-radius:6px;margin-bottom:10px;position:relative}
+.play{position:absolute;right:8px;bottom:8px;width:40px;height:40px;border-radius:20px;background:#ea580c;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s{font-size:13px;color:#a1a1ab;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.7);border-radius:10px;padding:2px 8px;font-size:11px;font-weight:600}
+</style>
+</helmet>
+<div style="width:1200px;height:760px;background:#121215;overflow:hidden">
+  <div class="top"><span class="logo">Tune Lad</span><div class="nav"><span>Tracks</span><span>Tunes</span><span>Sets</span><span class="on">Albums</span></div><div class="avatar">U</div></div>
+  <div class="main">
+    <div style="display:flex;align-items:baseline;gap:12px"><h1 style="margin:0;font-size:32px;font-weight:800">Albums</h1><span class="muted">214 releases</span><span style="margin-left:auto" class="btn">Add an album</span></div>
+    <div style="display:flex;gap:10px;margin-top:16px;align-items:center"><span class="chipa">All</span><span class="chip">Complete</span><span class="chip">Missing audio</span><span class="chip">By artist ▾</span><span class="btnq" style="margin-left:auto;min-width:280px;color:#a1a1ab">Filter by title or artist</span></div>
+    <div class="grid">
+      <div class="c hv"><div class="cv" style="background:linear-gradient(135deg,#65a30d,#ea580c 60%,#3a2415)"><span class="play"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span></div><div class="t">Arc</div><div class="s">2018 · Michael McGoldrick</div></div>
+      <div class="c"><div class="cv" style="background:linear-gradient(135deg,#7f1d1d,#facc15 85%)"></div><div class="t">Wired</div><div class="s">2005 · Michael McGoldrick</div></div>
+      <div class="c"><div class="cv" style="background:linear-gradient(135deg,#374151,#9ca3af)"><span class="badge">3 of 8 with audio</span></div><div class="t">At First Light</div><div class="s">2002 · McGoldrick &amp; Molloy</div></div>
+      <div class="c"><div class="cv" style="background:linear-gradient(135deg,#f5f5f4,#d6d3d1)"></div><div class="t">Fused</div><div class="s">2000 · Michael McGoldrick</div></div>
+      <div class="c"><div class="cv" style="background:linear-gradient(135deg,#a8a29e,#292524)"></div><div class="t">Morning Rory</div><div class="s">1996 · Michael McGoldrick</div></div>
+      <div class="c"><div class="cv" style="background:linear-gradient(135deg,#0f766e,#e0f2fe)"></div><div class="t">Aurora</div><div class="s">2010 · Michael McGoldrick</div></div>
+      <div class="c"><div class="cv" style="background:linear-gradient(135deg,#2563eb,#1d1d22)"></div><div class="t">Island Angel</div><div class="s">1993 · Altan</div></div>
+      <div class="c"><div class="cv" style="background:linear-gradient(135deg,#ca8a04,#1d1d22)"></div><div class="t">Playing with Fire</div><div class="s">1997 · Dervish</div></div>
+      <div class="c"><div class="cv" style="background:linear-gradient(135deg,#7c3aed,#1d1d22)"></div><div class="t">Heathery Heights</div><div class="s">1994 · Matt Molloy</div></div>
+      <div class="c"><div class="cv" style="background:linear-gradient(135deg,#db2777,#1d1d22)"><span class="badge">No audio yet</span></div><div class="t">Frankie Goes to Town</div><div class="s">1993 · Frankie Gavin</div></div>
+      <div class="c"><div class="cv" style="background:linear-gradient(135deg,#0d9488,#1d1d22)"></div><div class="t">The Kinnitty Sessions</div><div class="s">2006 · Lúnasa</div></div>
+      <div class="c"><div class="cv" style="background:#2a2a31;display:flex;align-items:center;justify-content:center;font-size:40px;color:#fb923c;font-weight:300">+</div><div class="t ink-acc">New album</div><div class="s">Or select tracks to start one</div></div>
+    </div>
+    <div class="muted" style="margin-top:18px;max-width:760px;line-height:1.5">Same card pattern for Sets (cover = a mosaic of its first tunes' dance type colours) and for the artist page: Spotify's “Discography” row with Albums / Singles filters becomes Albums / Sessions / Loose tracks. Without a cover image the app keeps its generated gradient.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

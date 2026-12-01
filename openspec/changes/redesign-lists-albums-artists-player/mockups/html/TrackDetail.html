@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Track detail view</title>
+
+</head>
+<body>
+
+
+<style>
+body{margin:0;background:#121215;color:#f2f2f4;font-family:Inter,system-ui,sans-serif;font-size:14px}
+*{box-sizing:border-box}
+.top{height:56px;background:#17171b;display:flex;align-items:center;gap:24px;padding:0 24px;flex:none}
+.logo{font-weight:800;font-size:18px;color:#fb923c}
+.nav{display:flex;gap:18px}.nav span{color:#a1a1ab;font-weight:500}.nav .on{color:#f2f2f4;border-bottom:2px solid #ea580c;padding-bottom:2px}
+.avatar{margin-left:auto;width:32px;height:32px;border-radius:16px;background:#c2410c;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.muted{color:#a1a1ab}.ink-acc{color:#fb923c}
+.main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;overflow:hidden}
+.c{padding:24px 32px;overflow:hidden}
+.q{border-left:1px solid #2f2f37;background:#17171b;padding:20px}
+.hero{display:flex;gap:20px;align-items:flex-end}
+.cover{width:140px;height:140px;border-radius:6px;background:linear-gradient(135deg,#ca8a04,#ea580c 70%,#3a2415);flex:none}
+.pbtn{width:48px;height:48px;border-radius:24px;background:#ea580c;display:flex;align-items:center;justify-content:center}
+.btnq{height:34px;border:1px solid #2f2f37;background:#1d1d22;border-radius:17px;padding:0 14px;display:inline-flex;align-items:center;font-weight:500}
+.wbox{margin-top:20px;background:#1d1d22;border:1px solid #2f2f37;border-radius:10px;padding:16px}
+.wf{display:flex;align-items:center;gap:1px;height:96px;position:relative}
+.wf div{width:4px;border-radius:1px;flex:none}
+.ticks{position:relative;height:34px;margin-top:6px}
+.tk{position:absolute;top:0;font-size:12px;border-left:2px solid #fb923c;padding-left:6px;white-space:nowrap}
+.tun{display:grid;grid-template-columns:24px minmax(0,1fr) 80px 70px 100px 130px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #2f2f37}
+.tun:last-child{border:0}
+h2{margin:22px 0 4px;font-size:16px}
+.qr{display:flex;gap:10px;align-items:center;padding:6px;border-radius:6px}
+.qr.on{background:#241c16}
+.m{width:36px;height:36px;border-radius:4px;flex:none}
+.sub{font-size:13px;color:#a1a1ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl{height:72px;background:#17171b;border-top:1px solid #2f2f37;display:grid;grid-template-columns:300px 1fr 200px;align-items:center;gap:16px;padding:0 24px;flex:none}
+.mw{display:flex;align-items:center;gap:1px;height:28px}.mw div{width:3px;border-radius:1px}
+.ic{display:inline-flex;margin:0 6px}
+</style>
+
+<div style="width:1200px;height:760px;display:flex;flex-direction:column;background:#121215">
+  <div class="top"><span class="logo">Tune Lad</span><div class="nav"><span class="on">Tracks</span><span>Tunes</span><span>Sets</span><span>Albums</span><span>Artists</span></div><div class="avatar">U</div></div>
+  <div class="main">
+    <div class="c">
+      <div class="hero"><div class="cover"></div><div><div class="muted" style="font-size:13px">Track</div><h1 style="margin:2px 0 8px;font-size:40px;font-weight:900;line-height:1.05">Drowsy Maggie / The Rakes of Kildare</h1><div><b class="ink-acc">Dervish</b> <span class="muted">· Playing with Fire · 1997 · 4:12</span></div><div class="muted" style="margin-top:6px;font-size:13px">Set: <b class="ink-acc">Drowsy Maggie, The Rakes of Kildare</b></div></div></div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:16px"><span class="pbtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></span><span class="btnq">♥ Favourite</span><span class="btnq">+ Playlist</span><span class="btnq">Edit</span><span class="btnq">Open set</span><span class="muted" style="margin-left:auto">#reel · #flute</span></div>
+
+      <div class="wbox">
+        <div class="wf">
+          <div style="height:10px;background:#ea580c"></div><div style="height:63px;background:#ea580c"></div><div style="height:84px;background:#ea580c"></div><div style="height:66px;background:#ea580c"></div><div style="height:27px;background:#ea580c"></div><div style="height:22px;background:#ea580c"></div><div style="height:24px;background:#ea580c"></div><div style="height:13px;background:#ea580c"></div><div style="height:24px;background:#ea580c"></div><div style="height:11px;background:#ea580c"></div><div style="height:47px;background:#ea580c"></div><div style="height:78px;background:#ea580c"></div><div style="height:77px;background:#ea580c"></div><div style="height:36px;background:#ea580c"></div><div style="height:41px;background:#ea580c"></div><div style="height:80px;background:#ea580c"></div><div style="height:81px;background:#ea580c"></div><div style="height:47px;background:#ea580c"></div><div style="height:12px;background:#ea580c"></div><div style="height:29px;background:#ea580c"></div><div style="height:19px;background:#ea580c"></div><div style="height:18px;background:#ea580c"></div><div style="height:19px;background:#ea580c"></div><div style="height:28px;background:#ea580c"></div><div style="height:64px;background:#ea580c"></div><div style="height:81px;background:#ea580c"></div><div style="height:58px;background:#ea580c"></div><div style="height:14px;background:#ea580c"></div><div style="height:67px;background:#ea580c"></div><div style="height:87px;background:#ea580c"></div><div style="height:67px;background:#ea580c"></div><div style="height:26px;background:#ea580c"></div><div style="height:26px;background:#ea580c"></div><div style="height:30px;background:#ea580c"></div><div style="height:13px;background:#ea580c"></div><div style="height:20px;background:#ea580c"></div><div style="height:12px;background:#ea580c"></div><div style="height:46px;background:#ea580c"></div><div style="height:75px;background:#ea580c"></div><div style="height:72px;background:#ea580c"></div><div style="height:32px;background:#6e6e78"></div><div style="height:45px;background:#6e6e78"></div><div style="height:84px;background:#6e6e78"></div><div style="height:83px;background:#6e6e78"></div><div style="height:47px;background:#6e6e78"></div><div style="height:14px;background:#6e6e78"></div><div style="height:34px;background:#6e6e78"></div><div style="height:25px;background:#6e6e78"></div><div style="height:13px;background:#6e6e78"></div><div style="height:16px;background:#6e6e78"></div><div style="height:27px;background:#6e6e78"></div><div style="height:61px;background:#6e6e78"></div><div style="height:76px;background:#6e6e78"></div><div style="height:54px;background:#6e6e78"></div><div style="height:18px;background:#6e6e78"></div><div style="height:70px;background:#6e6e78"></div><div style="height:90px;background:#6e6e78"></div><div style="height:68px;background:#6e6e78"></div><div style="height:24px;background:#6e6e78"></div><div style="height:30px;background:#6e6e78"></div><div style="height:35px;background:#6e6e78"></div><div style="height:19px;background:#6e6e78"></div><div style="height:16px;background:#6e6e78"></div><div style="height:13px;background:#6e6e78"></div><div style="height:44px;background:#6e6e78"></div><div style="height:71px;background:#6e6e78"></div><div style="height:68px;background:#6e6e78"></div><div style="height:28px;background:#6e6e78"></div><div style="height:48px;background:#6e6e78"></div><div style="height:87px;background:#6e6e78"></div><div style="height:84px;background:#6e6e78"></div><div style="height:47px;background:#6e6e78"></div><div style="height:17px;background:#6e6e78"></div><div style="height:39px;background:#6e6e78"></div><div style="height:31px;background:#6e6e78"></div><div style="height:12px;background:#6e6e78"></div><div style="height:13px;background:#6e6e78"></div><div style="height:27px;background:#6e6e78"></div><div style="height:58px;background:#6e6e78"></div><div style="height:72px;background:#6e6e78"></div><div style="height:49px;background:#6e6e78"></div><div style="height:22px;background:#6e6e78"></div><div style="height:73px;background:#6e6e78"></div><div style="height:92px;background:#6e6e78"></div><div style="height:68px;background:#6e6e78"></div><div style="height:22px;background:#6e6e78"></div><div style="height:34px;background:#6e6e78"></div><div style="height:41px;background:#6e6e78"></div><div style="height:24px;background:#6e6e78"></div><div style="height:12px;background:#6e6e78"></div><div style="height:14px;background:#6e6e78"></div><div style="height:41px;background:#6e6e78"></div><div style="height:67px;background:#6e6e78"></div><div style="height:63px;background:#6e6e78"></div><div style="height:24px;background:#6e6e78"></div><div style="height:52px;background:#6e6e78"></div><div style="height:89px;background:#6e6e78"></div><div style="height:85px;background:#6e6e78"></div><div style="height:45px;background:#6e6e78"></div><div style="height:21px;background:#6e6e78"></div><div style="height:45px;background:#6e6e78"></div><div style="height:37px;background:#6e6e78"></div><div style="height:16px;background:#6e6e78"></div><div style="height:12px;background:#6e6e78"></div><div style="height:25px;background:#6e6e78"></div><div style="height:54px;background:#6e6e78"></div><div style="height:67px;background:#6e6e78"></div><div style="height:45px;background:#6e6e78"></div><div style="height:26px;background:#6e6e78"></div><div style="height:76px;background:#6e6e78"></div><div style="height:93px;background:#6e6e78"></div><div style="height:68px;background:#6e6e78"></div><div style="height:19px;background:#6e6e78"></div><div style="height:39px;background:#6e6e78"></div><div style="height:47px;background:#6e6e78"></div><div style="height:29px;background:#6e6e78"></div><div style="height:11px;background:#6e6e78"></div><div style="height:14px;background:#6e6e78"></div><div style="height:38px;background:#6e6e78"></div><div style="height:62px;background:#6e6e78"></div>
+        </div>
+        <div class="ticks"><span class="tk" style="left:0">1 · Drowsy Maggie</span><span class="tk" style="left:48%">2 · The Rakes of Kildare</span><span class="muted" style="position:absolute;right:0;top:0;font-size:12px">1:24 / 4:12</span></div>
+      </div>
+
+      <h2>Tunes in this track</h2>
+      <div class="tun"><span class="muted">1.</span><span><b class="ink-acc">Drowsy Maggie</b> <span class="muted">reel</span></span><span class="muted">▶ 0:00</span><span class="muted">key Em</span><span class="muted">Sheet music ▾</span><span class="muted">Sets with this tune</span></div>
+      <div class="tun"><span class="muted">2.</span><span><b class="ink-acc">The Rakes of Kildare</b> <span class="muted">reel</span></span><span class="muted">▶ 2:04</span><span class="muted">key D</span><span class="muted">Sheet music ▾</span><span class="muted">Sets with this tune</span></div>
+      <div class="muted" style="margin-top:12px">Comments (2) ▾</div>
+    </div>
+    <div class="q">
+      <div style="display:flex;margin-bottom:12px"><b>Up next</b><span class="muted" style="margin-left:auto">Clear</span></div>
+      <div class="qr on"><div class="m" style="background:linear-gradient(135deg,#ca8a04,#ea580c)"></div><div style="min-width:0"><div class="t ink-acc">Drowsy Maggie / …</div><div class="sub">Dervish · playing</div></div></div>
+      <div class="qr"><div class="m" style="background:linear-gradient(135deg,#db2777,#1d1d22)"></div><div style="min-width:0"><div class="t">The Mason's Apron</div><div class="sub">Frankie Gavin</div></div></div>
+      <div class="qr"><div class="m" style="background:linear-gradient(135deg,#0d9488,#1d1d22)"></div><div style="min-width:0"><div class="t">Lilting Banshee / Kesh</div><div class="sub">Lúnasa</div></div></div>
+      <div class="qr"><div class="m" style="background:linear-gradient(135deg,#2563eb,#1d1d22)"></div><div style="min-width:0"><div class="t">Cooley's / Wind that…</div><div class="sub">Altan</div></div></div>
+    </div>
+  </div>
+  <div class="pl">
+    <div style="display:flex;gap:12px;align-items:center;min-width:0"><div style="width:48px;height:48px;border-radius:4px;background:linear-gradient(135deg,#ca8a04,#ea580c)"></div><div style="min-width:0"><div class="t">Drowsy Maggie / The Rakes…</div><div class="sub">Dervish</div></div></div>
+    <div style="display:flex;align-items:center;gap:12px;justify-content:center">
+      <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="#f2f2f4" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></span>
+      <span class="pbtn" style="width:40px;height:40px"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></span>
+      <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="#f2f2f4" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></span>
+      <span class="muted" style="font-size:12px">1:24</span>
+      <div class="mw"><div style="height:5px;background:#ea580c"></div><div style="height:19px;background:#ea580c"></div><div style="height:24px;background:#ea580c"></div><div style="height:20px;background:#ea580c"></div><div style="height:9px;background:#ea580c"></div><div style="height:8px;background:#ea580c"></div><div style="height:9px;background:#ea580c"></div><div style="height:6px;background:#ea580c"></div><div style="height:9px;background:#ea580c"></div><div style="height:5px;background:#ea580c"></div><div style="height:15px;background:#ea580c"></div><div style="height:23px;background:#ea580c"></div><div style="height:22px;background:#ea580c"></div><div style="height:12px;background:#ea580c"></div><div style="height:13px;background:#ea580c"></div><div style="height:23px;background:#ea580c"></div><div style="height:23px;background:#ea580c"></div><div style="height:15px;background:#ea580c"></div><div style="height:5px;background:#ea580c"></div><div style="height:10px;background:#ea580c"></div><div style="height:7px;background:#6e6e78"></div><div style="height:7px;background:#6e6e78"></div><div style="height:7px;background:#6e6e78"></div><div style="height:10px;background:#6e6e78"></div><div style="height:19px;background:#6e6e78"></div><div style="height:23px;background:#6e6e78"></div><div style="height:18px;background:#6e6e78"></div><div style="height:6px;background:#6e6e78"></div><div style="height:20px;background:#6e6e78"></div><div style="height:25px;background:#6e6e78"></div><div style="height:20px;background:#6e6e78"></div><div style="height:9px;background:#6e6e78"></div><div style="height:9px;background:#6e6e78"></div><div style="height:10px;background:#6e6e78"></div><div style="height:6px;background:#6e6e78"></div><div style="height:8px;background:#6e6e78"></div><div style="height:6px;background:#6e6e78"></div><div style="height:14px;background:#6e6e78"></div><div style="height:22px;background:#6e6e78"></div><div style="height:21px;background:#6e6e78"></div><div style="height:11px;background:#6e6e78"></div><div style="height:14px;background:#6e6e78"></div><div style="height:24px;background:#6e6e78"></div><div style="height:24px;background:#6e6e78"></div><div style="height:15px;background:#6e6e78"></div><div style="height:6px;background:#6e6e78"></div><div style="height:11px;background:#6e6e78"></div><div style="height:9px;background:#6e6e78"></div><div style="height:6px;background:#6e6e78"></div><div style="height:7px;background:#6e6e78"></div><div style="height:10px;background:#6e6e78"></div><div style="height:18px;background:#6e6e78"></div><div style="height:22px;background:#6e6e78"></div><div style="height:17px;background:#6e6e78"></div><div style="height:7px;background:#6e6e78"></div><div style="height:21px;background:#6e6e78"></div><div style="height:26px;background:#6e6e78"></div><div style="height:20px;background:#6e6e78"></div><div style="height:9px;background:#6e6e78"></div><div style="height:10px;background:#6e6e78"></div></div>
+      <span class="muted" style="font-size:12px">4:12</span>
+    </div>
+    <div class="muted" style="text-align:right;font-size:12px">You are on its detail view</div>
+  </div>
+</div>
+
+
+</body>
+</html>

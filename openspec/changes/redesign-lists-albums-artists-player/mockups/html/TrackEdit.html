@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit a track</title>
+
+</head>
+<body>
+
+
+<style>
+body{margin:0;background:#121215;color:#f2f2f4;font-family:Inter,system-ui,sans-serif;font-size:14px}
+*{box-sizing:border-box}
+.muted{color:#a1a1ab}.ink-acc{color:#fb923c}
+.wrap{width:1200px;height:760px;position:relative;background:#121215;overflow:hidden}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.bgrow{height:56px;margin:0 32px;border-bottom:1px solid #2f2f37;display:flex;align-items:center;color:#a1a1ab}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:520px;background:#1d1d22;border-left:1px solid #2f2f37;padding:24px;display:flex;flex-direction:column;gap:16px}
+.drawer h2{margin:0;font-size:22px;font-weight:800}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.inp{height:38px;border:1px solid #2f2f37;background:#121215;border-radius:6px;padding:0 12px;display:flex;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tunes{border:1px solid #2f2f37;border-radius:8px;background:#121215}
+.tn{display:grid;grid-template-columns:22px 1fr 84px 20px;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #2f2f37}
+.tn:last-child{border-bottom:0}
+.adv{padding:2px 12px 12px 44px;display:none}
+.link{color:#fb923c;font-weight:600}
+.btn{height:38px;border-radius:19px;padding:0 20px;display:inline-flex;align-items:center;font-weight:600}
+.pri{background:#c2410c;color:#fff}.qt{border:1px solid #2f2f37;background:#1d1d22}
+.callout{position:absolute;left:32px;top:96px;width:520px;color:#a1a1ab;line-height:1.55}
+.callout b{color:#f2f2f4}
+.pill{display:inline-block;background:#36363e;border-radius:12px;padding:1px 10px;font-size:12px;margin-right:6px}
+</style>
+
+<div class="wrap">
+  <div class="bgrow">Tracks list behind the drawer</div><div class="bgrow">Drowsy Maggie / The Rakes of Kildare</div><div class="bgrow">The Mason's Apron</div>
+  <div class="callout">
+    <h2 style="margin:0 0 10px;font-size:22px;color:#f2f2f4">What changed in the form</h2>
+    <p><b>One column, three fields.</b> Title, artist and album come first; description is a link that opens a textarea.</p>
+    <p><b>Album is a combobox</b> of existing albums (type to filter, or “Create 'Playing with Fire'”), so tracks link to an album record instead of free text.</p>
+    <p><b>Per tune: only the start time.</b> Key, notes and ABC move under <span class="ink-acc">Details</span>, closed by default and opened automatically when one of them holds a value. ABC shows a live sheet preview when open.</p>
+    <p><b>Opens in a side drawer</b>, so the list keeps its place and Save returns you to the same row (today the form grows inside the card).</p>
+  </div>
+  <div class="dim"></div>
+  <div class="drawer">
+    <div style="display:flex;align-items:center"><h2>Edit track</h2><span class="muted" style="margin-left:auto">Close ✕</span></div>
+    <div><label>Title</label><div class="inp">Drowsy Maggie / The Rakes of Kildare</div></div>
+    <div class="grid2"><div><label>Artist</label><div class="inp">Dervish</div></div><div><label>Album</label><div class="inp" style="justify-content:space-between">Playing with Fire<span class="muted">▾</span></div></div></div>
+    <div><span class="link">+ Add a description</span> <span class="muted">&nbsp;·&nbsp; tags: <span class="pill">#reel</span><span class="pill">#flute</span></span></div>
+
+    <div>
+      <div style="display:flex;align-items:baseline;margin-bottom:6px"><label style="margin:0">Tunes in this track</label><span class="muted" style="margin-left:auto;font-size:12px">Start time in the recording</span></div>
+      <div class="tunes">
+        <div class="tn"><span class="muted">1.</span><span style="font-weight:600">Drowsy Maggie <span class="muted" style="font-weight:400">reel</span></span><div class="inp" style="height:30px;padding:0 8px">0:00</div><span class="muted">⋮</span></div>
+        <div class="tn" style="border-bottom:0;padding-bottom:4px"><span class="muted">2.</span><span style="font-weight:600">The Rakes of Kildare <span class="muted" style="font-weight:400">reel</span></span><div class="inp" style="height:30px;padding:0 8px">2:04</div><span class="muted">⋮</span></div>
+        <div style="padding:0 12px 10px 44px"><span class="link">Details ▾</span> <span class="muted" style="font-size:12px">key, notes, ABC</span></div>
+        <div style="margin:0 12px 12px 44px;padding:12px;border:1px solid #2f2f37;border-radius:8px;background:#1d1d22">
+          <div class="grid2" style="margin-bottom:10px"><div><label>Key</label><div class="inp" style="height:32px">D</div></div><div><label>Notes</label><div class="inp" style="height:32px;color:#a1a1ab">Variation in the B part</div></div></div>
+          <label>ABC notation</label>
+          <div style="height:56px;border:1px solid #2f2f37;border-radius:6px;background:#121215;padding:8px 10px;font-family:ui-monospace,monospace;font-size:12px;color:#a1a1ab">X:1 T:The Rakes of Kildare K:D |:A2 FA dAFA|…</div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:auto;display:flex;gap:10px"><span class="btn pri">Save</span><span class="btn qt">Cancel</span><span class="btn qt" style="margin-left:auto">Identify again</span></div>
+  </div>
+</div>
+
+
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit album</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#121215;color:#f2f2f4;font-family:Inter,system-ui,sans-serif;font-size:14px}
+*{box-sizing:border-box}
+.muted{color:#a1a1ab}.ink-acc{color:#fb923c}
+.wrap{width:1200px;height:760px;position:relative;overflow:hidden;background:#121215}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.dlg{position:absolute;left:90px;top:40px;width:1020px;height:680px;background:#1d1d22;border:1px solid #2f2f37;border-radius:12px;display:grid;grid-template-columns:420px 1fr;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.l{padding:24px;border-right:1px solid #2f2f37;display:flex;flex-direction:column;gap:14px}
+.r{padding:24px;display:flex;flex-direction:column;min-width:0}
+h2{margin:0;font-size:22px;font-weight:800}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.inp{height:38px;border:1px solid #2f2f37;background:#121215;border-radius:6px;padding:0 12px;display:flex;align-items:center}
+.cover{width:140px;height:140px;border-radius:6px;background:linear-gradient(135deg,#65a30d,#ea580c 60%,#3a2415);position:relative;flex:none}
+.cover span{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.65);text-align:center;padding:5px;font-size:12px;font-weight:600}
+.btn{height:38px;border-radius:19px;padding:0 20px;display:inline-flex;align-items:center;font-weight:600}
+.pri{background:#c2410c;color:#fff}.qt{border:1px solid #2f2f37;background:#1d1d22}
+.tab{display:flex;gap:6px;margin-bottom:12px}.tab span{padding:6px 14px;border-radius:16px;color:#a1a1ab;font-weight:500}.tab .on{background:#3a2415;color:#fb923c;font-weight:600}
+.row{display:grid;grid-template-columns:22px 22px minmax(0,1fr) 44px 52px 24px;gap:10px;align-items:center;padding:7px 8px;border-radius:6px}
+.row.hv{background:#2a2a31}
+.grip{color:#a1a1ab;letter-spacing:-2px}
+.sub{font-size:13px;color:#a1a1ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.add{border:1px solid #c2410c;color:#fb923c;border-radius:14px;padding:3px 12px;font-size:12px;font-weight:600;justify-self:end}
+.sec{margin:16px 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#a1a1ab;text-transform:uppercase}
+.net{border:1px solid #c2410c;color:#fb923c;border-radius:18px;height:36px;padding:0 16px;display:inline-flex;align-items:center;font-weight:600}.found{font-size:11px;font-weight:600;color:#fb923c;background:#3a2415;border-radius:9px;padding:1px 8px;margin-left:8px}.banner{margin:0 32px 10px;padding:10px 14px;background:#3a2415;border:1px solid #c2410c;border-radius:8px;font-size:13px}.back{position:absolute;left:0;top:0;padding:24px;color:#a1a1ab}
+</style>
+</helmet>
+<div class="wrap">
+  <div class="back">Album page · Arc (behind)</div>
+  <div class="dim"></div>
+  <div class="dlg">
+    <div class="l">
+      <h2>Name &amp; details</h2>
+      <div style="display:flex;gap:16px;align-items:flex-start">
+        <div class="cover"><span>Change cover</span></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:10px"><div><label>Title</label><div class="inp">Arc</div></div><div><label>Release date</label><div class="inp">2018-05-04</div></div></div>
+      </div>
+      <div><label>Artist</label><div class="inp">Michael McGoldrick</div></div>
+      <div><label>Description <span class="muted" style="font-weight:400">(optional)</span></label><div class="inp" style="height:64px;align-items:flex-start;padding-top:10px;color:#a1a1ab">Add a line about this album…</div></div>
+      <div class="muted" style="line-height:1.5">Placeholders for tracks without audio stay on the album. Attach their audio later from the album page.</div>
+      <div style="margin-top:auto;display:flex;gap:10px"><span class="btn pri">Save</span><span class="btn qt">Cancel</span><span style="margin-left:auto;align-self:center;color:#f87171;font-size:13px">Delete album…</span></div>
+    </div>
+    <div class="r">
+      <div class="tab"><span class="on">Tracks (7)</span><span>Add tracks</span><span class="net" style="margin-left:auto;height:30px;padding:0 14px;border-radius:15px;font-size:13px">Search the net</span></div>
+      <div class="row hv"><span class="grip">⋮⋮</span><span class="muted">1</span><div style="min-width:0"><div class="t">Five and Drive</div><div class="sub">Michael McGoldrick</div></div><span class="sub">3:41</span><span class="muted" aria-label="Move up or down">▲ ▼</span><span class="muted">✕</span></div>
+      <div class="row"><span class="grip">⋮⋮</span><span class="muted">2</span><div style="min-width:0"><div class="t">Wassalou River</div><div class="sub">Michael McGoldrick</div></div><span class="sub">4:12</span><span class="muted" aria-label="Move up or down">▲ ▼</span><span class="muted">✕</span></div>
+      <div class="row"><span class="grip">⋮⋮</span><span class="muted">3</span><div style="min-width:0"><div class="t">Trip to Nova Scotia</div><div class="sub">Michael McGoldrick</div></div><span class="sub">4:50</span><span class="muted" aria-label="Move up or down">▲ ▼</span><span class="muted">✕</span></div>
+      <div class="row"><span class="grip">⋮⋮</span><span class="muted">4</span><div style="min-width:0"><div class="t" style="color:#a1a1ab">The Soaring Eagle</div><div class="sub">No audio yet (placeholder)</div></div><span class="sub">—</span><span class="muted" aria-label="Move up or down">▲ ▼</span><span class="muted">✕</span></div>
+      <div class="sec">Add tracks · your selection (3)</div>
+      <div class="row" style="background:#241c16"><span></span><span class="ink-acc">+</span><div style="min-width:0"><div class="t">Angel Meadow</div><div class="sub">Michael McGoldrick</div></div><span class="sub">3:55</span><span></span><span class="add">Add</span></div>
+      <div class="row"><span></span><span class="ink-acc">+</span><div style="min-width:0"><div class="t">Miss Catherine McGoldrick's Jigs</div><div class="sub">Michael McGoldrick</div></div><span class="sub">4:09</span><span></span><span class="add">Add</span></div>
+      <div style="margin-top:10px" class="inp"><span class="muted">Search all tracks to add more…</span></div>
+      <div class="sub" style="margin-top:10px;line-height:1.5">Drag a row by its handle, or use ▲ ▼, to reorder; position numbers update on Save. “Add” appends at the end, or drops where you release.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
