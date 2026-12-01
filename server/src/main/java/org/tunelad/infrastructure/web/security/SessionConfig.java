@@ -14,8 +14,7 @@ import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
  * <p>
  * Spring Security's Jackson modules say which of its types a session may hold (the security context with its OAuth2
  * token and OIDC user, the pending authorization request) and write their type names only for those: there is no
- * default typing that would let any class be read back. What the allowlist does not know fails to read, and Spring
- * Session then treats it as no session, so that the user logs in again.
+ * default typing that would let any class be read back. What the allowlist does not know fails to read.
  */
 @Configuration(proxyBeanMethods = false)
 class SessionConfig {
@@ -27,9 +26,11 @@ class SessionConfig {
     }
 
     static RedisSerializer<Object> sessionSerializer(ClassLoader classLoader) {
-        // Claims of the ID token may be immutable JDK collections (List.of), which Spring Security's own list leaves out
+        // Claims of the ID token hold what Spring Security's own list leaves out: the issuer as a java.net.URL once
+        // the token is decoded, and possibly immutable JDK collections (List.of)
         var allowlist = BasicPolymorphicTypeValidator.builder()
-                .allowIfSubType("java.util.ImmutableCollections$");
+                .allowIfSubType("java.util.ImmutableCollections$")
+                .allowIfSubType(java.net.URL.class);
         var mapper = JsonMapper.builder()
                 .addModules(SecurityJacksonModules.getModules(classLoader, allowlist))
                 .build();

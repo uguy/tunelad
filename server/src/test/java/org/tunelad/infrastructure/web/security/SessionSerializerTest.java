@@ -31,10 +31,12 @@ class SessionSerializerTest {
     private final RedisSerializer<Object> serializer = SessionConfig.sessionSerializer(getClass().getClassLoader());
 
     @Test
-    void the_security_context_of_an_oidc_login_round_trips() {
+    void the_security_context_of_an_oidc_login_round_trips() throws Exception {
         var now = Instant.now();
-        var idToken = OidcIdToken.withTokenValue("id-token").issuer("https://idp").subject("sub-alice")
-                .claim("name", "Alice Liddell").issuedAt(now).expiresAt(now.plusSeconds(300)).build();
+        var idToken = OidcIdToken.withTokenValue("id-token").subject("sub-alice")
+                .claim("name", "Alice Liddell")
+                // as the OIDC login makes them: the issuer is a URL once the ID token has been decoded
+                .claim("iss", java.net.URI.create("https://idp").toURL()).issuedAt(now).expiresAt(now.plusSeconds(300)).build();
         var authorities = List.of(new SimpleGrantedAuthority("ROLE_USER"), new OidcUserAuthority(idToken));
         var user = new DefaultOidcUser(authorities, idToken);
         var context = new SecurityContextImpl(new OAuth2AuthenticationToken(user, user.getAuthorities(), "keycloak"));
