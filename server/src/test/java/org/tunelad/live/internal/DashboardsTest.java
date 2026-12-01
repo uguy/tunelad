@@ -35,7 +35,7 @@ class DashboardsTest {
     @Test
     void every_dashboard_parses_and_has_a_title_a_uid_and_panels() throws IOException {
         assertThat(dashboards()).extracting(p -> p.getFileName().toString())
-                .contains("overview.json", "http.json", "jvm.json", "live.json", "services.json", "identification.json", "drilldown.json");
+                .contains("overview.json", "http.json", "jvm.json", "live.json", "services.json", "identification.json", "drilldown.json", "profiles.json");
         for (var file : dashboards()) {
             var dashboard = json.readTree(Files.readString(file));
             assertThat(dashboard.path("title").asString()).as(file + " title").isNotBlank();
@@ -132,6 +132,49 @@ class DashboardsTest {
         }
     }
 
+    @Test
+    void the_profiles_dashboard_queries_pyroscope_for_the_two_services() throws IOException {
+        var dashboard = json.readTree(Files.readString(DIR.resolve("profiles.json")));
+        assertThat(dashboard.path("uid").asString()).isEqualTo("tunelad-profiles");
+        assertThat(variables(dashboard)).contains("service", "profileType");
+        var types = new HashSet<String>();
+        dashboard.path("templating").path("list").forEach(v -> {
+            if (v.path("name").asString().equals("service")) {
+                assertThat(v.path("query").asString().split(",")).containsExactlyInAnyOrder("tunelad", "identification");
+            }
+            if (v.path("name").asString().equals("profileType")) {
+                for (var option : v.path("query").asString().split(",")) types.add(option.split(" : ")[1]);
+            }
+        });
+        // The ids the Pyroscope agent and the Rust SDK produce: CPU for both, wall-clock and allocations for the JVM
+        assertThat(types).contains("process_cpu:cpu:nanoseconds:cpu:nanoseconds", "wall:wall:nanoseconds:wall:nanoseconds");
+        for (var panel : dashboard.path("panels")) {
+            panel.path("targets").forEach(t -> {
+                assertThat(t.path("datasource").path("type").asString()).isEqualTo("grafana-pyroscope-datasource");
+                assertThat(t.path("datasource").path("uid").asString()).isEqualTo("pyroscope");
+                assertThat(t.path("labelSelector").asString()).contains("service_name=\"$service\"");
+            });
+        }
+    }
+
+    @Test
+    void the_latency_and_slow_query_panels_lead_to_the_profiles_dashboard() throws IOException {
+        for (var name : List.of("services.json", "identification.json", "drilldown.json")) {
+            var urls = new java.util.ArrayList<String>();
+            collectUrls(json.readTree(Files.readString(DIR.resolve(name))).path("panels"), urls);
+            var toProfiles = urls.stream().filter(u -> u.startsWith("/d/tunelad-profiles?")).toList();
+            assertThat(toProfiles).as(name).isNotEmpty().allSatisfy(u ->
+                    assertThat(u).contains("var-service=").contains("${__url_time_range}"));
+        }
+    }
+
+    @Test
+    void the_pyroscope_datasource_is_provisioned_and_tempo_opens_profiles_from_spans() throws IOException {
+        var datasources = Files.readString(DIR.resolve("../datasources/datasources.yml"));
+        assertThat(datasources).contains("uid: pyroscope", "type: grafana-pyroscope-datasource", "http://pyroscope:4040")
+                .contains("tracesToProfiles:");
+    }
+
     private static Set<String> variables(JsonNode dashboard) {
         var names = new HashSet<String>();
         dashboard.path("templating").path("list").forEach(v -> names.add(v.path("name").asString()));
@@ -142,6 +185,14 @@ class DashboardsTest {
         var found = new java.util.ArrayList<String>();
         collect(dashboard.path("panels"), found);
         return found;
+    }
+
+    private static void collectUrls(JsonNode panels, List<String> found) {
+        for (var panel : panels) {
+            panel.path("links").forEach(l -> found.add(l.path("url").asString()));
+            panel.path("fieldConfig").path("defaults").path("links").forEach(l -> found.add(l.path("url").asString()));
+            collectUrls(panel.path("panels"), found);
+        }
     }
 
     private static void collect(JsonNode panels, List<String> found) {
