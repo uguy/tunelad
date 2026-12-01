@@ -9,8 +9,13 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -45,13 +50,42 @@ public class ArtistController {
 
     @Schema(description = "The new members of a band")
     public record MembersEdit(
-            @Schema(description = "Names of the musicians; each is matched like an artist name and created on first use", example = "[\"Paul Brock\"]")
-            List<String> members) {
+            @ArraySchema(arraySchema = @Schema(description = "The musicians, each a name or an object with the years of the membership; "
+                    + "a name is matched like an artist name and created on first use", example = "[\"Paul Brock\", {\"name\": \"Michael McGoldrick\", \"from\": 2003, \"until\": 2008}]"),
+                    schema = @Schema(oneOf = {String.class, MemberEdit.class}))
+            List<MemberEdit> members) {
+    }
+
+    @Schema(description = "A member of a band with the years of the membership; sent as a plain name when there are none")
+    public record MemberEdit(
+            @Schema(description = "The musician's name", example = "Michael McGoldrick") String name,
+            @Schema(description = "The year the membership started", nullable = true, example = "2003") Integer from,
+            @Schema(description = "The year it ended; not before `from`", nullable = true, example = "2008") Integer until) {
+
+        /** A plain name, as the API accepted before years. */
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        public static MemberEdit named(String name) {
+            return new MemberEdit(name, null, null);
+        }
+
+        @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
+        public MemberEdit {
+        }
+    }
+
+    @Schema(description = "The details of an artist; every field that is absent or blank is cleared")
+    public record ProfileEdit(
+            @Schema(description = "Where the artist is from", nullable = true, example = "Manchester") String origin,
+            @Schema(description = "The year the artist started, 1000 to the current year", nullable = true, example = "1990") Integer activeSince,
+            @Schema(description = "The instruments played, unique ignoring case", nullable = true, example = "[\"flute\", \"uilleann pipes\"]") List<String> instruments,
+            @Schema(description = "A biography", nullable = true) String bio,
+            @Schema(description = "An http or https URL", nullable = true, example = "https://example.org") String website) {
     }
 
     @GetMapping("{id}")
     @Operation(summary = "Find an artist by ID",
-            description = "Returns the artist with its kind; a band lists its members and a musician the bands it belongs to")
+            description = "Returns the artist with its kind, details (origin, year, instruments, bio, website, photo) and where each comes from, "
+                    + "and its counts of tracks, albums and tunes; a band lists its members and a musician the bands it belongs to, with the years")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Artist found", content = @Content(schema = @Schema(implementation = ArtistDTO.class))),
             @ApiResponse(responseCode = "404", description = "Artist not found", content = @Content)
@@ -79,12 +113,12 @@ public class ArtistController {
 
     @PutMapping(value = "{id}/members", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Replace the members of a band",
-            description = "Each name is matched ignoring case and surrounding whitespace and created on first use; every member becomes a musician. "
+            description = "Each member is a name or an object `{name, from, until}` with optional years; a name is matched ignoring case and surrounding whitespace and created on first use; every member becomes a musician. "
                     + "Blank names are ignored and duplicates count once. Any account may do it.",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Members replaced", content = @Content(schema = @Schema(implementation = ArtistDTO.class))),
-            @ApiResponse(responseCode = "400", description = "The band is named among its own members", content = @Content),
+            @ApiResponse(responseCode = "400", description = "The band is named among its own members, or a year is invalid or an `until` is before its `from`", content = @Content),
             @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content),
             @ApiResponse(responseCode = "403", description = "Browser session request without a valid CSRF token", content = @Content),
             @ApiResponse(responseCode = "404", description = "Artist not found", content = @Content),
@@ -92,7 +126,64 @@ public class ArtistController {
     })
     public Mono<ArtistDTO> setMembers(@Parameter(description = "Artist ID of the band", required = true) @PathVariable String id,
                                       @RequestBody MembersEdit edit) {
-        return authenticated().then(Mono.defer(() -> service.replaceMembers(id, edit.members())));
+        return authenticated().then(Mono.defer(() -> service.replaceMembers(id, edit.members() == null ? List.of()
+                : edit.members().stream().map(member -> member == null ? null
+                        : new ArtistService.MemberInput(member.name(), member.from(), member.until())).toList())));
+    }
+
+    @PutMapping(value = "{id}/profile", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Set the details of an artist",
+            description = "Replaces the origin, year, instruments, bio and website at once: an absent or blank field is cleared. "
+                    + "Each value becomes declared (`detailSources`). The photo is not touched. Any account may do it.",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Details replaced", content = @Content(schema = @Schema(implementation = ArtistDTO.class))),
+            @ApiResponse(responseCode = "400", description = "A year out of range or a website that is not an http or https URL", content = @Content),
+            @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Browser session request without a valid CSRF token", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Artist not found", content = @Content)
+    })
+    public Mono<ArtistDTO> setProfile(@Parameter(description = "Artist ID", required = true) @PathVariable String id,
+                                      @RequestBody ProfileEdit edit) {
+        return authenticated().then(Mono.defer(() -> service.setDetails(id, edit.origin(), edit.activeSince(), edit.instruments(),
+                edit.bio(), edit.website())));
+    }
+
+    @PutMapping("{id}/photo")
+    @Operation(summary = "Set the photo of an artist",
+            description = "The image is the request body: JPEG, PNG or WebP, at most 2 MB, its type checked from its bytes and not from "
+                    + "the content type sent. The photo becomes declared and is served by `GET /api/artists/{id}/photo`. Any account may do it.",
+            security = @SecurityRequirement(name = "bearerAuth"),
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(content = {
+                    @Content(mediaType = "image/jpeg"), @Content(mediaType = "image/png"), @Content(mediaType = "image/webp")}))
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Photo stored"),
+            @ApiResponse(responseCode = "400", description = "Not an image, or of another type than JPEG, PNG or WebP", content = @Content),
+            @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Browser session request without a valid CSRF token", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Artist not found", content = @Content),
+            @ApiResponse(responseCode = "413", description = "The image is larger than 2 MB", content = @Content)
+    })
+    public Mono<ResponseEntity<Void>> setPhoto(@Parameter(description = "Artist ID", required = true) @PathVariable String id,
+                                               ServerHttpRequest request) {
+        return authenticated().then(Mono.defer(() -> ImageUpload.read(request)))
+                .flatMap(image -> service.setPhoto(id, image.bytes(), image.contentType()))
+                .then(Mono.fromSupplier(() -> ResponseEntity.noContent().<Void>build()));
+    }
+
+    @DeleteMapping("{id}/photo")
+    @Operation(summary = "Remove the photo of an artist",
+            description = "Deletes the photo and its stored image; the artist keeps no source for it. Any account may do it.",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Photo removed, or there was none"),
+            @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Browser session request without a valid CSRF token", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Artist not found", content = @Content)
+    })
+    public Mono<ResponseEntity<Void>> removePhoto(@Parameter(description = "Artist ID", required = true) @PathVariable String id) {
+        return authenticated().then(Mono.defer(() -> service.removePhoto(id)))
+                .then(Mono.fromSupplier(() -> ResponseEntity.noContent().<Void>build()));
     }
 
     /** Security only lets authenticated requests through: the error guards against a misconfiguration. */

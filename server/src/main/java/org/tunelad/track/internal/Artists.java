@@ -51,6 +51,43 @@ public interface Artists {
 	/** Replaces the members of a Band by those found by the source; unclassified members become Musicians found by it. */
 	Mono<Void> fillMembers(String bandId, List<String> memberIds, String source);
 
-	/** Replaces the members of a Band and makes each of them a Musician. */
-	Mono<Void> replaceMembers(String bandId, List<String> memberIds);
+	/** Replaces the members of a Band, declared by an Account with their years, and makes each of them a Musician. */
+	Mono<Void> replaceMembers(String bandId, List<Member> members);
+
+	/** The members of a Band, ordered by name, with their years. */
+	Flux<Membership> memberships(String bandId);
+
+	/** The Bands a Musician belongs to, ordered by name, with the years of the membership. */
+	Flux<Membership> bandMemberships(String musicianId);
+
+	/** A Musician's place in a Band as an Account declares it: the Artist's id and the years, null when unknown. */
+	record Member(String id, Integer from, Integer until) {
+	}
+
+	/**
+	 * Replaces the origin, year, instruments, bio and website of the Artist by these, all declared by an Account: a
+	 * null (or empty) value clears the detail and its source. The photo is left as it is.
+	 */
+	Mono<Void> setDetails(String id, ArtistDetails details);
+
+	/**
+	 * Sets the detail found by the source ({@code origin}, {@code activeSince}, {@code bio} or {@code website}) when the
+	 * Artist has none, or when a source in {@code outranks} found it; never changes a declared one. Emits whether it changed.
+	 */
+	Mono<Boolean> fillDetail(String id, String detail, Object value, String source, Collection<String> outranks);
+
+	/** Like {@link #fillDetail} for the instruments, which are replaced as a whole. */
+	Mono<Boolean> fillInstruments(String id, List<String> names, String source, Collection<String> outranks);
+
+	/** The instruments of the Artist, ordered by name. */
+	Flux<String> instruments(String id);
+
+	/** The Tracks, Albums and distinct Tunes of the Artist. */
+	Mono<ArtistCounts> counts(String id);
+
+	/** Records that the Artist has a photo in the cover store, from the source (null: an Account). */
+	Mono<Void> markPhoto(String id, String source);
+
+	/** Records that the Artist has no photo. */
+	Mono<Void> clearPhoto(String id);
 }

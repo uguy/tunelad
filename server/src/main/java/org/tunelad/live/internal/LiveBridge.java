@@ -12,6 +12,7 @@ import org.tunelad.playlist.event.PlaylistChanged;
 import org.tunelad.search.event.TrackIndexed;
 import org.tunelad.set.event.SetChanged;
 import org.tunelad.track.event.AlbumChanged;
+import org.tunelad.track.event.ArtistChanged;
 import org.tunelad.track.event.NewTrackSaved;
 import org.tunelad.track.event.TrackDeleted;
 import org.tunelad.track.event.TrackUpdated;
@@ -116,6 +117,12 @@ class LiveBridge {
     @ApplicationModuleListener
     void on(AlbumChanged event) {
         publishToEveryone("album.changed", event.albumId());
+    }
+
+    /** The Artist's id: the browser refetches the Artists, which are public. */
+    @ApplicationModuleListener
+    void on(ArtistChanged event) {
+        publishToEveryone("artist.changed", event.artistId());
     }
 
     private void publishToEveryone(String type, String id) {

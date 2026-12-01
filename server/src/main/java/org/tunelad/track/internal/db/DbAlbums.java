@@ -70,11 +70,12 @@ class DbAlbums implements Albums {
     }
 
     @Override
-    public Mono<Boolean> fill(String id, String coverUrl, LocalDate releaseDate, String source, Collection<String> outranks) {
+    public Mono<Boolean> fill(String id, String coverUrl, LocalDate releaseDate, String description, String source, Collection<String> outranks) {
         // Conditional updates: a concurrent run or an Account's edit cannot be overwritten
         var cover = coverUrl == null ? Mono.just(0L) : update("cover_url", "cover_source", id, coverUrl, source, outranks);
         var date = releaseDate == null ? Mono.just(0L) : update("release_date", "release_date_source", id, releaseDate, source, outranks);
-        return cover.zipWith(date, Long::sum).map(changed -> changed > 0);
+        var text = description == null ? Mono.just(0L) : update("description", "description_source", id, description, source, outranks);
+        return Mono.zip(cover, date, text).map(changed -> changed.getT1() + changed.getT2() + changed.getT3() > 0);
     }
 
     private Mono<Long> update(String column, String sourceColumn, String id, Object value, String source, Collection<String> outranks) {

@@ -192,7 +192,8 @@ class EnrichmentPipelineTest {
 
     private static ArtistDTO artist(ArtistKind kind, String... members) {
         return new ArtistDTO("a1", "Dervish", kind, kind == null ? null : "declared",
-                java.util.Arrays.stream(members).map(name -> new ArtistDTO.Ref("m-" + name, name)).toList(), List.of());
+                java.util.Arrays.stream(members).map(name -> new ArtistDTO.Ref("m-" + name, name, null, null)).toList(), List.of(),
+                null, null, List.of(), null, null, null, java.util.Map.of(), 0, 0, 0);
     }
 
     @Test

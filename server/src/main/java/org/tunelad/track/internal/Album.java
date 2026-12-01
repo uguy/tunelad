@@ -36,4 +36,9 @@ public class Album {
 
     /** The source that found the release date; null when an Account set it (declared) or there is none. */
     private String releaseDateSource;
+
+    private String description;
+
+    /** The source that found the description; null when an Account set it (declared) or there is none. */
+    private String descriptionSource;
 }

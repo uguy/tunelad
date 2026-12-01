@@ -5,6 +5,7 @@ import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.TrackDTO;
 
 import java.util.List;
+import java.util.Map;
 
 /** Builds the API's view of an Album from the stored one. */
 @Component
@@ -14,7 +15,8 @@ class AlbumMapper {
         var artist = album.getArtist();
         return new AlbumDTO(album.getId(), album.getTitle(), artist == null ? null : artist.name(), album.getArtistId(),
                 album.getCoverUrl(), album.getReleaseDate(), provenance(album.getCoverUrl(), album.getCoverSource()),
-                provenance(album.getReleaseDate(), album.getReleaseDateSource()), tracks);
+                provenance(album.getReleaseDate(), album.getReleaseDateSource()), album.getDescription(),
+                album.getDescription() == null ? Map.of() : Map.of("description", provenance(album.getDescription(), album.getDescriptionSource())), tracks);
     }
 
     /** What the API says of a value's Provenance: absent without a value, `declared` when no source is recorded. */

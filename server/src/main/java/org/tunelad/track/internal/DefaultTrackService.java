@@ -413,7 +413,7 @@ class DefaultTrackService implements TrackService {
                             .switchIfEmpty(Mono.defer(() -> albums.findOrCreate(artist.orElse(null), title)
                                     .map(album -> Tuples.of(album, true)))));
         }
-        return target.flatMap(found -> albums.fill(found.getT1().getId(), coverUrl, command.releaseDate(), command.source(), command.outranks())
+        return target.flatMap(found -> albums.fill(found.getT1().getId(), coverUrl, command.releaseDate(), blankToNull(command.description()), command.source(), command.outranks())
                 .flatMap(changed -> albums.findById(found.getT1().getId())
                         .map(album -> albumMapper.toDto(album, List.of()))
                         .flatMap(dto -> changed || found.getT2() ? events.publish(new AlbumChanged(dto)).thenReturn(dto) : Mono.just(dto))));

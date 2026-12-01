@@ -21,7 +21,8 @@ class DeclaredBandsSourceTest {
 
     private static ArtistDTO band(String name, String... members) {
         return new ArtistDTO(name, name, ArtistKind.BAND, "declared",
-                java.util.Arrays.stream(members).map(member -> new ArtistDTO.Ref(member, member)).toList(), List.of());
+                java.util.Arrays.stream(members).map(member -> new ArtistDTO.Ref(member, member, null, null)).toList(), List.of(),
+                null, null, List.of(), null, null, null, java.util.Map.of(), 0, 0, 0);
     }
 
     @Test
