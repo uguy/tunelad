@@ -67,11 +67,16 @@ test('the player bar does not cover the end of the page', async ({ page }) => {
 	await expect(page.getByRole('region', { name: 'player' })).toBeVisible();
 	// the list is rendered, so that nothing grows after the scroll
 	await expect(page.getByTestId('track-title').first()).toBeVisible();
-	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 	const footer = page.getByRole('contentinfo');
-	const bar = await page.getByRole('region', { name: 'player' }).boundingBox();
-	const end = await footer.boundingBox();
-	expect(end.y + end.height).toBeLessThanOrEqual(bar.y + 1);
+	// What settles late (a waveform, an audio status) moves the end of the page: scroll again until the end is clear
+	await expect
+		.poll(async () => {
+			await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+			const bar = await page.getByRole('region', { name: 'player' }).boundingBox();
+			const end = await footer.boundingBox();
+			return end.y + end.height - (bar.y + 1);
+		})
+		.toBeLessThanOrEqual(0);
 });
 
 test('a track title is readable in full on a phone', async ({ page }) => {

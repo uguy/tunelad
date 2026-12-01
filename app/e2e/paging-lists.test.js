@@ -12,6 +12,12 @@ function paged(route, all) {
 	});
 }
 
+/**
+ * Without IntersectionObserver the lists keep only their "Load more" button, so that a page is loaded when the test
+ * clicks it and never because the end of the list scrolled into view (InfiniteScroll.svelte.test.ts covers that).
+ */
+const buttonOnly = (page) => page.addInitScript(() => delete window.IntersectionObserver);
+
 const albums = (prefix, n) =>
 	Array.from({ length: n }, (_, i) => ({
 		id: `${prefix}-${i + 1}`,
@@ -20,6 +26,7 @@ const albums = (prefix, n) =>
 	}));
 
 test('the albums load a page at a time, and a new search starts again', async ({ page }) => {
+	await buttonOnly(page);
 	await page.route('**/api/me', (route) => route.fulfill({ status: 401 }));
 	const queries = [];
 	await page.route('**/api/albums/search*', (route) => {
@@ -40,6 +47,7 @@ test('the albums load a page at a time, and a new search starts again', async ({
 });
 
 test('the playlists load a page at a time', async ({ page }) => {
+	await buttonOnly(page);
 	await page.route('**/api/me', (route) => route.fulfill({ json: ALICE }));
 	const all = Array.from({ length: 70 }, (_, i) => ({
 		id: `p${i + 1}`,
