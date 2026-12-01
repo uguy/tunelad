@@ -24,8 +24,10 @@ public record ArtistDTO(
 		Integer activeSince,
 		@Schema(description = "The instruments played, ordered by name, unique ignoring case; empty when unknown", example = "[\"flute\", \"uilleann pipes\"]")
 		List<String> instruments,
-		@Schema(description = "A biography; absent when unknown", nullable = true)
+		@Schema(description = "A biography; absent when unknown. Its source is in `detailSources`: `declared`, `wikipedia` (a short extract of the article at `bioUrl`) or `generated` (from the other details)", nullable = true)
 		String bio,
+		@Schema(description = "The article the bio is an extract of, to credit it; absent for any other bio", nullable = true, example = "https://en.wikipedia.org/wiki/Altan_(band)")
+		String bioUrl,
 		@Schema(description = "An http or https URL; absent when unknown", nullable = true, example = "https://example.org")
 		String website,
 		@Schema(description = "Where the photo is served, `/api/artists/{id}/photo`; absent when the artist has no photo", nullable = true)
@@ -52,12 +54,12 @@ public record ArtistDTO(
 	public ArtistDTO(String id, String name, ArtistKind kind, String kindSource, List<Ref> members, List<Ref> bands, String origin,
 					 Integer activeSince, List<String> instruments, String bio, String website, String photoUrl,
 					 Map<String, String> detailSources, long trackCount, long albumCount, long tuneCount) {
-		this(id, name, kind, kindSource, members, bands, origin, activeSince, instruments, bio, website, photoUrl, detailSources,
+		this(id, name, kind, kindSource, members, bands, origin, activeSince, instruments, bio, null, website, photoUrl, detailSources,
 				trackCount, albumCount, tuneCount, 0, List.of());
 	}
 
 	public ArtistDTO withTopTunes(List<TopTune> topTunes) {
-		return new ArtistDTO(id, name, kind, kindSource, members, bands, origin, activeSince, instruments, bio, website, photoUrl,
+		return new ArtistDTO(id, name, kind, kindSource, members, bands, origin, activeSince, instruments, bio, bioUrl, website, photoUrl,
 				detailSources, trackCount, albumCount, tuneCount, completeness, topTunes);
 	}
 

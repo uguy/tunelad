@@ -29,6 +29,9 @@ class WikipediaSource implements EnrichmentSource {
 
     static final String USER_AGENT = "MusicCollectionEnricher/1.0 (self-hosted music collection)";
 
+    /** Where an article is read, whichever mirror the app asks: the page its extract is credited to. */
+    static final String ARTICLES = "https://en.wikipedia.org/wiki/";
+
     private static final String API = "/w/api.php?format=json&formatversion=2&";
 
     private final WebClient client;
@@ -107,6 +110,37 @@ class WikipediaSource implements EnrichmentSource {
                     return Flux.range(0, titles.size()).map(index -> TrackFinding.titled(index + 1, titles.get(index)));
                 })
                 .timeout(timeout);
+    }
+
+    /**
+     * The opening sentences of the Artist's article as plain text, at most {@value ArtistBios#MAX} characters ending a
+     * sentence (the {@code extracts} property of the Action API): the article of the title a source linked, else the one a
+     * strict search finds, which must have an Artist's infobox. A disambiguation page counts as unknown.
+     */
+    @Override
+    public Mono<ArtistBio> findBio(String name, String articleTitle) {
+        if (name == null || name.isBlank()) {
+            return Mono.empty();
+        }
+        var title = articleTitle != null && !articleTitle.isBlank() ? Mono.just(articleTitle.strip())
+                : page(name.strip() + " band musician", name, true)
+                .filter(page -> WikipediaInfobox.artist(page.wikitext()) != null).map(Page::title);
+        return title.flatMap(this::extract).timeout(timeout);
+    }
+
+    private Mono<ArtistBio> extract(String title) {
+        return client.get().uri(API + "action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&titles={title}", title)
+                .retrieve().bodyToMono(JsonNode.class)
+                .flatMap(json -> {
+                    var page = json.path("query").path("pages").path(0);
+                    var extract = page.path("extract").asText(null);
+                    if (page.path("missing").asBoolean(false) || extract == null || extract.contains(" may refer to")) {
+                        return Mono.empty();
+                    }
+                    var article = page.path("title").asText(title);
+                    return Mono.justOrEmpty(ArtistBios.shorten(extract)).map(text -> new ArtistBio(text, URI.create(ARTICLES
+                            + org.springframework.web.util.UriUtils.encodePath(article.replace(' ', '_'), java.nio.charset.StandardCharsets.UTF_8))));
+                });
     }
 
     private Mono<Page> album(String artist, String title) {

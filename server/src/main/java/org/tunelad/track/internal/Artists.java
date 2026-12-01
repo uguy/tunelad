@@ -48,8 +48,8 @@ public interface Artists {
 	/** Whether the Band has no member, or only members found by a source in {@code outranks}. */
 	Mono<Boolean> membersReplaceable(String bandId, Collection<String> outranks);
 
-	/** Replaces the members of a Band by those found by the source; unclassified members become Musicians found by it. */
-	Mono<Void> fillMembers(String bandId, List<String> memberIds, String source);
+	/** Replaces the members of a Band by those found by the source, with the years it dates; unclassified members become Musicians found by it. */
+	Mono<Void> fillMembers(String bandId, List<Member> members, String source);
 
 	/** Replaces the members of a Band, declared by an Account with their years, and makes each of them a Musician. */
 	Mono<Void> replaceMembers(String bandId, List<Member> members);
@@ -75,6 +75,15 @@ public interface Artists {
 	 * Artist has none, or when a source in {@code outranks} found it; never changes a declared one. Emits whether it changed.
 	 */
 	Mono<Boolean> fillDetail(String id, String detail, Object value, String source, Collection<String> outranks);
+
+	/**
+	 * Sets the bio found by the source, with the article it is an extract of (null for none), when the Artist has none or
+	 * one found by a source in {@code outranks}. Emits whether it changed.
+	 */
+	Mono<Boolean> fillBio(String id, String bio, String bioUrl, String source, Collection<String> outranks);
+
+	/** Whether the Artist has no photo, or one found by a source in {@code outranks}. */
+	Mono<Boolean> photoReplaceable(String id, Collection<String> outranks);
 
 	/** Like {@link #fillDetail} for the instruments, which are replaced as a whole. */
 	Mono<Boolean> fillInstruments(String id, List<String> names, String source, Collection<String> outranks);

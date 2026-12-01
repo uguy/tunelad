@@ -12,12 +12,15 @@ import java.util.List;
  * @param timeout how long one source may take to answer one lookup before it is skipped
  * @param cover   the limits of a cover download
  * @param musicbrainz the settings of the MusicBrainz source
+ * @param onRequestTimeout how long a request to enrich an Album, an Artist or a Tune may take in all: the sources still
+ *                         running then count as unreachable
  */
 @ConfigurationProperties("tunelad.enrichment")
 public record EnrichmentProperties(@DefaultValue({"declared-bands", "musicbrainz", "thesession", "irishtune", "wikipedia"}) List<String> sources,
                                    @DefaultValue("10s") Duration timeout,
                                    @DefaultValue Cover cover,
-                                   @DefaultValue MusicBrainz musicbrainz) {
+                                   @DefaultValue MusicBrainz musicbrainz,
+                                   @DefaultValue("30s") Duration onRequestTimeout) {
 
     /**
      * @param contact where MusicBrainz can reach whoever runs this application, sent in the User-Agent of every request:

@@ -1,6 +1,8 @@
 package org.tunelad.track;
 
 import org.tunelad.track.command.AddCatalogueTrack;
+import org.tunelad.track.command.AddCatalogueTracks;
+import org.tunelad.track.command.FillArtistPhoto;
 import org.tunelad.track.command.AttachAudio;
 import org.tunelad.track.command.AddTrackCommand;
 import org.tunelad.track.command.ApplyTags;
@@ -76,6 +78,28 @@ public interface TrackService {
      * the change with an {@code AlbumChanged} event.
      */
     Mono<TrackDTO> execute(AddCatalogueTrack command);
+
+    /**
+     * Puts the listed Catalogue Tracks on the Album and gives Tunes to its Catalogue Tracks that have none, adding only
+     * what is still missing (see {@link AddCatalogueTracks}); each Track is stored on its own, so a place taken
+     * meanwhile skips that Track alone. Announces one {@code AlbumChanged} after the run when something changed. Fails
+     * with {@code NotFoundException} when the Album does not exist and {@code BadRequestException} for a blank title, a
+     * position under 1 or a listed tune with a blank name.
+     */
+    Mono<AddCatalogueTracks.Result> execute(AddCatalogueTracks command);
+
+    /**
+     * Stores a photo a source found for the Artist of the command's name, when the image passes the checks of an upload
+     * and the Artist has no photo or one found by a lower-priority source. Emits the Artist, and completes empty when
+     * nothing was stored (no such Artist, a rejected image, or a photo that stays). Announces {@code ArtistChanged}.
+     */
+    Mono<ArtistDTO> execute(FillArtistPhoto command);
+
+    /** The Album with its Tracks in order, Catalogue Tracks included; empty when there is none. */
+    Mono<AlbumDTO> findAlbum(String id);
+
+    /** The Artist with this id, with its members; empty when there is none. */
+    Mono<ArtistDTO> findArtistById(String id);
 
     /**
      * Stores the audio of a Catalogue Track like an upload does (nothing is left behind when it fails), makes the

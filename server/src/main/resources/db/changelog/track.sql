@@ -255,3 +255,9 @@ CREATE UNIQUE INDEX track_artist_instruments_name_idx ON track_artist_instrument
 --rollback ALTER TABLE track_band_members DROP COLUMN member_until, DROP COLUMN member_from;
 --rollback ALTER TABLE track_albums DROP COLUMN description_source, DROP COLUMN description;
 --rollback ALTER TABLE track_artists DROP COLUMN detail_sources, DROP COLUMN website, DROP COLUMN bio, DROP COLUMN active_since, DROP COLUMN origin;
+
+--changeset tunelad:track-artist-bio-url
+-- Where the short bio of an Artist comes from (the Wikipedia article it is an extract of); null for any other bio.
+ALTER TABLE track_artists
+    ADD COLUMN bio_url TEXT;
+--rollback ALTER TABLE track_artists DROP COLUMN bio_url;

@@ -56,37 +56,41 @@ class TrackLists {
 
     /** The track list of the Album, with its Tunes; empty when no source has one. Never fails. */
     Mono<Found> find(String artist, String album) {
-        return Mono.defer(() -> {
-            var unreachable = new ArrayList<String>();
-            return Flux.fromIterable(sources)
-                    .concatMap(source -> list(source, artist, album, unreachable).map(tracks -> new Listed(source, tracks)))
-                    .next()
-                    .flatMap(listed -> tunes(listed, artist, album, unreachable));
-        });
+        return find(artist, album, new Run());
+    }
+
+    /** Like {@link #find(String, String)}, telling the run which sources are asked and which failed. */
+    Mono<Found> find(String artist, String album, Run run) {
+        return Mono.defer(() -> Flux.fromIterable(sources)
+                .concatMap(source -> list(source, artist, album, run).map(tracks -> new Listed(source, tracks)))
+                .next()
+                .flatMap(listed -> tunes(listed, artist, album, run)));
     }
 
     private record Listed(EnrichmentSource source, List<TrackFinding> tracks) {
     }
 
-    private Mono<List<TrackFinding>> list(EnrichmentSource source, String artist, String album, List<String> unreachable) {
+    private Mono<List<TrackFinding>> list(EnrichmentSource source, String artist, String album, Run run) {
         return Mono.defer(() -> source.findTrackList(artist, album).collectList())
+                .doOnSubscribe(subscription -> run.started(source.id()))
                 .timeout(timeout)
+                .doOnSuccess(tracks -> run.finished(source.id()))
                 .filter(tracks -> !tracks.isEmpty())
                 .onErrorResume(error -> {
                     log.warn("Enrichment source '{}' skipped for the track list: {}", source.id(), error.toString());
-                    unreachable.add(source.id());
+                    run.failed(source.id());
                     return Mono.empty();
                 });
     }
 
-    private Mono<Found> tunes(Listed listed, String artist, String album, List<String> unreachable) {
+    private Mono<Found> tunes(Listed listed, String artist, String album, Run run) {
         var own = listed.tracks().stream().anyMatch(track -> !track.tunes().isEmpty());
         if (own) {
-            return Mono.just(new Found(listed.source().id(), listed.tracks(), listed.source().id(), List.copyOf(unreachable)));
+            return Mono.just(new Found(listed.source().id(), listed.tracks(), listed.source().id(), run.unreachable()));
         }
         return Flux.fromIterable(sources)
                 .filter(source -> TUNE_SOURCES.contains(source.id()) && source != listed.source())
-                .concatMap(source -> list(source, artist, album, unreachable)
+                .concatMap(source -> list(source, artist, album, run)
                         .filter(tracks -> tracks.size() == listed.tracks().size() && tracks.stream().anyMatch(track -> !track.tunes().isEmpty()))
                         .map(tracks -> new Listed(source, tracks)))
                 .next()
@@ -95,8 +99,8 @@ class TrackLists {
                             .collect(Collectors.toMap(TrackFinding::position, Function.identity(), (first, second) -> first));
                     var merged = listed.tracks().stream().map(track -> Optional.ofNullable(byPosition.get(track.position()))
                             .map(match -> new TrackFinding(track.position(), track.title(), match.tunes())).orElse(track)).toList();
-                    return new Found(listed.source().id(), merged, donor.source().id(), List.copyOf(unreachable));
+                    return new Found(listed.source().id(), merged, donor.source().id(), run.unreachable());
                 })
-                .defaultIfEmpty(new Found(listed.source().id(), listed.tracks(), null, List.copyOf(unreachable)));
+                .defaultIfEmpty(new Found(listed.source().id(), listed.tracks(), null, run.unreachable()));
     }
 }

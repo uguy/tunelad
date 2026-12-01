@@ -74,7 +74,14 @@ class ArtistDetailsMigrationTest {
             assertThat(has(connection, "track_band_members", "member_until")).isTrue();
             assertThat(hasTable(connection, "track_artist_instruments")).isTrue();
 
+            assertThat(has(connection, "track_artists", "bio_url")).isTrue();
+
             liquibase.rollback(1, "");
+            assertThat(has(connection, "track_artists", "bio_url")).isFalse();
+            assertThat(has(connection, "track_artists", "origin")).isTrue();
+            liquibase.update("");
+            liquibase.rollback(2, "");
+            assertThat(has(connection, "track_artists", "bio_url")).isFalse();
             assertThat(has(connection, "track_artists", "origin")).isFalse();
             assertThat(has(connection, "track_artists", "active_since")).isFalse();
             assertThat(has(connection, "track_artists", "bio")).isFalse();

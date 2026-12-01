@@ -51,4 +51,21 @@ interface EnrichmentSource {
     default Mono<String> findKey(String name, DanceType type) {
         return Mono.empty();
     }
+
+    /**
+     * A short bio of the Artist: an extract of the article of this title (the one a source linked), or else of the one the
+     * source finds by a strict search for the name; empty when it has none. A source that has no bios keeps this default.
+     */
+    default Mono<ArtistBio> findBio(String name, String articleTitle) {
+        return Mono.empty();
+    }
+
+    /**
+     * The author, Reference transcription and usual key of the Tune with this thesession.org id, or else of the one Tune
+     * that has this name and Dance type; empty when unknown or when several match. A source that does not know Tunes
+     * keeps this default.
+     */
+    default Mono<TuneFinding> findTune(Integer sourceId, String name, DanceType type) {
+        return Mono.empty();
+    }
 }

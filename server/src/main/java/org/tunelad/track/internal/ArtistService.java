@@ -17,6 +17,7 @@ import org.tunelad.track.TrackPage;
 import org.tunelad.tune.TuneCatalog;
 import org.tunelad.tune.TuneDTO;
 import org.tunelad.track.command.ClassifyArtist;
+import org.tunelad.track.command.FillArtistPhoto;
 import org.tunelad.track.event.ArtistChanged;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -125,7 +126,7 @@ public class ArtistService {
     private ArtistDTO toListed(ArtistRow row) {
         var artist = row.artist();
         return new ArtistDTO(artist.id(), artist.name(), artist.kind(), AlbumMapper.provenance(artist.kind(), artist.kindSource()),
-                List.of(), List.of(), artist.origin(), artist.activeSince(), row.instruments(), artist.bio(), artist.website(),
+                List.of(), List.of(), artist.origin(), artist.activeSince(), row.instruments(), artist.bio(), artist.bioUrl(), artist.website(),
                 artist.hasPhoto() ? "/api/artists/" + artist.id() + "/photo" : null, artist.detailSources(),
                 row.counts().tracks(), row.counts().albums(), row.counts().tunes(), row.completeness(), List.of());
     }
@@ -289,16 +290,41 @@ public class ArtistService {
         }
         return artists.findOrCreate(command.name())
                 .switchIfEmpty(Mono.error(() -> new BadRequestException("An artist needs a name.")))
-                .flatMap(artist -> fillKind(artist, command)
+                .flatMap(artist -> toDto(artist).flatMap(before -> fillKind(artist, command)
                         .then(Mono.defer(() -> fillMembers(artist, command)))
                         .then(Mono.defer(() -> fillDetails(artist, command)))
-                        .then(Mono.defer(() -> existing(artist.id()).flatMap(this::toDto))));
+                        .then(Mono.defer(() -> existing(artist.id()).flatMap(this::toDto)))
+                        // What the System found shows on open pages like what an Account sets
+                        .flatMap(after -> after.equals(before) ? Mono.just(after) : announce(after))));
+    }
+
+    /**
+     * Stores a photo found by a source, after the checks of an upload; empty when the image is rejected, the Artist is
+     * unknown, or its photo is declared or found by a source that is not outranked.
+     */
+    @ReactiveTransactional
+    public Mono<ArtistDTO> fillPhoto(FillArtistPhoto command) {
+        if (command.source() == null || command.source().isBlank()) {
+            return Mono.error(new BadRequestException("A found value needs its source."));
+        }
+        var image = command.image();
+        var type = image == null || image.length > ImageType.MAX_BYTES ? Optional.<String>empty() : ImageType.of(image);
+        if (type.isEmpty()) {
+            return Mono.empty();
+        }
+        return artists.findByName(command.name())
+                .filterWhen(artist -> artists.photoReplaceable(artist.id(), command.outranks()))
+                .flatMap(artist -> covers.store(photoKey(artist.id()), image, type.get())
+                        .then(artists.markPhoto(artist.id(), command.source()))
+                        .then(Mono.defer(() -> toDto(artist)))
+                        .flatMap(this::announce));
     }
 
     private Mono<Void> fillDetails(Artist artist, ClassifyArtist command) {
         var id = artist.id();
         var origin = blankToNull(command.origin());
-        var bio = blankToNull(command.bio());
+        var bio = text("bio", command.bio(), MAX_BIO);
+        var bioUrl = blankToNull(command.bioUrl()) == null || !isWebsite(command.bioUrl().strip()) ? null : command.bioUrl().strip();
         var website = blankToNull(command.website());
         // A found value that would not be accepted from an Account is left out, like a kind that members would contradict
         var validWebsite = website == null || !isWebsite(website) ? null : website;
@@ -307,7 +333,7 @@ public class ArtistService {
         return Mono.when(
                 origin == null ? Mono.empty() : artists.fillDetail(id, "origin", origin, command.source(), command.outranks()),
                 validYear == null ? Mono.empty() : artists.fillDetail(id, "activeSince", validYear, command.source(), command.outranks()),
-                bio == null ? Mono.empty() : artists.fillDetail(id, "bio", bio, command.source(), command.outranks()),
+                bio == null ? Mono.empty() : artists.fillBio(id, bio, bioUrl, command.source(), command.outranks()),
                 validWebsite == null ? Mono.empty() : artists.fillDetail(id, "website", validWebsite, command.source(), command.outranks()),
                 instruments.isEmpty() ? Mono.empty() : artists.fillInstruments(id, instruments, command.source(), command.outranks()));
     }
@@ -338,11 +364,19 @@ public class ArtistService {
                         }
                     }
                     distinct.remove(band.name().trim().toLowerCase(Locale.ROOT));
+                    var years = new LinkedHashMap<String, ClassifyArtist.Years>();
+                    command.memberYears().forEach((name, found) -> years.put(name.trim().toLowerCase(Locale.ROOT), found));
                     return Flux.fromIterable(distinct.values()).concatMap(artists::findOrCreate)
                             .filter(member -> member.kind() != ArtistKind.BAND)
-                            .map(Artist::id).collectList()
-                            .filter(ids -> !ids.isEmpty())
-                            .flatMap(ids -> artists.fillMembers(band.id(), ids, command.source()));
+                            .map(member -> {
+                                var found = years.get(member.name().trim().toLowerCase(Locale.ROOT));
+                                // Years that cannot be a membership's are left out, as an Account's would be refused
+                                var valid = found != null && years(found.from(), found.until()) == null ? found : null;
+                                return new Artists.Member(member.id(), valid == null ? null : valid.from(), valid == null ? null : valid.until());
+                            })
+                            .collectList()
+                            .filter(found -> !found.isEmpty())
+                            .flatMap(found -> artists.fillMembers(band.id(), found, command.source()));
                 });
     }
 
@@ -357,7 +391,7 @@ public class ArtistService {
             var bands = current.kind() == ArtistKind.MUSICIAN ? refs(artists.bandMemberships(current.id())) : Mono.just(List.<ArtistDTO.Ref>of());
             return Mono.zip(members, bands, artists.instruments(current.id()).collectList(), artists.counts(current.id()))
                     .map(all -> new ArtistDTO(current.id(), current.name(), current.kind(), AlbumMapper.provenance(current.kind(), current.kindSource()),
-                            all.getT1(), all.getT2(), current.origin(), current.activeSince(), all.getT3(), current.bio(), current.website(),
+                            all.getT1(), all.getT2(), current.origin(), current.activeSince(), all.getT3(), current.bio(), current.bioUrl(), current.website(),
                             current.hasPhoto() ? "/api/artists/" + current.id() + "/photo" : null, current.detailSources(),
                             all.getT4().tracks(), all.getT4().albums(), all.getT4().tunes(), completeness(current, all.getT3()), List.of()));
         });

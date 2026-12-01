@@ -111,6 +111,14 @@ public class TuneService implements TuneCatalog {
 	}
 
 	@Override
+	public Mono<TuneDTO> findByNameAndType(String name, DanceType type) {
+		if (name == null || name.isBlank() || type == null) {
+			return Mono.empty();
+		}
+		return tunes.findAllByNameAndType(name.strip(), type).collectList().filter(found -> found.size() == 1).map(found -> found.get(0));
+	}
+
+	@Override
 	public Mono<java.util.Map<Integer, TuneDTO>> findBySourceIds(Collection<Integer> sourceIds) {
 		return tunes.findAllBySourceId(sourceIds).collectMap(TuneDTO::sourceId);
 	}

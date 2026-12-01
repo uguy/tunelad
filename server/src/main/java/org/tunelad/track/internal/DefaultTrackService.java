@@ -19,6 +19,8 @@ import org.tunelad.track.ArtistDTO;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.command.AddCatalogueTrack;
+import org.tunelad.track.command.AddCatalogueTracks;
+import org.tunelad.track.command.FillArtistPhoto;
 import org.tunelad.track.command.AddTrackCommand;
 import org.tunelad.track.command.AttachAudio;
 import org.tunelad.track.command.ApplyTags;
@@ -163,54 +165,139 @@ class DefaultTrackService implements TrackService {
     @ReactiveTransactional
     @Override
     public Mono<TrackDTO> execute(AddCatalogueTrack command) {
-        if (blankToNull(command.title()) == null) {
+        return albums.findById(command.albumId())
+                .switchIfEmpty(Mono.error(() -> new NotFoundException("No album found for id: " + command.albumId())))
+                .flatMap(album -> addCatalogue(album, command.position(), command.title(), command.tunes(), command.by(), true));
+    }
+
+    private Mono<TrackDTO> addCatalogue(Album album, int position, String title, List<AddCatalogueTrack.Listed> tunes, AccountRef by, boolean announce) {
+        if (blankToNull(title) == null) {
             return Mono.error(new BadRequestException("A track needs a title."));
         }
-        if (command.position() < 1) {
+        if (position < 1) {
             return Mono.error(new BadRequestException("A position starts at 1."));
         }
-        var listed = command.tunes() == null ? List.<AddCatalogueTrack.Listed>of() : command.tunes();
+        var listed = tunes == null ? List.<AddCatalogueTrack.Listed>of() : tunes;
         if (listed.stream().anyMatch(tune -> blankToNull(tune.name()) == null)) {
             return Mono.error(new BadRequestException("A listed tune needs a name."));
         }
+        return resolvedSet(by, listed).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
+                .flatMap(set -> {
+                    var track = new Track();
+                    track.setId(java.util.UUID.randomUUID().toString());
+                    track.setTitle(title.strip());
+                    track.setCatalogue(true);
+                    track.setAlbumId(album.getId());
+                    track.setAlbumPosition(position);
+                    track.setArtist(album.getArtist());
+                    track.setProvidedTextFields(new java.util.ArrayList<>());
+                    track.setPerformances(performancesListed(listed));
+                    set.ifPresent(found -> {
+                        track.setSetId(found.id());
+                        track.setTuneSet(found);
+                    });
+                    return tracks.save(track)
+                            .onErrorMap(org.springframework.dao.DuplicateKeyException.class, error ->
+                                    new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
+                                            "Position " + position + " of the album is taken."));
+                })
+                .map(trackMapper::toDto)
+                .flatMap(dto -> tracks.createdAt(dto.id()).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
+                        .flatMap(createdAt -> events.publish(new CatalogueTrackAdded(dto, createdAt.orElse(null))))
+                        .then(announce ? events.publish(new AlbumChanged(albumMapper.toDto(album, List.of()))) : Mono.<Void>empty())
+                        .thenReturn(dto));
+    }
+
+    private static java.util.ArrayList<Performance> performancesListed(List<AddCatalogueTrack.Listed> listed) {
+        return new java.util.ArrayList<>(java.util.stream.IntStream.range(0, listed.size())
+                .mapToObj(i -> new Performance(i + 1, listed.get(i).tuneId(), 0, null, null, null,
+                        org.tunelad.track.IdentificationState.PENDING, listed.get(i).name().strip()))
+                .toList());
+    }
+
+    @Override
+    public Mono<AddCatalogueTracks.Result> execute(AddCatalogueTracks command) {
         return albums.findById(command.albumId())
                 .switchIfEmpty(Mono.error(() -> new NotFoundException("No album found for id: " + command.albumId())))
-                .flatMap(album -> resolvedSet(command, listed).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
+                .flatMap(album -> tracks.findByAlbumId(album.getId()).collectList().flatMap(existing -> {
+                    var titles = new java.util.HashSet<String>();
+                    var places = new java.util.HashSet<Integer>();
+                    existing.forEach(track -> {
+                        titles.add(normalised(track.getTitle()));
+                        if (track.getAlbumPosition() != null) {
+                            places.add(track.getAlbumPosition());
+                        }
+                    });
+                    titles.remove("");
+                    return Flux.fromIterable(command.tracks())
+                            .concatMap(entry -> Mono.defer(() -> {
+                                var title = normalised(entry.title());
+                                if (!title.isEmpty() && titles.contains(title) || places.contains(entry.position())) {
+                                    return Mono.<TrackDTO>empty();
+                                }
+                                return transactionalOperator.transactional(addCatalogue(album, entry.position(), entry.title(), entry.tunes(), command.by(), false))
+                                        // The place was taken by a run meanwhile: that listed track is already there
+                                        .onErrorResume(DefaultTrackService::isConflict, error -> Mono.empty())
+                                        .doOnNext(added -> {
+                                            titles.add(title);
+                                            places.add(entry.position());
+                                        });
+                            }))
+                            .collectList()
+                            .flatMap(added -> Flux.fromIterable(command.tunes())
+                                    .concatMap(fill -> transactionalOperator.transactional(giveTunes(album.getId(), fill, command.by())))
+                                    .collectList()
+                                    .map(filled -> new AddCatalogueTracks.Result(added, filled)))
+                            .flatMap(result -> result.added().isEmpty() && result.filled().isEmpty() && !command.albumFilled() ? Mono.just(result)
+                                    : transactionalOperator.transactional(events.publish(new AlbumChanged(albumMapper.toDto(album, List.of()))))
+                                    .thenReturn(result));
+                }));
+    }
+
+    /** The Tunes of the Catalogue Track, when it is one on this Album that has none; empty otherwise. */
+    private Mono<TrackDTO> giveTunes(String albumId, AddCatalogueTracks.TunesFor fill, AccountRef by) {
+        var listed = fill.tunes();
+        if (listed.isEmpty() || listed.stream().anyMatch(tune -> blankToNull(tune.name()) == null)) {
+            return Mono.empty();
+        }
+        return tracks.findByIdForUpdate(fill.trackId())
+                .filter(track -> track.isCatalogue() && albumId.equals(track.getAlbumId()) && track.getPerformances().isEmpty())
+                .flatMap(track -> resolvedSet(by, listed).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
                         .flatMap(set -> {
-                            var track = new Track();
-                            track.setId(java.util.UUID.randomUUID().toString());
-                            track.setTitle(command.title().strip());
-                            track.setCatalogue(true);
-                            track.setAlbumId(album.getId());
-                            track.setAlbumPosition(command.position());
-                            track.setArtist(album.getArtist());
-                            track.setProvidedTextFields(new java.util.ArrayList<>());
-                            track.setPerformances(new java.util.ArrayList<>(java.util.stream.IntStream.range(0, listed.size())
-                                    .mapToObj(i -> new Performance(i + 1, listed.get(i).tuneId(), 0, null, null, null,
-                                            org.tunelad.track.IdentificationState.PENDING, listed.get(i).name().strip()))
-                                    .toList()));
+                            track.setPerformances(performancesListed(listed));
                             set.ifPresent(found -> {
                                 track.setSetId(found.id());
                                 track.setTuneSet(found);
                             });
-                            return tracks.save(track)
-                                    .onErrorMap(org.springframework.dao.DuplicateKeyException.class, error ->
-                                            new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
-                                                    "Position " + command.position() + " of the album is taken."));
-                        })
-                        .map(trackMapper::toDto)
-                        .flatMap(dto -> tracks.createdAt(dto.id()).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
-                                .flatMap(createdAt -> events.publish(new CatalogueTrackAdded(dto, createdAt.orElse(null))))
-                                .then(events.publish(new AlbumChanged(albumMapper.toDto(album, List.of()))))
-                                .thenReturn(dto)));
+                            return tracks.save(track);
+                        }))
+                .map(trackMapper::toDto)
+                .flatMap(dto -> events.publish(new TrackUpdated(dto)).thenReturn(dto));
+    }
+
+    @Override
+    public Mono<AlbumDTO> findAlbum(String id) {
+        return transactionalOperator.transactional(albums.findById(id)
+                .flatMap(album -> tracks.findByAlbumId(id).map(trackMapper::toDto).collectList()
+                        .map(list -> albumMapper.toDto(album, list))));
+    }
+
+    @Override
+    public Mono<ArtistDTO> findArtistById(String id) {
+        return artistService.find(id).onErrorResume(NotFoundException.class, error -> Mono.empty());
+    }
+
+    @Override
+    public Mono<ArtistDTO> execute(FillArtistPhoto command) {
+        return artistService.fillPhoto(command);
     }
 
     /** The Set of the listed tunes; empty (so no Set) unless one to twenty are listed and every one resolves. */
-    private Mono<SetDTO> resolvedSet(AddCatalogueTrack command, List<AddCatalogueTrack.Listed> listed) {
+    private Mono<SetDTO> resolvedSet(AccountRef by, List<AddCatalogueTrack.Listed> listed) {
         if (listed.isEmpty() || listed.size() > 20 || listed.stream().anyMatch(tune -> tune.tuneId() == null)) {
             return Mono.empty();
         }
-        return sets.findOrCreate(command.by(), listed.stream().map(AddCatalogueTrack.Listed::tuneId).toList());
+        return sets.findOrCreate(by, listed.stream().map(AddCatalogueTrack.Listed::tuneId).toList());
     }
 
     private static List<Performance> performancesOf(SetDTO set, List<PerformanceInput> inputs) {
@@ -416,7 +503,7 @@ class DefaultTrackService implements TrackService {
         return target.flatMap(found -> albums.fill(found.getT1().getId(), coverUrl, command.releaseDate(), blankToNull(command.description()), command.source(), command.outranks())
                 .flatMap(changed -> albums.findById(found.getT1().getId())
                         .map(album -> albumMapper.toDto(album, List.of()))
-                        .flatMap(dto -> changed || found.getT2() ? events.publish(new AlbumChanged(dto)).thenReturn(dto) : Mono.just(dto))));
+                        .flatMap(dto -> command.announce() && (changed || found.getT2()) ? events.publish(new AlbumChanged(dto)).thenReturn(dto) : Mono.just(dto))));
     }
 
     @Override

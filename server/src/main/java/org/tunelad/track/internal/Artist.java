@@ -11,19 +11,20 @@ import java.util.Map;
  * @param origin        where the Artist is from; null when unknown
  * @param activeSince   the year the Artist started; null when unknown
  * @param bio           a short biography; null when unknown
+ * @param bioUrl        the article the bio is an extract of; null for any other bio
  * @param website       an http or https URL; null when unknown
  * @param detailSources the source of each detail that has a value ({@code origin}, {@code activeSince}, {@code instruments},
  *                      {@code bio}, {@code website}, {@code photo}): {@code declared} for an Account, else a source id
  */
 public record Artist(String id, String name, ArtistKind kind, String kindSource, String origin, Integer activeSince,
-                     String bio, String website, Map<String, String> detailSources) {
+                     String bio, String bioUrl, String website, Map<String, String> detailSources) {
 
     public Artist {
         detailSources = detailSources == null ? Map.of() : Map.copyOf(detailSources);
     }
 
     public Artist(String id, String name, ArtistKind kind, String kindSource) {
-        this(id, name, kind, kindSource, null, null, null, null, null);
+        this(id, name, kind, kindSource, null, null, null, null, null, null);
     }
 
     public Artist(String id, String name, ArtistKind kind) {

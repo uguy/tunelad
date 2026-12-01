@@ -18,12 +18,24 @@ import java.util.Set;
  * @param description a description of the Album; null or blank when the source does not know
  * @param source    the id of the source that found the values, recorded as their Provenance
  * @param outranks  the ids of the sources whose found values this source replaces
+ * @param announce  whether a change is announced with {@code AlbumChanged}; false when the caller announces the run once
  */
 public record FillAlbum(String albumId, String artist, String title, String coverUrl, LocalDate releaseDate,
-                        String description, String source, Set<String> outranks) implements TrackCommand {
+                        String description, String source, Set<String> outranks, boolean announce) implements TrackCommand {
 
     public FillAlbum {
         outranks = outranks == null ? Set.of() : Set.copyOf(outranks);
+    }
+
+    /** A finding that is announced when it changes the Album. */
+    public FillAlbum(String albumId, String artist, String title, String coverUrl, LocalDate releaseDate,
+                     String description, String source, Set<String> outranks) {
+        this(albumId, artist, title, coverUrl, releaseDate, description, source, outranks, true);
+    }
+
+    /** The same finding, announced or not. */
+    public FillAlbum announced(boolean announce) {
+        return new FillAlbum(albumId, artist, title, coverUrl, releaseDate, description, source, outranks, announce);
     }
 
     /** A finding without a description. */

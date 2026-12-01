@@ -44,7 +44,7 @@ class DbArtists implements Artists {
 
     /** The Artist columns to select from a table or alias. */
     private static String columns(String table) {
-        return Stream.of("id", "name", "kind", "kind_source", "origin", "active_since", "bio", "website")
+        return Stream.of("id", "name", "kind", "kind_source", "origin", "active_since", "bio", "bio_url", "website")
                 .map(column -> table + "." + column).collect(Collectors.joining(", "))
                 + ", " + table + ".detail_sources::text AS detail_sources";
     }
@@ -84,7 +84,7 @@ class DbArtists implements Artists {
         return new Artist(row.get("id", String.class), row.get("name", String.class),
                 ArtistKind.fromColumn(row.get("kind", String.class)), row.get("kind_source", String.class),
                 row.get("origin", String.class), row.get("active_since", Integer.class), row.get("bio", String.class),
-                row.get("website", String.class), sources(row.get("detail_sources", String.class)));
+                row.get("bio_url", String.class), row.get("website", String.class), sources(row.get("detail_sources", String.class)));
     }
 
     private Map<String, String> sources(String text) {
@@ -218,14 +218,20 @@ class DbArtists implements Artists {
     }
 
     @Override
-    public Mono<Void> fillMembers(String bandId, List<String> memberIds, String source) {
+    public Mono<Void> fillMembers(String bandId, List<Member> members, String source) {
         var delete = client.sql("DELETE FROM track_band_members WHERE band_id = :id").bind("id", bandId).then();
-        if (memberIds.isEmpty()) {
+        if (members.isEmpty()) {
             return delete;
         }
-        var insert = Flux.fromIterable(memberIds)
-                .concatMap(member -> client.sql("INSERT INTO track_band_members (band_id, musician_id, source) VALUES (:band, :member, :source)")
-                        .bind("band", bandId).bind("member", member).bind("source", source).then())
+        var memberIds = members.stream().map(Member::id).toList();
+        var insert = Flux.fromIterable(members)
+                .concatMap(member -> {
+                    var spec = client.sql("INSERT INTO track_band_members (band_id, musician_id, member_from, member_until, source) VALUES (:band, :member, :from, :until, :source)")
+                            .bind("band", bandId).bind("member", member.id()).bind("source", source);
+                    spec = member.from() == null ? spec.bindNull("from", Integer.class) : spec.bind("from", member.from());
+                    spec = member.until() == null ? spec.bindNull("until", Integer.class) : spec.bind("until", member.until());
+                    return spec.then();
+                })
                 .then();
         // Only an unclassified member becomes a Musician, found by the same source; a declared kind stays
         var classify = client.sql("UPDATE track_artists SET kind = 'musician', kind_source = :source WHERE id IN (:ids) AND kind IS NULL")
@@ -242,7 +248,7 @@ class DbArtists implements Artists {
         if (details.bio() != null) declared.put("bio", "declared");
         if (details.website() != null) declared.put("website", "declared");
         var cleared = "detail_sources - 'origin' - 'activeSince' - 'instruments' - 'bio' - 'website'";
-        var spec = client.sql("UPDATE track_artists SET origin = :origin, active_since = :since, bio = :bio, website = :website, "
+        var spec = client.sql("UPDATE track_artists SET origin = :origin, active_since = :since, bio = :bio, bio_url = NULL, website = :website, "
                         + "detail_sources = (" + cleared + ") || CAST(:sources AS jsonb) WHERE id = :id")
                 .bind("id", id).bind("sources", json.writeValueAsString(declared));
         spec = details.origin() == null ? spec.bindNull("origin", String.class) : spec.bind("origin", details.origin());
@@ -275,6 +281,31 @@ class DbArtists implements Artists {
             spec = spec.bind("outranks", outranks);
         }
         return spec.fetch().rowsUpdated().map(rows -> rows > 0);
+    }
+
+    @Override
+    public Mono<Boolean> fillBio(String id, String bio, String bioUrl, String source, Collection<String> outranks) {
+        var replaceable = outranks.isEmpty() ? "" : " OR detail_sources ->> 'bio' IN (:outranks)";
+        var spec = client.sql("UPDATE track_artists SET bio = :bio, bio_url = :url, "
+                        + "detail_sources = detail_sources || jsonb_build_object('bio', CAST(:source AS TEXT)) "
+                        + "WHERE id = :id AND (bio IS NULL OR btrim(bio) = ''" + replaceable + ")")
+                .bind("bio", bio).bind("source", source).bind("id", id);
+        spec = bioUrl == null ? spec.bindNull("url", String.class) : spec.bind("url", bioUrl);
+        if (!outranks.isEmpty()) {
+            spec = spec.bind("outranks", outranks);
+        }
+        return spec.fetch().rowsUpdated().map(rows -> rows > 0);
+    }
+
+    @Override
+    public Mono<Boolean> photoReplaceable(String id, Collection<String> outranks) {
+        var replaceable = outranks.isEmpty() ? "" : " OR detail_sources ->> 'photo' IN (:outranks)";
+        var spec = client.sql("SELECT count(*) AS n FROM track_artists WHERE id = :id AND (NOT (detail_sources ? 'photo')" + replaceable + ")")
+                .bind("id", id);
+        if (!outranks.isEmpty()) {
+            spec = spec.bind("outranks", outranks);
+        }
+        return spec.map(row -> row.get("n", Long.class)).one().map(n -> n > 0);
     }
 
     @Override

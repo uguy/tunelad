@@ -68,6 +68,7 @@ class SecurityConfig {
                         .pathMatchers(HttpMethod.PUT, "/api/albums/*", "/api/albums/*/tracks", "/api/albums/*/cover").authenticated()
                         .pathMatchers(HttpMethod.DELETE, "/api/albums/*", "/api/albums/*/cover").authenticated()
                         .pathMatchers(HttpMethod.DELETE, "/api/tracks/*").authenticated()
+                        .pathMatchers(HttpMethod.POST, "/api/albums/*/enrich", "/api/artists/*/enrich", "/api/tunes/*/enrich", "/api/tracks/*/enrich").authenticated()
                         .anyExchange().permitAll())
                 .oauth2Login(Customizer.withDefaults())
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(Customizer.withDefaults()))

@@ -14,6 +14,12 @@ public interface TuneCatalog {
 	/** The tunes with these ids; ids that match none are ignored. */
 	Flux<TuneDTO> findAllById(Collection<String> ids);
 
+	/**
+	 * The one Tune whose name equals this one ignoring case and surrounding whitespace, and whose Dance type is this one;
+	 * empty when there is none or several are. Never creates one.
+	 */
+	Mono<TuneDTO> findByNameAndType(String name, DanceType type);
+
 	/** The catalogue's Tunes by thesession.org id, for the ids it has; never creates one. One query, for bulk imports. */
 	Mono<Map<Integer, TuneDTO>> findBySourceIds(Collection<Integer> sourceIds);
 
