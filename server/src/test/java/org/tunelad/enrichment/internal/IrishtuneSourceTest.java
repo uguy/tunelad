@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.tunelad.track.ArtistKind;
+import org.tunelad.tune.DanceType;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -36,6 +37,7 @@ class IrishtuneSourceTest {
         server.createContext("/album/", this::album);
         server.createContext("/tune/", this::tune);
         server.createContext("/tunes/search", this::tunes);
+        server.createContext("/search.php", this::tuneSearch);
         server.start();
         var url = "http://localhost:" + server.getAddress().getPort();
         source = new IrishtuneSource(url, url, Duration.ofSeconds(1));
@@ -126,6 +128,17 @@ class IrishtuneSourceTest {
             case "Youghal Quay" -> reply(exchange, 503, "application/json", "");
             case "Jim Coleman's" -> reply(exchange, 200, "application/json", tunes(tune(11, "Jim Coleman's", "reel")));
             default -> reply(exchange, 200, "application/json", tunes());
+        }
+    }
+
+    private void tuneSearch(HttpExchange exchange) throws IOException {
+        requests.add(exchange.getRequestURI().getRawPath() + "?" + exchange.getRequestURI().getRawQuery());
+        userAgents.add(exchange.getRequestHeaders().getFirst("User-Agent"));
+        switch (value(exchange.getRequestURI().getRawQuery(), "term")) {
+            case "Cooley's" -> reply(exchange, 200, "text/html", fixture("irishtune/tune-search-cooley.html"));
+            case "Odd" -> reply(exchange, 200, "text/html", "<html><body>Maintenance</body></html>");
+            case "Broken" -> reply(exchange, 503, "text/html", "");
+            default -> reply(exchange, 200, "text/html", "<html><body><p>Tunes found: <b>0</b></p></body></html>");
         }
     }
 
@@ -278,5 +291,87 @@ class IrishtuneSourceTest {
         assertThat(source.findTunes("Dervish", "At the End of the Day", 99).collectList().block()).isEmpty();
         assertThat(source.findTunes("Dervish", "No Such Album", 1).collectList().block()).isEmpty();
         assertThat(source.findTunes("Odd", "Layout", 1).collectList().block()).isEmpty();
+    }
+
+    @Test
+    void the_track_list_has_the_tracks_of_the_album_page_titled_by_their_tunes() {
+        var tracks = source.findTrackList("Dervish", "At the End of the Day").collectList().block();
+
+        assertThat(tracks).hasSize(IrishtuneAlbumPage.parse(albumPage()).orElseThrow().tracks().size());
+        assertThat(tracks.get(0)).isEqualTo(new TrackFinding(1, "Roscommon Reel / Eddie Duffy's Favourite / Touching Cloth", List.of(
+                new TrackFinding.Tune("Roscommon Reel", DanceType.REEL, null),
+                new TrackFinding.Tune("Eddie Duffy's Favourite", DanceType.REEL, null),
+                new TrackFinding.Tune("Touching Cloth", DanceType.REEL, null))));
+        // An air has no Dance type but is still a Tune of its track
+        assertThat(tracks.get(1).tunes()).containsExactly(new TrackFinding.Tune("Ar Éirinn ní Neosfainn Cé Hí", null, null));
+        assertThat(tracks).extracting(TrackFinding::position).isSorted().startsWith(1, 2, 3);
+        // The tunes are not matched to thesession.org for a list: only the search and the album page are asked
+        assertThat(requests).noneMatch(request -> request.startsWith("tunes:") || request.startsWith("/tune/"));
+        assertThat(userAgents).containsOnly(WikipediaSource.USER_AGENT);
+    }
+
+    @Test
+    void a_multi_disc_album_numbers_its_tracks_on_across_the_discs() {
+        var tracks = source.findTrackList("Dervish", "Live in Palma").collectList().block();
+
+        assertThat(tracks).isNotEmpty();
+        assertThat(tracks.get(0).position()).isEqualTo(1);
+        assertThat(tracks).extracting(TrackFinding::position).isSorted().doesNotHaveDuplicates();
+    }
+
+    @Test
+    void no_match_several_matches_or_an_unrecognised_page_have_no_track_list() {
+        assertThat(source.findTrackList("Dervish", "No Such Album").collectList().block()).isEmpty();
+        assertThat(source.findTrackList("Twin", "Same").collectList().block()).isEmpty();
+        assertThat(source.findTrackList("Gone", "Missing").collectList().block()).isEmpty();
+        assertThat(source.findTrackList("Odd", "Layout").collectList().block()).isEmpty();
+        assertThat(source.findTrackList("Garbled", "Anything").collectList().block()).isEmpty();
+        assertThat(source.findTrackList(" ", "Anything").collectList().block()).isEmpty();
+    }
+
+    @Test
+    void a_failing_search_fails_the_track_list() {
+        assertThatThrownBy(() -> source.findTrackList("Broken", "Anything").collectList().block()).hasMessageContaining("503");
+    }
+
+    @Test
+    void the_instruments_printed_beside_the_musicians_of_the_album_are_given_by_name() {
+        var instruments = source.findInstruments("Dervish", "At the End of the Day").block();
+
+        assertThat(instruments).containsEntry("Cathy Jordan", List.of("vocals", "bodhrán", "bones"))
+                .containsEntry("Liam Kelly", List.of("flute", "whistle", "vocals"));
+    }
+
+    @Test
+    void an_unknown_album_or_a_page_with_no_instruments_has_none() {
+        assertThat(source.findInstruments("Dervish", "No Such Album").block()).isNull();
+        assertThat(source.findInstruments("Odd", "Layout").block()).isNull();
+        assertThat(source.findInstruments("Gone", "Missing").block()).isNull();
+        assertThat(source.findInstruments(null, "Anything").block()).isNull();
+    }
+
+    @Test
+    void the_usual_key_of_a_tune_comes_from_the_tune_search() {
+        assertThat(source.findKey("Cooley's", DanceType.REEL).block()).isEqualTo("Edorian");
+        assertThat(source.findKey("Cooley's", DanceType.HORNPIPE).block()).isNull();
+        assertThat(requests).first().isEqualTo("/search.php?filtersopen=0&lookfor=words&term=Cooley%27s&type=any");
+        assertThat(userAgents).containsOnly(WikipediaSource.USER_AGENT);
+    }
+
+    @Test
+    void a_tune_search_with_no_single_match_or_another_layout_gives_no_key() {
+        assertThat(source.findKey("Nothing Known", DanceType.REEL).block()).isNull();
+        assertThat(source.findKey("Odd", DanceType.REEL).block()).isNull();
+        assertThat(source.findKey("Cooley's", null).block()).isNull();
+        assertThat(source.findKey(" ", DanceType.REEL).block()).isNull();
+        assertThatThrownBy(() -> source.findKey("Broken", DanceType.REEL).block()).hasMessageContaining("503");
+    }
+
+    private static String albumPage() {
+        try {
+            return fixture("irishtune/album-drv3.html");
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

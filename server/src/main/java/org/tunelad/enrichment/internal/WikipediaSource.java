@@ -57,25 +57,29 @@ class WikipediaSource implements EnrichmentSource {
         return ID;
     }
 
+    /**
+     * The Artist's kind, Band members, origin, active-since year, instruments, website and photo from its infobox, and the
+     * title of its article, which a later lookup of the Artist's short bio can use.
+     */
     @Override
     public Mono<ArtistFinding> findArtist(String name) {
         if (name == null || name.isBlank()) {
             return Mono.empty();
         }
-        return page(name.strip() + " band musician", name)
-                .flatMap(wikitext -> Mono.justOrEmpty(WikipediaInfobox.artist(wikitext)))
+        return page(name.strip() + " band musician", name, true)
+                .flatMap(page -> Mono.justOrEmpty(WikipediaInfobox.artist(page.wikitext()))
+                        .map(finding -> finding.withWikipediaTitle(page.title()))
+                        .flatMap(finding -> cover(WikipediaInfobox.artistImage(page.wikitext()))
+                                .map(finding::withPhoto)
+                                .defaultIfEmpty(finding)))
                 .filter(finding -> !finding.isEmpty())
                 .timeout(timeout);
     }
 
     @Override
     public Mono<AlbumFinding> findAlbum(String artist, String title) {
-        if (title == null || title.isBlank()) {
-            return Mono.empty();
-        }
-        var query = title.strip() + (artist == null || artist.isBlank() ? "" : " " + artist.strip()) + " album";
-        return page(query, title)
-                .flatMap(page -> Mono.justOrEmpty(WikipediaInfobox.album(page)))
+        return album(artist, title)
+                .flatMap(page -> Mono.justOrEmpty(WikipediaInfobox.album(page.wikitext())))
                 .filter(album -> artist == null || artist.isBlank()
                         || WikipediaInfobox.normalize(album.artist()).equals(WikipediaInfobox.normalize(artist)))
                 .flatMap(album -> cover(album.cover())
@@ -85,8 +89,43 @@ class WikipediaSource implements EnrichmentSource {
                 .timeout(timeout);
     }
 
-    /** The lead wikitext of the first search result whose title is this name; empty when there is none. */
-    private Mono<String> page(String query, String name) {
+    /**
+     * The titles of the {@code Track listing} of the Album's article, in order, with no Tunes. The whole article is read,
+     * its infobox must be that of this Album by this Artist, and the listing is read strictly by
+     * {@link WikipediaInfobox#trackListing}: any other layout counts as unknown.
+     */
+    @Override
+    public Flux<TrackFinding> findTrackList(String artist, String album) {
+        return album(artist, album, false)
+                .filter(page -> {
+                    var infobox = WikipediaInfobox.album(page.wikitext());
+                    return infobox != null && (artist == null || artist.isBlank()
+                            || WikipediaInfobox.normalize(infobox.artist()).equals(WikipediaInfobox.normalize(artist)));
+                })
+                .flatMapMany(page -> {
+                    var titles = WikipediaInfobox.trackListing(page.wikitext());
+                    return Flux.range(0, titles.size()).map(index -> TrackFinding.titled(index + 1, titles.get(index)));
+                })
+                .timeout(timeout);
+    }
+
+    private Mono<Page> album(String artist, String title) {
+        return album(artist, title, true);
+    }
+
+    private Mono<Page> album(String artist, String title, boolean leadOnly) {
+        if (title == null || title.isBlank()) {
+            return Mono.empty();
+        }
+        var query = title.strip() + (artist == null || artist.isBlank() ? "" : " " + artist.strip()) + " album";
+        return page(query, title, leadOnly);
+    }
+
+    private record Page(String title, String wikitext) {
+    }
+
+    /** The wikitext (of the lead section, or the whole article) of the first search result whose title is this name; empty when there is none. */
+    private Mono<Page> page(String query, String name, boolean leadOnly) {
         var wanted = WikipediaInfobox.normalize(name);
         return client.get().uri(API + "action=query&list=search&srlimit=5&srsearch={q}", query)
                 .retrieve().bodyToMono(JsonNode.class)
@@ -94,9 +133,10 @@ class WikipediaSource implements EnrichmentSource {
                 .map(hit -> hit.path("title").asText(""))
                 .filter(title -> !title.endsWith("(disambiguation)") && WikipediaInfobox.normalize(title).equals(wanted))
                 .next()
-                .flatMap(title -> client.get().uri(API + "action=parse&prop=wikitext&section=0&redirects=1&page={title}", title)
-                        .retrieve().bodyToMono(JsonNode.class))
-                .flatMap(json -> Mono.justOrEmpty(json.path("parse").path("wikitext").asText(null)));
+                .flatMap(title -> client.get().uri(API + "action=parse&prop=wikitext&" + (leadOnly ? "section=0&" : "") + "redirects=1&page={title}", title)
+                        .retrieve().bodyToMono(JsonNode.class)
+                        .flatMap(json -> Mono.justOrEmpty(json.path("parse").path("wikitext").asText(null)))
+                        .map(wikitext -> new Page(title, wikitext)));
     }
 
     /** Where Wikipedia serves this file from; empty when the file is unknown. */

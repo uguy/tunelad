@@ -152,10 +152,15 @@ tunelad:
   enrichment:
     # What a Track lacks (an Album's release date and cover, an Artist's kind and members) is asked of these sources, in
     # this order: the first to answer for a value wins, nothing is merged. A source that fails or is slower than the
-    # timeout is skipped. `declared-bands` reuses a Band an Account declared under another spelling of its name. `irishtune` (irishtune.info, ADR 0005)
-    # can be dropped from the list to stop asking it.
-    sources: declared-bands,thesession,irishtune,wikipedia
+    # timeout is skipped. `declared-bands` reuses a Band an Account declared under another spelling of its name. `musicbrainz`
+    # (musicbrainz.org) is asked first of the external sources, for everything but a Tune's author, transcription and key;
+    # `irishtune` (irishtune.info, ADR 0005) can be dropped from the list to stop asking it.
+    sources: declared-bands,musicbrainz,thesession,irishtune,wikipedia
     timeout: 10s
+    musicbrainz:
+      # Sent in the User-Agent of every request so that MusicBrainz can reach whoever runs this application; no email or
+      # other personal data. Replace it with your own contact when you run your own instance.
+      contact: https://github.com/uguy/tunelad
   identification:
     # The sidecar that hears which tunes a recording holds (docker compose starts it; see sidecar/identification)
     # http://localhost:8090 calls one sidecar directly; lb://identification:8090 spreads calls over the replicas of the

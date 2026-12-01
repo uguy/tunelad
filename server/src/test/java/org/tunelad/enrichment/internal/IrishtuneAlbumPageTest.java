@@ -89,4 +89,64 @@ class IrishtuneAlbumPageTest {
 
         assertThat(IrishtuneAlbumPage.parse(html)).isEmpty();
     }
+
+    @Test
+    void the_instruments_printed_beside_each_musician_are_kept() throws IOException {
+        var page = IrishtuneAlbumPage.parse(fixture("album-drv3.html")).orElseThrow();
+
+        assertThat(page.instruments()).containsKeys("Cathy Jordan", "Shane Mc Aleer", "Brian McDonagh");
+        assertThat(page.instruments().get("Cathy Jordan")).containsExactly("vocals", "bodhrán", "bones");
+        assertThat(page.instruments().get("Liam Kelly")).containsExactly("flute", "whistle", "vocals");
+        assertThat(page.instruments().get("Shane Mitchell")).containsExactly("accordion");
+        assertThat(page.instruments().keySet()).containsExactlyElementsOf(page.musicians());
+    }
+
+    @Test
+    void instruments_are_split_at_the_commas_inside_the_parentheses_in_lower_case() {
+        assertThat(IrishtuneAlbumPage.instruments("A B (Fiddle,  Viola (5-string)), C D (flute),E F"))
+                .containsEntry("A B", java.util.List.of("fiddle", "viola (5-string)"))
+                .containsEntry("C D", java.util.List.of("flute"))
+                .containsEntry("E F", java.util.List.of());
+        assertThat(IrishtuneAlbumPage.instruments(null)).isEmpty();
+    }
+
+    @Test
+    void the_positions_of_the_tracks_are_their_numbers() throws IOException {
+        var page = IrishtuneAlbumPage.parse(fixture("album-drv3.html")).orElseThrow();
+
+        assertThat(page.positions().orElseThrow()).hasSize(page.tracks().size()).startsWith(1, 2, 3);
+        assertThat(page.positions().orElseThrow()).isSorted();
+    }
+
+    @Test
+    void the_positions_of_a_multi_disc_album_continue_from_one_disc_to_the_next() {
+        assertThat(positions("1.1", "1.2", "1.4", "2.1", "2.2")).containsExactly(1, 2, 4, 5, 6);
+        assertThat(positions("1.1", "1.2", "1.3")).containsExactly(1, 2, 3);
+        assertThat(positions("3", "5", "6")).containsExactly(3, 5, 6);
+        var drv4 = IrishtuneAlbumPage.parse(fixtureOrFail("album-drv4.html")).orElseThrow();
+        assertThat(drv4.positions().orElseThrow()).hasSize(drv4.tracks().size()).startsWith(1).isSorted().doesNotHaveDuplicates();
+    }
+
+    @Test
+    void labels_that_are_mixed_or_do_not_increase_give_no_positions() {
+        assertThat(positions("1", "1.2")).isNull();
+        assertThat(positions("1.1", "2")).isNull();
+        assertThat(positions("2", "1")).isNull();
+        assertThat(positions("1", "1")).isNull();
+        assertThat(positions("2.1", "1.1")).isNull();
+        assertThat(positions("0")).isNull();
+    }
+
+    private static java.util.List<Integer> positions(String... labels) {
+        var tracks = java.util.Arrays.stream(labels).map(label -> new IrishtuneAlbumPage.Track(label, java.util.List.of())).toList();
+        return new IrishtuneAlbumPage("A", "T", null, null, java.util.List.of(), java.util.Map.of(), tracks).positions().orElse(null);
+    }
+
+    private static String fixtureOrFail(String name) {
+        try {
+            return fixture(name);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 }

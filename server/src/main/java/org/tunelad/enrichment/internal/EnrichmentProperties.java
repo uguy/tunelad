@@ -11,11 +11,20 @@ import java.util.List;
  * @param sources the ids of the sources to ask, in order: the first to answer for a value wins
  * @param timeout how long one source may take to answer one lookup before it is skipped
  * @param cover   the limits of a cover download
+ * @param musicbrainz the settings of the MusicBrainz source
  */
 @ConfigurationProperties("tunelad.enrichment")
-public record EnrichmentProperties(@DefaultValue({"declared-bands", "thesession", "irishtune", "wikipedia"}) List<String> sources,
+public record EnrichmentProperties(@DefaultValue({"declared-bands", "musicbrainz", "thesession", "irishtune", "wikipedia"}) List<String> sources,
                                    @DefaultValue("10s") Duration timeout,
-                                   @DefaultValue Cover cover) {
+                                   @DefaultValue Cover cover,
+                                   @DefaultValue MusicBrainz musicbrainz) {
+
+    /**
+     * @param contact where MusicBrainz can reach whoever runs this application, sent in the User-Agent of every request:
+     *                by default the project's public repository, which is approved for this use only
+     */
+    public record MusicBrainz(@DefaultValue("https://github.com/uguy/tunelad") String contact) {
+    }
 
     /**
      * @param maxSize      the largest image copied

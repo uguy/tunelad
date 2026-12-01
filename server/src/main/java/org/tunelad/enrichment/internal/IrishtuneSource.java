@@ -17,6 +17,8 @@ import tools.jackson.databind.JsonNode;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
@@ -120,6 +122,53 @@ class IrishtuneSource implements EnrichmentSource {
                             log.warn("irishtune.info Tune '{}' skipped: {}", tune.title(), error.toString());
                             return Mono.empty();
                         }));
+    }
+
+    /**
+     * The track list of the album page: a track at the number the page gives it (on a multi-disc album counted on from
+     * the discs before), titled by the names of its Tunes joined with " / " (the page has no track titles), with those
+     * Tunes by their irishtune.info title and Dance type. A track with a rhythm that is no Dance type keeps the Tune
+     * without a type. Empty when the album is not found or the labels of the track table cannot be trusted.
+     */
+    @Override
+    public Flux<TrackFinding> findTrackList(String artist, String album) {
+        return found(artist, album)
+                .flatMapMany(found -> found.page().positions().map(positions -> Flux.range(0, positions.size())
+                        .map(index -> TrackFinding.ofTunes(positions.get(index), found.page().tracks().get(index).tunes().stream()
+                                .map(tune -> new TrackFinding.Tune(tune.title(), IrishtuneTunePage.danceType(tune.rhythm()).orElse(null), null))
+                                .toList()))).orElseGet(Flux::empty))
+                .timeout(timeout);
+    }
+
+    /** The instruments printed beside each musician of the album page, by name; empty when none is listed. */
+    @Override
+    public Mono<Map<String, List<String>>> findInstruments(String artist, String album) {
+        return found(artist, album)
+                .map(found -> found.page().instruments())
+                .filter(instruments -> instruments.values().stream().anyMatch(list -> !list.isEmpty()))
+                .timeout(timeout);
+    }
+
+    /**
+     * The usual key of the one tune of this name and Dance type that irishtune.info's tune search lists; empty when none
+     * or several do, the page is not the expected one or the mode is no key.
+     */
+    @Override
+    public Mono<String> findKey(String name, DanceType type) {
+        if (name == null || name.isBlank() || type == null) {
+            return Mono.empty();
+        }
+        return html(uri -> uri.path("/search.php").queryParam("filtersopen", 0).queryParam("lookfor", "words")
+                .queryParam("term", "{term}").queryParam("type", "any").build(IrishtuneTuneSearchPage.searchTerm(name)))
+                .flatMap(html -> {
+                    var page = IrishtuneTuneSearchPage.parse(html);
+                    if (page.isEmpty()) {
+                        log.warn("irishtune.info tune search is not in the expected layout or lists nothing");
+                    }
+                    return Mono.justOrEmpty(page);
+                })
+                .flatMap(page -> Mono.justOrEmpty(page.key(name, type)))
+                .timeout(timeout);
     }
 
     private record Found(IrishtuneSearchPage.Row row, IrishtuneAlbumPage page) {

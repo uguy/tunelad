@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * thesession.org, through its JSON API: {@code GET /recordings/search?q=&format=json} then
@@ -77,6 +78,38 @@ class ThesessionRecordingSource implements EnrichmentSource {
                 .flatMapMany(recording -> position < 1 || position > recording.tracks().size()
                         ? Flux.empty() : Flux.fromIterable(recording.tracks().get(position - 1)))
                 .concatMap(this::tune);
+    }
+
+    /**
+     * The track list of the recording: each track titled by the names of its tunes joined with " / " (thesession.org
+     * gives a track no title of its own), with those tunes. A tune that thesession.org does not know or does not name
+     * makes the whole list unknown, since a title built without it would be wrong. Fails like {@link #findRecording},
+     * and when thesession.org fails on a tune.
+     */
+    @Override
+    public Flux<TrackFinding> findTrackList(String artist, String album) {
+        return findRecording(artist, album)
+                .flatMapMany(recording -> Flux.range(0, recording.tracks().size())
+                        .concatMap(index -> Flux.fromIterable(recording.tracks().get(index))
+                                .concatMap(this::listed)
+                                .collectList()
+                                .map(tunes -> tunes.size() == recording.tracks().get(index).size()
+                                        ? Optional.of(TrackFinding.ofTunes(index + 1, tunes)) : Optional.<TrackFinding>empty())))
+                .collectList()
+                .flatMapMany(tracks -> tracks.stream().allMatch(Optional::isPresent)
+                        ? Flux.fromStream(tracks.stream().map(Optional::get)) : Flux.empty());
+    }
+
+    private Mono<TrackFinding.Tune> listed(int sourceId) {
+        return client.get().uri("/tunes/{id}?format=json", sourceId).retrieve().bodyToMono(JsonNode.class)
+                .timeout(timeout)
+                .flatMap(json -> {
+                    var name = json.path("name").asText("").trim();
+                    return name.isEmpty() ? Mono.empty()
+                            : Mono.just(new TrackFinding.Tune(name, DanceType.fromValue(json.path("type").asText(null)).orElse(null), sourceId));
+                })
+                .onErrorResume(WebClientResponseException.class,
+                        error -> error.getStatusCode().isSameCodeAs(HttpStatus.NOT_FOUND) ? Mono.empty() : Mono.error(error));
     }
 
     private Mono<TuneFinding> tune(int sourceId) {

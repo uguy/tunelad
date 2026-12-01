@@ -2,6 +2,7 @@ package org.tunelad.enrichment.internal;
 
 import org.tunelad.track.ArtistKind;
 
+import java.net.URI;
 import java.text.Normalizer;
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -56,9 +57,118 @@ final class WikipediaInfobox {
             var members = new LinkedHashSet<String>();
             members.addAll(names(infobox.get("current_members")));
             members.addAll(names(infobox.get("past_members")));
-            return new ArtistFinding(ArtistKind.BAND, new ArrayList<>(members));
+            return finding(ArtistKind.BAND, new ArrayList<>(members), infobox);
         }
-        return SOLO_BACKGROUNDS.contains(background) ? new ArtistFinding(ArtistKind.MUSICIAN, List.of()) : null;
+        return SOLO_BACKGROUNDS.contains(background) ? finding(ArtistKind.MUSICIAN, List.of(), infobox) : null;
+    }
+
+    private static ArtistFinding finding(ArtistKind kind, List<String> members, Map<String, String> infobox) {
+        var origin = text(infobox.getOrDefault("origin", ""));
+        return new ArtistFinding(kind, members, origin.isEmpty() || origin.length() > 120 ? null : origin,
+                activeSince(infobox.get("years_active")), instruments(infobox.getOrDefault("instrument", infobox.get("instruments"))),
+                website(infobox.get("website")), null, null, null);
+    }
+
+    /** The file name of the {@code image} of an {@code Infobox musical artist}; null when there is none or it is not a plain name. */
+    static String artistImage(String wikitext) {
+        var infobox = infobox(wikitext, "musical[ _]artist");
+        return infobox == null ? null : file(infobox.get("image"));
+    }
+
+    /** The year an Artist began, from the first year of {@code years_active} such as {@code 1987–present}; null when it does not start with one. */
+    static Integer activeSince(String value) {
+        if (value == null) {
+            return null;
+        }
+        var plain = LINK.matcher(clean(value)).replaceAll("$1").replaceAll("(?i)\\{\\{\\s*(?:nowrap|nobr)\\s*\\|", "").replace("}}", "");
+        var matcher = Pattern.compile("^\\s*((?:18|19|20)\\d{2})(?!\\d)").matcher(plain);
+        return matcher.find() ? Integer.valueOf(matcher.group(1)) : null;
+    }
+
+    /** The instruments an {@code instrument} field lists, in lower case, one per link, list item or comma. */
+    static List<String> instruments(String value) {
+        var instruments = new LinkedHashSet<String>();
+        for (var name : names(value)) {
+            for (var part : name.split(",")) {
+                var instrument = part.strip().toLowerCase(Locale.ROOT);
+                if (!instrument.isEmpty() && instrument.length() <= 40) {
+                    instruments.add(instrument);
+                }
+            }
+        }
+        return new ArrayList<>(instruments);
+    }
+
+    private static final Pattern URL_TEMPLATE = Pattern.compile(
+            "\\{\\{\\s*(?:url|official[ _]website|official[ _]url)\\s*\\|\\s*(?:1\\s*=\\s*)?([^|{}\\s]+)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern HOST = Pattern.compile("^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+(/\\S*)?$");
+    private static final Pattern EXPLICIT_URL = Pattern.compile("(https?://[^\\s\\]|{}<>]+)");
+
+    /**
+     * The one website a {@code website} field gives: a {@code {{URL|host}}} or {@code {{Official website|...}}} template
+     * (read as https when it names no scheme) or a link with an http(s) address; null when it gives none or several.
+     */
+    static URI website(String value) {
+        if (value == null) {
+            return null;
+        }
+        var clean = clean(value);
+        var found = new LinkedHashSet<String>();
+        var template = URL_TEMPLATE.matcher(clean);
+        while (template.find()) {
+            var address = template.group(1);
+            if (address.matches("(?i)https?://\\S+")) {
+                found.add(address);
+            } else if (HOST.matcher(address).matches()) {
+                found.add("https://" + address);
+            }
+        }
+        if (found.isEmpty()) {
+            var explicit = EXPLICIT_URL.matcher(clean);
+            while (explicit.find()) {
+                found.add(explicit.group(1));
+            }
+        }
+        if (found.size() != 1) {
+            return null;
+        }
+        try {
+            var uri = URI.create(found.iterator().next());
+            return uri.getHost() == null ? null : uri;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /**
+     * The titles of the one {@code Track listing} template of an article, in order, from {@code title1} on. Empty when
+     * there is not exactly one such template, a title is missing, empty or built with a template, or a number is skipped.
+     */
+    static List<String> trackListing(String wikitext) {
+        if (wikitext == null) {
+            return List.of();
+        }
+        var cleaned = COMMENT.matcher(wikitext).replaceAll("");
+        var starts = Pattern.compile("\\{\\{\\s*track[ _]listing\\s*(?=[|\\n}<])", Pattern.CASE_INSENSITIVE).matcher(cleaned);
+        var count = 0;
+        while (starts.find()) {
+            count++;
+        }
+        var parameters = count == 1 ? template(wikitext, "track[ _]listing") : null;
+        if (parameters == null) {
+            return List.of();
+        }
+        var titles = new ArrayList<String>();
+        while (parameters.containsKey("title" + (titles.size() + 1))) {
+            var raw = parameters.get("title" + (titles.size() + 1));
+            var title = text(raw);
+            if (title.isEmpty() || raw.contains("{{")) {
+                return List.of();
+            }
+            titles.add(title);
+        }
+        var skipped = parameters.keySet().stream().anyMatch(key -> key.matches("title\\d+") && Integer.parseInt(key.substring(5)) > titles.size());
+        return skipped ? List.of() : titles;
     }
 
     /** What an {@code Infobox album} says; null when there is none. */
@@ -67,9 +177,16 @@ final class WikipediaInfobox {
         if (infobox == null) {
             return null;
         }
-        var cover = text(infobox.getOrDefault("cover", "")).replaceFirst("(?i)^(file|image):", "").strip();
-        return new Album(text(infobox.getOrDefault("artist", "")), releaseDate(infobox.get("released")),
-                cover.isEmpty() || cover.contains("|") || cover.contains("\n") ? null : cover);
+        return new Album(text(infobox.getOrDefault("artist", "")), releaseDate(infobox.get("released")), file(infobox.get("cover")));
+    }
+
+    /** A file name given as a plain value, without its {@code File:} prefix; null when empty or not a plain name. */
+    private static String file(String value) {
+        if (value != null && (value.contains("[[") || value.contains("{{"))) {
+            return null;
+        }
+        var file = text(value == null ? "" : value).replaceFirst("(?i)^(file|image):", "").strip();
+        return file.isEmpty() || file.contains("|") || file.contains("\n") ? null : file;
     }
 
     /** A page title or name reduced to what must be equal for them to name the same thing. */
@@ -177,11 +294,16 @@ final class WikipediaInfobox {
 
     /** The parameters of the first infobox of this type, null when the wikitext has none. */
     private static Map<String, String> infobox(String wikitext, String type) {
+        return template(wikitext, "infobox[ _]" + type);
+    }
+
+    /** The parameters of the first template of this name (a regex), null when the wikitext has none. */
+    private static Map<String, String> template(String wikitext, String name) {
         if (wikitext == null) {
             return null;
         }
         var cleaned = COMMENT.matcher(wikitext).replaceAll("");
-        var start = Pattern.compile("\\{\\{\\s*infobox[ _]" + type + "\\s*(?=[|\\n}<])", Pattern.CASE_INSENSITIVE).matcher(cleaned);
+        var start = Pattern.compile("\\{\\{\\s*" + name + "\\s*(?=[|\\n}<])", Pattern.CASE_INSENSITIVE).matcher(cleaned);
         if (!start.find()) {
             return null;
         }

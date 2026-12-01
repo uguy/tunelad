@@ -7,6 +7,8 @@
 | origin = [[Sligo (town)|Sligo]], Ireland
 | genre = [[Irish folk music|Irish folk]], [[Celtic music|Celtic]]
 | years_active = 1989–present
+| instrument = [[Fiddle]], [[flute]], {{hlist|bodhrán|[[Uilleann pipes]]}}
+| website = {{URL|dervish.ie}}
 | background = group_or_band<!-- not a solo act -->
 | current_members = {{hlist|[[Cathy Jordan]]|[[Shane Mitchell]]|Liam Kelly<ref>Joined 1991</ref>|[[Brian McDonagh]]}}
 | past_members =

@@ -6,7 +6,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The enrichment spec's "Sources answer in a fixed order": declared data, then thesession.org, then irishtune.info, then Wikipedia. */
+/** The enrichment spec's "Sources answer in a fixed order": declared data, then MusicBrainz, thesession.org, irishtune.info, then Wikipedia. */
 class EnrichmentPropertiesTest {
 
     @EnableConfigurationProperties(EnrichmentProperties.class)
@@ -14,9 +14,23 @@ class EnrichmentPropertiesTest {
     }
 
     @Test
-    void irishtune_is_asked_after_thesession_and_before_wikipedia_by_default() {
+    void musicbrainz_is_asked_first_of_the_external_sources_then_thesession_irishtune_and_wikipedia_by_default() {
         new ApplicationContextRunner().withUserConfiguration(Config.class).run(context ->
                 assertThat(context.getBean(EnrichmentProperties.class).sources())
-                        .containsExactly("declared-bands", "thesession", "irishtune", "wikipedia"));
+                        .containsExactly("declared-bands", "musicbrainz", "thesession", "irishtune", "wikipedia"));
+    }
+
+    @Test
+    void the_musicbrainz_contact_is_the_public_repository_by_default() {
+        new ApplicationContextRunner().withUserConfiguration(Config.class).run(context ->
+                assertThat(context.getBean(EnrichmentProperties.class).musicbrainz().contact())
+                        .isEqualTo("https://github.com/uguy/tunelad"));
+    }
+
+    @Test
+    void the_musicbrainz_contact_can_be_configured() {
+        new ApplicationContextRunner().withUserConfiguration(Config.class)
+                .withPropertyValues("tunelad.enrichment.musicbrainz.contact=https://example.org/me").run(context ->
+                        assertThat(context.getBean(EnrichmentProperties.class).musicbrainz().contact()).isEqualTo("https://example.org/me"));
     }
 }

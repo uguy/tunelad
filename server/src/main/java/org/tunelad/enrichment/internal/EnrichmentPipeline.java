@@ -68,7 +68,7 @@ class EnrichmentPipeline {
     }
 
     /** The sources whose id is configured, in the configured order; an unknown id is logged and ignored. */
-    private static List<EnrichmentSource> ordered(List<EnrichmentSource> available, List<String> ids) {
+    static List<EnrichmentSource> ordered(List<EnrichmentSource> available, List<String> ids) {
         Map<String, EnrichmentSource> byId = available.stream()
                 .collect(Collectors.toMap(EnrichmentSource::id, Function.identity(), (first, second) -> first));
         return new LinkedHashSet<>(ids).stream().map(String::strip).filter(id -> {

@@ -1,0 +1,18 @@
+{"id":"a1","name":"Altan","sort-name":"Altan","type":"Group","country":"IE",
+ "area":{"id":"x1","name":"Donegal","sort-name":"Donegal"},
+ "begin-area":{"id":"x2","name":"Gweedore","sort-name":"Gweedore"},
+ "life-span":{"begin":"1987-05","end":null,"ended":false},
+ "aliases":[{"name":"Altán","sort-name":"Altán"}],
+ "annotation":"This annotation is CC BY-NC-SA and is never stored.",
+ "relations":[
+  {"type":"official homepage","target-type":"url","url":{"id":"u1","resource":"https://www.altan.ie/"}},
+  {"type":"wikipedia","target-type":"url","url":{"id":"u2","resource":"https://en.wikipedia.org/wiki/Altan_(band)"}},
+  {"type":"wikipedia","target-type":"url","url":{"id":"u3","resource":"https://fr.wikipedia.org/wiki/Altan"}},
+  {"type":"social network","target-type":"url","url":{"id":"u4","resource":"https://www.facebook.com/altan"}},
+  {"type":"member of band","target-type":"artist","direction":"backward","begin":"1987","end":null,"ended":false,"artist":{"id":"m1","name":"Mairéad Ní Mhaonaigh"},"attributes":["fiddle","vocals"]},
+  {"type":"member of band","target-type":"artist","direction":"backward","begin":"1987","end":null,"ended":false,"artist":{"id":"m2","name":"Ciarán Tourish"},"attributes":["fiddle"]},
+  {"type":"member of band","target-type":"artist","direction":"backward","begin":"2003","end":"2008","ended":true,"artist":{"id":"m3","name":"Dermot Byrne"},"attributes":["accordion"]},
+  {"type":"member of band","target-type":"artist","direction":"backward","begin":null,"end":null,"ended":false,"artist":{"id":"m4","name":"Ciarán Curran"},"attributes":["bouzouki"]},
+  {"type":"member of band","target-type":"artist","direction":"backward","begin":"1990","end":null,"ended":false,"artist":{"id":"m5","name":"Mark Kelly"},"attributes":["guitar"]},
+  {"type":"member of band","target-type":"artist","direction":"forward","begin":"2010","end":null,"ended":false,"artist":{"id":"z1","name":"A Larger Band"},"attributes":["original"]}
+ ]}

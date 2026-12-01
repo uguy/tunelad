@@ -248,6 +248,42 @@ class EnrichmentPipelineTest {
     }
 
     @Test
+    void musicbrainz_is_asked_first_of_the_external_sources() {
+        var musicbrainz = knows("musicbrainz", DATE, ArtistKind.BAND);
+        var irishtune = knows("irishtune", LocalDate.of(1999, 1, 1), ArtistKind.MUSICIAN);
+
+        pipeline(knowsNothing("declared-bands"), musicbrainz, knowsNothing("thesession"), irishtune).enrich(track(false, "a1")).block();
+
+        assertThat(irishtune.asked.get()).isZero();
+        var album = ArgumentCaptor.forClass(FillAlbum.class);
+        verify(tracks).execute(album.capture());
+        assertThat(album.getValue().source()).isEqualTo("musicbrainz");
+        assertThat(album.getValue().releaseDate()).isEqualTo(DATE);
+        assertThat(album.getValue().outranks()).isEqualTo(Set.of("thesession", "irishtune"));
+    }
+
+    @Test
+    void a_declared_band_is_asked_before_musicbrainz() {
+        var musicbrainz = knows("musicbrainz", DATE, ArtistKind.BAND);
+        var declared = new FakeSource("declared-bands", Mono.empty(), Mono.just(new ArtistFinding(ArtistKind.BAND, List.of("Matt Molloy"))));
+
+        pipeline(declared, musicbrainz).enrich(track(false, "a1")).block();
+
+        var artist = ArgumentCaptor.forClass(ClassifyArtist.class);
+        verify(tracks).execute(artist.capture());
+        assertThat(artist.getValue().source()).isEqualTo("declared-bands");
+    }
+
+    @Test
+    void musicbrainz_is_never_asked_for_a_tunes_details() {
+        // The pipeline asks for Tunes through findTunes, which MusicBrainz leaves at its empty default
+        var source = new MusicBrainzSource("http://localhost:1", "http://localhost:1", Duration.ofSeconds(1), "https://example.org", "1", new MusicBrainzGate());
+
+        assertThat(source.findTunes("Dervish", "Live in Palma", 1).collectList().block()).isEmpty();
+        assertThat(source.findKey("Cooley's", org.tunelad.tune.DanceType.REEL).block()).isNull();
+    }
+
+    @Test
     void irishtune_is_asked_after_thesession_and_before_wikipedia() {
         var irishtune = knows("irishtune", DATE, ArtistKind.BAND);
         var wikipedia = knows("wikipedia", LocalDate.of(1999, 1, 1), ArtistKind.MUSICIAN);

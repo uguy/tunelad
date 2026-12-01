@@ -1,0 +1,4 @@
+{"count":3,"offset":0,"release-groups":[
+ {"id":"g1","score":100,"title":"Arc","primary-type":"Album","artist-credit":[{"name":"Altan","joinphrase":"","artist":{"id":"a1","name":"Altan"}}]},
+ {"id":"g2","score":100,"title":"Arc","primary-type":"Album","artist-credit":[{"name":"Somebody Else","joinphrase":"","artist":{"id":"s1","name":"Somebody Else"}}]},
+ {"id":"g3","score":74,"title":"Arcs","primary-type":"Album","artist-credit":[{"name":"Altan","joinphrase":"","artist":{"id":"a1","name":"Altan"}}]}]}
