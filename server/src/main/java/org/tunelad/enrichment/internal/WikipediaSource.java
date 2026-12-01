@@ -36,13 +36,19 @@ class WikipediaSource implements EnrichmentSource {
     private final Duration timeout;
 
     @Autowired
-    WikipediaSource(@Value("${tunelad.enrichment.wikipedia-url:https://en.wikipedia.org}") String url,
+    WikipediaSource(WebClient.Builder builder,
+                    @Value("${tunelad.enrichment.wikipedia-url:https://en.wikipedia.org}") String url,
                     EnrichmentProperties properties) {
-        this(url, properties.timeout());
+        this(builder, url, properties.timeout());
     }
 
     WikipediaSource(String url, Duration timeout) {
-        this.client = WebClient.builder().baseUrl(url).defaultHeader(HttpHeaders.USER_AGENT, USER_AGENT).build();
+        this(WebClient.builder(), url, timeout);
+    }
+
+    /** The builder is Spring Boot's when injected: it observes each call, which is how the source is monitored. */
+    private WikipediaSource(WebClient.Builder builder, String url, Duration timeout) {
+        this.client = builder.baseUrl(url).defaultHeader(HttpHeaders.USER_AGENT, USER_AGENT).build();
         this.timeout = timeout;
     }
 

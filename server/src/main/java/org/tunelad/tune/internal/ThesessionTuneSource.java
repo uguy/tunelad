@@ -19,8 +19,8 @@ class ThesessionTuneSource implements TuneSource {
 
 	private final WebClient client;
 
-	ThesessionTuneSource(@Value("${tunelad.tune.thesession-url:https://thesession.org}") String url) {
-		this.client = WebClient.builder().baseUrl(url).build();
+	ThesessionTuneSource(WebClient.Builder builder, @Value("${tunelad.tune.thesession-url:https://thesession.org}") String url) {
+		this.client = builder.baseUrl(url).build();
 	}
 
 	@Override

@@ -49,15 +49,21 @@ class IrishtuneSource implements EnrichmentSource {
     private final Duration timeout;
 
     @Autowired
-    IrishtuneSource(@Value("${tunelad.enrichment.irishtune-url:https://www.irishtune.info}") String url,
+    IrishtuneSource(WebClient.Builder builder,
+                    @Value("${tunelad.enrichment.irishtune-url:https://www.irishtune.info}") String url,
                     @Value("${tunelad.enrichment.thesession-url:https://thesession.org}") String thesessionUrl,
                     EnrichmentProperties properties) {
-        this(url, thesessionUrl, properties.timeout());
+        this(builder, url, thesessionUrl, properties.timeout());
     }
 
     IrishtuneSource(String url, String thesessionUrl, Duration timeout) {
-        this.client = WebClient.builder().baseUrl(url).defaultHeader(HttpHeaders.USER_AGENT, WikipediaSource.USER_AGENT).build();
-        this.thesession = WebClient.builder().baseUrl(thesessionUrl).defaultHeader(HttpHeaders.USER_AGENT, WikipediaSource.USER_AGENT).build();
+        this(WebClient.builder(), url, thesessionUrl, timeout);
+    }
+
+    /** The builder is Spring Boot's when injected: it observes each call, which is how the source is monitored. */
+    private IrishtuneSource(WebClient.Builder builder, String url, String thesessionUrl, Duration timeout) {
+        this.client = builder.clone().baseUrl(url).defaultHeader(HttpHeaders.USER_AGENT, WikipediaSource.USER_AGENT).build();
+        this.thesession = builder.clone().baseUrl(thesessionUrl).defaultHeader(HttpHeaders.USER_AGENT, WikipediaSource.USER_AGENT).build();
         this.timeout = timeout;
     }
 
