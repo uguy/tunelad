@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.tunelad.infrastructure.BadRequestException;
 import org.tunelad.infrastructure.NotFoundException;
+import org.tunelad.infrastructure.Origin;
 import org.tunelad.infrastructure.ReactiveTransactional;
 import org.tunelad.infrastructure.TransactionalEvents;
 import org.tunelad.media.CoverStore;
@@ -191,7 +192,7 @@ public class ArtistService {
                             : artists.setKind(id, kind).thenReturn(new Artist(id, artist.name(), kind)));
                 })
                 .flatMap(this::toDto)
-                .flatMap(this::announce);
+                .flatMap(dto -> announce(dto, Origin.ACCOUNT));
     }
 
     /**
@@ -218,7 +219,7 @@ public class ArtistService {
                 return Mono.error(new BadRequestException("A band cannot be its own member."));
             }
             return Flux.fromIterable(distinct.values())
-                    .concatMap(input -> artists.findOrCreate(input.name())
+                    .concatMap(input -> findOrCreate(input.name(), Origin.ACCOUNT)
                             .map(member -> new Artists.Member(member.id(), input.from(), input.until())))
                     .collectList()
                     // A Band is never a member: check the kinds as stored
@@ -228,7 +229,7 @@ public class ArtistService {
                                     ? Mono.<Void>error(conflict("A band cannot be a member of a band."))
                                     : artists.replaceMembers(id, members)))
                     .then(Mono.defer(() -> toDto(band)))
-                    .flatMap(this::announce);
+                    .flatMap(dto -> announce(dto, Origin.ACCOUNT));
         });
     }
 
@@ -243,7 +244,7 @@ public class ArtistService {
                     instruments(instruments), text("bio", bio, MAX_BIO), website(website)));
             return details.flatMap(valid -> artists.setDetails(id, valid))
                     .then(Mono.defer(() -> toDto(artist)))
-                    .flatMap(this::announce);
+                    .flatMap(dto -> announce(dto, Origin.ACCOUNT));
         });
     }
 
@@ -254,7 +255,7 @@ public class ArtistService {
                 .flatMap(artist -> covers.store(photoKey(id), image, contentType)
                         .then(artists.markPhoto(id, null))
                         .then(Mono.defer(() -> toDto(artist)))
-                        .flatMap(this::announce))
+                        .flatMap(dto -> announce(dto, Origin.ACCOUNT)))
                 .then();
     }
 
@@ -265,7 +266,7 @@ public class ArtistService {
                 .flatMap(artist -> covers.delete(photoKey(id))
                         .then(artists.clearPhoto(id))
                         .then(Mono.defer(() -> toDto(artist)))
-                        .flatMap(this::announce))
+                        .flatMap(dto -> announce(dto, Origin.ACCOUNT)))
                 .then();
     }
 
@@ -295,7 +296,7 @@ public class ArtistService {
                         .then(Mono.defer(() -> fillDetails(artist, command)))
                         .then(Mono.defer(() -> existing(artist.id()).flatMap(this::toDto)))
                         // What the System found shows on open pages like what an Account sets
-                        .flatMap(after -> after.equals(before) ? Mono.just(after) : announce(after))));
+                        .flatMap(after -> after.equals(before) ? Mono.just(after) : announce(after, Origin.ENRICHMENT))));
     }
 
     /**
@@ -317,7 +318,7 @@ public class ArtistService {
                 .flatMap(artist -> covers.store(photoKey(artist.id()), image, type.get())
                         .then(artists.markPhoto(artist.id(), command.source()))
                         .then(Mono.defer(() -> toDto(artist)))
-                        .flatMap(this::announce));
+                        .flatMap(dto -> announce(dto, Origin.ENRICHMENT)));
     }
 
     private Mono<Void> fillDetails(Artist artist, ClassifyArtist command) {
@@ -397,8 +398,20 @@ public class ArtistService {
         });
     }
 
-    private Mono<ArtistDTO> announce(ArtistDTO artist) {
-        return events.publish(new ArtistChanged(artist)).thenReturn(artist);
+    private Mono<ArtistDTO> announce(ArtistDTO artist, Origin origin) {
+        return events.publish(new ArtistChanged(artist, origin)).thenReturn(artist);
+    }
+
+    /**
+     * The Artist of this name, created when there is none, as {@link Artists#findOrCreate} does; when this call created
+     * it, {@link ArtistChanged} announces it with the origin, so that it can be enriched. Empty for a blank name. Needs
+     * a transaction, whose commit lets the listeners see the Artist.
+     */
+    public Mono<Artist> findOrCreate(String name, Origin origin) {
+        return artists.findOrCreateReported(name)
+                .flatMap(found -> found.created()
+                        ? toDto(found.artist()).flatMap(dto -> announce(dto, origin)).thenReturn(found.artist())
+                        : Mono.just(found.artist()));
     }
 
     private static Mono<List<ArtistDTO.Ref>> refs(Flux<Membership> memberships) {

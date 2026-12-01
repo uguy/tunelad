@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.tunelad.infrastructure.BadRequestException;
 import org.tunelad.infrastructure.NotFoundException;
+import org.tunelad.infrastructure.Origin;
 import org.tunelad.infrastructure.ReactiveTransactional;
 import org.tunelad.infrastructure.TransactionalEvents;
 import org.springframework.http.HttpStatus;
@@ -39,7 +40,7 @@ public class AlbumService {
 
     private final Tracks tracks;
 
-    private final Artists artists;
+    private final ArtistService artistService;
 
     private final TrackMapper trackMapper;
 
@@ -57,7 +58,7 @@ public class AlbumService {
         if (title == null || title.isBlank()) {
             return Mono.error(new BadRequestException("An album needs a title."));
         }
-        return artists.findOrCreate(artistName)
+        return artistService.findOrCreate(artistName, Origin.ACCOUNT)
                 .switchIfEmpty(Mono.error(() -> new BadRequestException("An album needs an artist.")))
                 .flatMap(artist -> {
                     var album = new Album();
@@ -68,7 +69,7 @@ public class AlbumService {
                     return albums.save(album);
                 })
                 .map(album -> albumMapper.toDto(album, List.of()))
-                .flatMap(dto -> events.publish(new AlbumChanged(dto)).thenReturn(dto));
+                .flatMap(dto -> events.publish(new AlbumChanged(dto, Origin.ACCOUNT)).thenReturn(dto));
     }
 
     /**
@@ -123,7 +124,7 @@ public class AlbumService {
             return Mono.error(new BadRequestException("The description is longer than " + MAX_DESCRIPTION + " characters."));
         }
         var cleaned = title.strip();
-        return existing(id).flatMap(album -> artists.findOrCreate(artistName)
+        return existing(id).flatMap(album -> artistService.findOrCreate(artistName, Origin.ACCOUNT)
                 .switchIfEmpty(Mono.error(() -> new BadRequestException("An album needs an artist.")))
                 .flatMap(artist -> albums.findByArtistAndTitle(artist.id(), cleaned)
                         .filter(other -> !other.getId().equals(id)).hasElement()
@@ -246,7 +247,7 @@ public class AlbumService {
     /** One {@link AlbumChanged} per Album, a {@link TrackUpdated} per Track that changed and a {@link TrackDeleted} per Track deleted. */
     private Mono<Void> announce(List<String> albumIds, List<String> changedTracks, List<String> deletedTracks) {
         return Flux.fromIterable(albumIds).concatMap(id -> albums.findById(id)
-                        .flatMap(album -> events.publish(new AlbumChanged(albumMapper.toDto(album, List.of())))))
+                        .flatMap(album -> events.publish(new AlbumChanged(albumMapper.toDto(album, List.of()), Origin.ACCOUNT))))
                 .thenMany(Flux.fromIterable(changedTracks).concatMap(this::announceTrack))
                 .thenMany(Flux.fromIterable(deletedTracks).concatMap(id -> events.publish(new TrackDeleted(id))))
                 .then();

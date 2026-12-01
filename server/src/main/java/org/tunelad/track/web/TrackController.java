@@ -100,7 +100,12 @@ public class TrackController {
                     + "The track's `artist` and `album` (declared, read from the tags or hinted) are stored as best effort: unless the track is a Session recording, "
                     + "an album with that title (and that artist, or no artist) is found, ignoring case and surrounding whitespace, or created, and the track is on it (`albumId`); "
                     + "a failure to store the album never fails the upload. Both parts "
-                    + "are ignored with `catalogueTrackId`.",
+                    + "are ignored with `catalogueTrackId`. The optional part `matchCatalogue` (`true` or `false`, default `false`) lets the file take the place of a "
+                    + "catalogue track: when `artist` and `album` name an album of the system and exactly one of its catalogue tracks without audio has the upload's title "
+                    + "(its `title`, else its file name without the extension) ignoring case, punctuation, surrounding whitespace and a leading track number "
+                    + "(\"01 Five and Drive\" matches \"Five and Drive\"), the audio is attached to that catalogue track exactly like `catalogueTrackId` does, in the upload's "
+                    + "own transaction, and the answer is 201 with that track; the other text parts, `setId` and `performances` are then ignored. With no match, "
+                    + "several matches, no artist or album, or a Session recording, the file becomes a track of its own as usual.",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Track stored",
@@ -129,6 +134,8 @@ public class TrackController {
             @RequestPart(name = "sessionRecording", required = false) String sessionRecording,
             @Parameter(description = "The title suggested by the folder the file came from. Kept with the track, and used as its album only if no `album` is given, the file's tags give none and the track is not a Session recording; tracks of one artist (or of none) with the same hint (ignoring case and surrounding whitespace) share one album")
             @RequestPart(name = "albumHint", required = false) String albumHint,
+            @Parameter(description = "`true` to let the file take the place of the one catalogue track of the album `artist` and `album` name whose title is the upload's (ignoring case, punctuation, whitespace and a leading track number); with no single match the file is a track of its own. Default `false`")
+            @RequestPart(name = "matchCatalogue", required = false) String matchCatalogue,
             @RequestPart("file") FilePart filePart) {
         List<PerformanceInput> inputs;
         try {
@@ -154,7 +161,7 @@ public class TrackController {
                 .map(account -> new AddTrackCommand(title, filePart.filename(), artist, album, description,
                         StringUtils.hasText(setId) ? setId.trim() : null, inputs, filePart.content(),
                         format.get(), new TrackOwner(account.id(), account.displayName()), isTrue(allowDuplicate),
-                        isTrue(sessionRecording), albumHint))
+                        isTrue(sessionRecording), albumHint, isTrue(matchCatalogue)))
                 .flatMap(service::execute)
                 .map(track -> ResponseEntity.created(URI.create("/api/tracks/" + track.id())).body(track));
     }

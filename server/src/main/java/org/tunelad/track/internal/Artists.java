@@ -15,6 +15,13 @@ public interface Artists {
 	 */
 	Mono<Artist> findOrCreate(String name);
 
+	/** Like {@link #findOrCreate}, and says whether this call created the Artist (a concurrent loser did not). */
+	Mono<Created> findOrCreateReported(String name);
+
+	/** An Artist and whether the call that returned it created it. */
+	record Created(Artist artist, boolean created) {
+	}
+
 	/** The Artist with this name, ignoring case and surrounding whitespace; empty when there is none (nothing is created). */
 	Mono<Artist> findByName(String name);
 

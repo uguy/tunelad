@@ -7,9 +7,12 @@
  * retried automatically. An Account can also ask for an Album, an Artist, a Tune or a Track to be enriched now
  * ({@code POST /api/{albums,artists,tunes,tracks}/{id}/enrich}): an Album's track list becomes Catalogue Tracks, an Artist
  * gets its details, photo and short bio (a Wikipedia extract, else a generated one), a Tune its author, transcription and key.
+ * The same searches run by themselves, one entity at a time in the background, for an Album, an Artist or a Tune that an
+ * Account or an upload adds or edits ({@code AlbumChanged}, {@code ArtistChanged}, {@code TuneChanged}); an attempt is
+ * remembered so that it is not repeated, and what enrichment itself stores or a bulk import creates never starts one.
  */
 @org.springframework.modulith.ApplicationModule(
-		allowedDependencies = { "infrastructure", "track", "track::event", "track::command", "media", "tune", "tune::command", "account" }
+		allowedDependencies = { "infrastructure", "track", "track::event", "track::command", "media", "tune", "tune::command", "tune::event", "account" }
 )
 @org.springframework.lang.NonNullApi
 package org.tunelad.enrichment;

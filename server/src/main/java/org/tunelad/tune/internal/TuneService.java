@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.tunelad.account.AccountRef;
 import org.tunelad.infrastructure.BadRequestException;
 import org.tunelad.infrastructure.NotFoundException;
+import org.tunelad.infrastructure.Origin;
 import org.tunelad.infrastructure.ReactiveTransactional;
 import org.tunelad.infrastructure.TransactionalEvents;
 import org.tunelad.tune.DanceType;
@@ -47,7 +48,7 @@ public class TuneService implements TuneCatalog {
 				: input.aliases().stream().filter(a -> a != null && !a.isBlank()).map(String::trim).distinct().toList();
 		var tune = new TuneDTO(null, input.name().trim(), aliases, blankToNull(input.author()), input.danceType(),
 				blankToNull(input.key()), null, blankToNull(input.abc()));
-		return tunes.insert(tune, account.id()).flatMap(this::announced);
+		return tunes.insert(tune, account.id()).flatMap(inserted -> announced(inserted, Origin.ACCOUNT));
 	}
 
 	/**
@@ -56,20 +57,27 @@ public class TuneService implements TuneCatalog {
 	 */
 	@ReactiveTransactional
 	public Mono<Imported> importTune(AccountRef account, int sourceId) {
+		return importTune(account, sourceId, Origin.ACCOUNT);
+	}
+
+	/** Like {@link #importTune(AccountRef, int)}, announcing a Tune this call created with the origin. */
+	@ReactiveTransactional
+	Mono<Imported> importTune(AccountRef account, int sourceId, Origin origin) {
 		return tunes.findBySourceId(sourceId).map(tune -> new Imported(tune, false))
 				.switchIfEmpty(Mono.defer(() -> source.fetch(sourceId)
 						.switchIfEmpty(Mono.error(() -> new NotFoundException("thesession.org has no tune " + sourceId)))
 						.flatMap(found -> tunes.insert(new TuneDTO(null, found.name(), found.aliases(), found.author(),
 								found.danceType(), found.key(), found.sourceId(), found.abc()), account.id()))
-						.flatMap(tune -> announced(tune).map(announcedTune -> new Imported(announcedTune, true)))
+						.flatMap(tune -> announced(tune, origin).map(announcedTune -> new Imported(announcedTune, true)))
 						// two imports of one id at once: the loser's insert did nothing, so read the winner's
 						.switchIfEmpty(Mono.defer(() -> tunes.findBySourceId(sourceId).map(tune -> new Imported(tune, false))))));
 	}
 
+	/** A Tune read whole from thesession.org by its id has nothing to enrich: it is announced as an import. */
 	@Override
 	@ReactiveTransactional
 	public Mono<TuneDTO> findOrImport(AccountRef owner, int sourceId) {
-		return importTune(owner, sourceId).map(Imported::tune)
+		return importTune(owner, sourceId, Origin.IMPORT).map(Imported::tune)
 				.onErrorResume(error -> {
 					log.warn("Could not find or import thesession.org tune {}: {}", sourceId, error.toString());
 					return Mono.empty();
@@ -85,13 +93,13 @@ public class TuneService implements TuneCatalog {
 		if (author == null && abc == null && key == null) {
 			return tunes.findById(command.tuneId());
 		}
-		return tunes.fillGaps(command.tuneId(), author, abc, key).flatMap(this::announced)
+		return tunes.fillGaps(command.tuneId(), author, abc, key).flatMap(filled -> announced(filled, Origin.ENRICHMENT))
 				.switchIfEmpty(Mono.defer(() -> tunes.findById(command.tuneId())));
 	}
 
 	/** Announces the Tune once the transaction commits. */
-	private Mono<TuneDTO> announced(TuneDTO tune) {
-		return events.publish(new TuneChanged(tune.id())).thenReturn(tune);
+	private Mono<TuneDTO> announced(TuneDTO tune, Origin origin) {
+		return events.publish(new TuneChanged(tune.id(), origin)).thenReturn(tune);
 	}
 
 	/** A page of at most {@code limit} Tunes after the cursor {@code after} (the first page when null). */

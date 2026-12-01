@@ -33,4 +33,21 @@ class EnrichmentPropertiesTest {
                 .withPropertyValues("tunelad.enrichment.musicbrainz.contact=https://example.org/me").run(context ->
                         assertThat(context.getBean(EnrichmentProperties.class).musicbrainz().contact()).isEqualTo("https://example.org/me"));
     }
+
+    @Test
+    void automatic_enrichment_is_on_and_retries_an_incomplete_entity_after_a_week_by_default() {
+        new ApplicationContextRunner().withUserConfiguration(Config.class).run(context -> {
+            assertThat(context.getBean(EnrichmentProperties.class).automatic()).isTrue();
+            assertThat(context.getBean(EnrichmentProperties.class).retryAfter()).isEqualTo(java.time.Duration.ofDays(7));
+        });
+    }
+
+    @Test
+    void automatic_enrichment_and_the_retry_age_can_be_configured() {
+        new ApplicationContextRunner().withUserConfiguration(Config.class)
+                .withPropertyValues("tunelad.enrichment.automatic=false", "tunelad.enrichment.retry-after=36h").run(context -> {
+                    assertThat(context.getBean(EnrichmentProperties.class).automatic()).isFalse();
+                    assertThat(context.getBean(EnrichmentProperties.class).retryAfter()).isEqualTo(java.time.Duration.ofHours(36));
+                });
+    }
 }

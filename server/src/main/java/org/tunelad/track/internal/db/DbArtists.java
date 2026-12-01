@@ -55,6 +55,11 @@ class DbArtists implements Artists {
      */
     @Override
     public Mono<Artist> findOrCreate(String name) {
+        return findOrCreateReported(name).map(Created::artist);
+    }
+
+    @Override
+    public Mono<Created> findOrCreateReported(String name) {
         if (name == null || name.isBlank()) {
             return Mono.empty();
         }
@@ -62,11 +67,12 @@ class DbArtists implements Artists {
         return client.sql("INSERT INTO track_artists (id, name) VALUES (:id, :name) ON CONFLICT (lower(name)) DO NOTHING")
                 .bind("id", UUID.randomUUID().toString())
                 .bind("name", trimmed)
-                .then()
-                .then(client.sql("SELECT " + COLUMNS + " FROM track_artists WHERE lower(name) = lower(:name)")
+                .fetch().rowsUpdated()
+                .flatMap(inserted -> client.sql("SELECT " + COLUMNS + " FROM track_artists WHERE lower(name) = lower(:name)")
                         .bind("name", trimmed)
                         .map(this::toArtist)
-                        .one());
+                        .one()
+                        .map(artist -> new Created(artist, inserted > 0)));
     }
 
     @Override

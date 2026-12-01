@@ -14,13 +14,17 @@ import java.util.List;
  * @param musicbrainz the settings of the MusicBrainz source
  * @param onRequestTimeout how long a request to enrich an Album, an Artist or a Tune may take in all: the sources still
  *                         running then count as unreachable
+ * @param automatic        whether Albums, Artists and Tunes that an Account or an upload adds or edits are searched for in the background
+ * @param retryAfter       how old the last attempt for an entity must be for an edit to search again when it still has empty details
  */
 @ConfigurationProperties("tunelad.enrichment")
 public record EnrichmentProperties(@DefaultValue({"declared-bands", "musicbrainz", "thesession", "irishtune", "wikipedia"}) List<String> sources,
                                    @DefaultValue("10s") Duration timeout,
                                    @DefaultValue Cover cover,
                                    @DefaultValue MusicBrainz musicbrainz,
-                                   @DefaultValue("30s") Duration onRequestTimeout) {
+                                   @DefaultValue("30s") Duration onRequestTimeout,
+                                   @DefaultValue("true") boolean automatic,
+                                   @DefaultValue("7d") Duration retryAfter) {
 
     /**
      * @param contact where MusicBrainz can reach whoever runs this application, sent in the User-Agent of every request:

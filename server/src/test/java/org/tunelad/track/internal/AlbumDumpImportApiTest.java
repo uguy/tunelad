@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** Tests for the recordings import of openspec/changes/albums-and-catalogue-tracks-from-thesession-org-recordings, with a fake dump. */
-@Import(AlbumDumpImportApiTest.FakeDump.class)
+@Import({AlbumDumpImportApiTest.FakeDump.class, AlbumDumpImportApiTest.Recorder.class})
 class AlbumDumpImportApiTest extends AbstractApiTest {
 
 	static final AtomicReference<Flux<RecordingRow>> DUMP = new AtomicReference<>(Flux.empty());
@@ -36,6 +36,29 @@ class AlbumDumpImportApiTest extends AbstractApiTest {
 		}
 	}
 
+	static final java.util.List<org.tunelad.track.event.AlbumChanged> albumEvents = new java.util.concurrent.CopyOnWriteArrayList<>();
+	static final java.util.List<org.tunelad.track.event.ArtistChanged> artistEvents = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+	@TestConfiguration(proxyBeanMethods = false)
+	static class Recorder {
+		@Bean
+		Events originRecordingListener() {
+			return new Events();
+		}
+	}
+
+	static class Events {
+		@org.springframework.context.event.EventListener
+		void on(org.tunelad.track.event.AlbumChanged event) {
+			albumEvents.add(event);
+		}
+
+		@org.springframework.context.event.EventListener
+		void on(org.tunelad.track.event.ArtistChanged event) {
+			artistEvents.add(event);
+		}
+	}
+
 	@Autowired
 	AlbumDumpImport dumpImport;
 
@@ -45,6 +68,8 @@ class AlbumDumpImportApiTest extends AbstractApiTest {
 	void reset() {
 		await().atMost(Duration.ofSeconds(10)).until(() -> dumpImport.last().state() != AlbumDumpImport.State.running);
 		DUMP.set(Flux.empty());
+		albumEvents.clear();
+		artistEvents.clear();
 	}
 
 	private static RecordingRow row(int id, String artist, String recording, int track, int number, String tune, Integer tuneId) {
@@ -71,6 +96,17 @@ class AlbumDumpImportApiTest extends AbstractApiTest {
 		assertThat(list).hasSize(1);
 		return client.get().uri("/api/albums/{id}", list.get(0).id()).exchange().expectStatus().isOk()
 				.expectBody(AlbumDTO.class).returnResult().getResponseBody();
+	}
+
+	@Test
+	void albums_and_artists_the_import_creates_are_announced_as_an_import_or_not_at_all() {
+		dump(row(1, "Dervish", "At the End of the Day", 1, 1, "Cooley's", 27), row(2, "Altan", "Harvest Storm", 1, 1, "The Kesh", 28));
+
+		importDump();
+
+		assertThat(dumpImport.last().albumsCreated()).isEqualTo(2);
+		assertThat(albumEvents).isNotEmpty().allSatisfy(event -> assertThat(event.origin()).isEqualTo(org.tunelad.infrastructure.Origin.IMPORT));
+		assertThat(artistEvents).isEmpty();
 	}
 
 	@Test

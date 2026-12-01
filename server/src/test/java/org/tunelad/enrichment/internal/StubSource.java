@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * A source whose answers a test sets, and that records what it was asked and how many lookups ran at the same time.
@@ -31,6 +32,9 @@ class StubSource implements EnrichmentSource {
     /** Delays every lookup, for the deadline and the in-flight guard. */
     volatile Duration delay = Duration.ZERO;
     final List<String> calls = new CopyOnWriteArrayList<>();
+    /** Lookups of this source running now, and the most that ever ran at once: background enrichment must never exceed one. */
+    private final AtomicInteger running = new AtomicInteger();
+    final AtomicInteger maxRunning = new AtomicInteger();
 
     StubSource(String id) {
         this.id = id;
@@ -48,6 +52,7 @@ class StubSource implements EnrichmentSource {
         unreachable.set(false);
         delay = Duration.ZERO;
         calls.clear();
+        maxRunning.set(running.get());
     }
 
     @Override
@@ -56,13 +61,17 @@ class StubSource implements EnrichmentSource {
     }
 
     private <T> Mono<T> answer(String call, T value) {
-        return Mono.defer(() -> {
+        var lookup = Mono.defer(() -> {
             calls.add(call);
             if (unreachable.get()) {
                 return Mono.<T>error(new IllegalStateException(id + " is unreachable"));
             }
             return Mono.justOrEmpty(value);
         }).delaySubscription(delay);
+        return Mono.defer(() -> {
+            maxRunning.accumulateAndGet(running.incrementAndGet(), Math::max);
+            return lookup.doFinally(signal -> running.decrementAndGet());
+        });
     }
 
     @Override

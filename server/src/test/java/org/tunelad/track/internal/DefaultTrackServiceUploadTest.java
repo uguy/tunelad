@@ -44,6 +44,7 @@ class DefaultTrackServiceUploadTest {
     @org.junit.jupiter.api.BeforeEach
     void noArtist() {
         when(artists.findOrCreate(any())).thenReturn(Mono.empty());
+        when(artists.findOrCreateReported(any())).thenReturn(Mono.empty());
         when(sets.find("set-1")).thenReturn(Mono.just(new org.tunelad.set.SetDTO("set-1", java.util.List.of(
                 new org.tunelad.set.SetDTO.Entry("tune-1", "Cooley's", org.tunelad.tune.DanceType.REEL)))));
     }

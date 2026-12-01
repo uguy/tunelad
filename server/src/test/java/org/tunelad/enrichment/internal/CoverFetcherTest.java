@@ -56,7 +56,7 @@ class CoverFetcherTest {
 
     private CoverFetcher fetcher(boolean allowPrivate) {
         return new CoverFetcher(org.springframework.web.reactive.function.client.WebClient.builder(), new EnrichmentProperties(List.of("thesession"), Duration.ofSeconds(10),
-                new EnrichmentProperties.Cover(DataSize.ofBytes(1000), Duration.ofSeconds(2), allowPrivate), new EnrichmentProperties.MusicBrainz("https://example.org"), Duration.ofSeconds(30)));
+                new EnrichmentProperties.Cover(DataSize.ofBytes(1000), Duration.ofSeconds(2), allowPrivate), new EnrichmentProperties.MusicBrainz("https://example.org"), Duration.ofSeconds(30), true, Duration.ofDays(7)));
     }
 
     private URI url(String path) {

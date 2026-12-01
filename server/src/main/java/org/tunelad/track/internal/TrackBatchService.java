@@ -6,6 +6,7 @@ import org.tunelad.account.AccountRef;
 import org.tunelad.infrastructure.BadRequestException;
 import org.tunelad.infrastructure.ForbiddenException;
 import org.tunelad.infrastructure.NotFoundException;
+import org.tunelad.infrastructure.Origin;
 import org.tunelad.infrastructure.ReactiveTransactional;
 import org.tunelad.infrastructure.TransactionalEvents;
 import org.tunelad.track.event.TrackUpdated;
@@ -22,7 +23,7 @@ public class TrackBatchService {
 
     private final Tracks tracks;
 
-    private final Artists artists;
+    private final ArtistService artistService;
 
     private final TrackMapper trackMapper;
 
@@ -52,7 +53,7 @@ public class TrackBatchService {
                 return Mono.<Void>error(new ForbiddenException("Account " + account.id() + " may not change track "
                         + refused.get().getId() + " (" + refused.get().getTitle() + ")"));
             }
-            return artists.findOrCreate(artistName).flatMap(artist -> Flux.fromIterable(ids).concatMap(id -> {
+            return artistService.findOrCreate(artistName, Origin.ACCOUNT).flatMap(artist -> Flux.fromIterable(ids).concatMap(id -> {
                 var track = found.get(id);
                 track.setArtist(artist);
                 if (!track.getProvidedTextFields().contains("artist")) {
