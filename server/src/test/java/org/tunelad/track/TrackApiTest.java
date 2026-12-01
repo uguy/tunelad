@@ -421,8 +421,10 @@ class TrackApiTest extends AbstractApiTest {
                 "Recorded at Celtic Connections", before.format(), before.owner(), before.set(), before.performances());
         // Naming an album puts the track on it
         assertThat(updated.albumId()).isNotNull();
-        assertThat(updated).isEqualTo(withAlbum(expected, updated.albumId()));
-        assertThat(getTrack(before.id())).isEqualTo(withAlbum(expected, updated.albumId()));
+        // The date added stays; the duration appears whenever the waveform is built, so it is left out
+        assertThat(updated.createdAt()).isEqualTo(before.createdAt());
+        assertThat(updated).usingRecursiveComparison().ignoringFields("createdAt", "durationSeconds").isEqualTo(withAlbum(expected, updated.albumId()));
+        assertThat(getTrack(before.id())).usingRecursiveComparison().ignoringFields("createdAt", "durationSeconds").isEqualTo(withAlbum(expected, updated.albumId()));
     }
 
     @Test

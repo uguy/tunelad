@@ -72,6 +72,13 @@ public class Track {
     @Transient
     private Integer albumPosition;
 
+    /** Not columns: when the Track was stored (a column, read by DbTracks), and the length of its audio, known once its
+     * waveform is built (kept by the media module); null for a Catalogue Track and before then. */
+    @Transient
+    private java.time.Instant createdAt;
+    @Transient
+    private Integer durationSeconds;
+
     /** The Set this track records, of the set module, by id; null for tracks stored before Sets existed. Not mapped
      * with the other columns (Spring Data takes a property named setId for the setter of id): DbTracks stores it itself. */
     @Transient

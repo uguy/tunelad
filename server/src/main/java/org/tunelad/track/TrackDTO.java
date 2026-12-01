@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.tunelad.set.SetDTO;
 
+import java.time.Instant;
 import java.util.List;
 
 @Schema(title = "Track", description = "Track details")
@@ -32,7 +33,11 @@ public record TrackDTO(
 		@Schema(description = "The track's place on its album, from 1; absent when it is on no album", nullable = true)
 		Integer albumPosition,
 		@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "True for a Session recording: declared by the account that uploaded it, never inferred; it is on no album from an album hint")
-		Boolean sessionRecording
+		Boolean sessionRecording,
+		@Schema(description = "When the track was stored (its date added); absent only in search results", nullable = true)
+		Instant createdAt,
+		@Schema(description = "The length of the track's audio in seconds, known once its waveform is built; absent for a catalogue track and until then", nullable = true, example = "252")
+		Integer durationSeconds
 ) {
 
 	/** Never null: a search result, which does not carry the flags yet, reads as an ordinary track. */
@@ -43,13 +48,20 @@ public record TrackDTO(
 
 	public TrackDTO(String id, String title, String artist, String album, String description, TrackFormat format,
 					TrackOwner owner, SetDTO set, List<PerformanceDTO> performances, Boolean catalogue, String albumId,
+					Integer albumPosition, Boolean sessionRecording) {
+		this(id, title, artist, album, description, format, owner, set, performances, catalogue, albumId, albumPosition,
+				sessionRecording, null, null);
+	}
+
+	public TrackDTO(String id, String title, String artist, String album, String description, TrackFormat format,
+					TrackOwner owner, SetDTO set, List<PerformanceDTO> performances, Boolean catalogue, String albumId,
 					Integer albumPosition) {
-		this(id, title, artist, album, description, format, owner, set, performances, catalogue, albumId, albumPosition, false);
+		this(id, title, artist, album, description, format, owner, set, performances, catalogue, albumId, albumPosition, false, null, null);
 	}
 
 	public TrackDTO(String id, String title, String artist, String album, String description, TrackFormat format,
 					TrackOwner owner, SetDTO set, List<PerformanceDTO> performances) {
-		this(id, title, artist, album, description, format, owner, set, performances, false, null, null, false);
+		this(id, title, artist, album, description, format, owner, set, performances, false, null, null, false, null, null);
 	}
 }
 

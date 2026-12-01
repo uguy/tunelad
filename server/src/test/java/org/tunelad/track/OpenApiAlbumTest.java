@@ -34,7 +34,9 @@ class OpenApiAlbumTest extends AbstractApiTest {
         assertThat(paths.get("/api/tracks").get("patch").get("responses").propertyNames()).contains("204", "400", "401", "403", "404");
 
         var album = StreamSupport.stream(schemas.get("AlbumDTO").get("properties").propertyNames().spliterator(), false).toList();
-        assertThat(album).contains("trackCount", "playableTrackCount", "description", "detailSources");
+        assertThat(album).contains("trackCount", "playableTrackCount", "description", "detailSources", "durationSeconds");
+        var track = StreamSupport.stream(schemas.get("TrackDTO").get("properties").propertyNames().spliterator(), false).toList();
+        assertThat(track).contains("createdAt", "durationSeconds");
         assertThat(schemas.propertyNames()).contains("AlbumUpdate", "TrackIds", "TracksArtistEdit");
 
         var refs = new ArrayList<String>();

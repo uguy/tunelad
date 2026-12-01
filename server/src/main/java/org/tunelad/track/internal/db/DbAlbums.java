@@ -2,6 +2,7 @@ package org.tunelad.track.internal.db;
 
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Component;
+import org.tunelad.media.AudioDurations;
 import org.tunelad.track.internal.Album;
 import org.tunelad.track.internal.Albums;
 import org.tunelad.track.internal.Artist;
@@ -25,7 +26,10 @@ class DbAlbums implements Albums {
 
     private final DatabaseClient client;
 
-    DbAlbums(R2dbcAlbumRepository repository, Artists artists, DatabaseClient client) {
+    private final AudioDurations durations;
+
+    DbAlbums(R2dbcAlbumRepository repository, Artists artists, DatabaseClient client, AudioDurations durations) {
+        this.durations = durations;
         this.repository = repository;
         this.artists = artists;
         this.client = client;
@@ -141,6 +145,20 @@ class DbAlbums implements Albums {
     private record Counts(long tracks, long playable) {
     }
 
+    /** The sum of the known durations of the Tracks of each Album, by Album id; an Album with none known has no entry. */
+    private Mono<Map<String, Integer>> durationsOf(java.util.List<String> albumIds) {
+        return client.sql("SELECT album_id, id FROM track_tracks WHERE album_id IN (:ids) AND NOT catalogue")
+                .bind("ids", albumIds)
+                .map(row -> Map.entry(row.get("id", String.class), row.get("album_id", String.class)))
+                .all().collectMap(Map.Entry::getKey, Map.Entry::getValue)
+                .flatMap(albumByTrack -> durations.durationsOf(albumByTrack.keySet())
+                        .map(byTrack -> {
+                            var sums = new java.util.HashMap<String, Integer>();
+                            byTrack.forEach((track, seconds) -> sums.merge(albumByTrack.get(track), seconds, Integer::sum));
+                            return sums;
+                        }));
+    }
+
     /** Loads the Artists and the Track counts of all the albums with one query each. */
     private Flux<Album> hydrate(Flux<Album> found) {
         return found.collectList().flatMapMany(list -> {
@@ -154,13 +172,15 @@ class DbAlbums implements Albums {
                                     .bind("ids", list.stream().map(Album::getId).toList())
                                     .map(row -> Map.entry(row.get("album_id", String.class),
                                             new Counts(row.get("tracks", Long.class), row.get("playable", Long.class))))
-                                    .all().collectMap(Map.Entry::getKey, Map.Entry::getValue))
+                                    .all().collectMap(Map.Entry::getKey, Map.Entry::getValue),
+                            durationsOf(list.stream().map(Album::getId).toList()))
                     .flatMapMany(loaded -> {
                         list.forEach(album -> {
                             album.setArtist(loaded.getT1().get(album.getArtistId()));
                             var counts = loaded.getT2().get(album.getId());
                             album.setTrackCount(counts == null ? 0 : counts.tracks());
                             album.setPlayableTrackCount(counts == null ? 0 : counts.playable());
+                            album.setDurationSeconds(loaded.getT3().get(album.getId()));
                         });
                         return Flux.fromIterable(list);
                     });

@@ -18,7 +18,8 @@ class AlbumMapper {
                 provenance(album.getReleaseDate(), album.getReleaseDateSource()), album.getDescription(),
                 album.getDescription() == null ? Map.of() : Map.of("description", provenance(album.getDescription(), album.getDescriptionSource())), tracks,
                 tracks.isEmpty() ? album.getTrackCount() : tracks.size(),
-                tracks.isEmpty() ? album.getPlayableTrackCount() : tracks.stream().filter(track -> !Boolean.TRUE.equals(track.catalogue())).count());
+                tracks.isEmpty() ? album.getPlayableTrackCount() : tracks.stream().filter(track -> !Boolean.TRUE.equals(track.catalogue())).count(),
+                tracks.isEmpty() ? album.getDurationSeconds() : AlbumDTO.sumOfDurations(tracks));
     }
 
     /** What the API says of a value's Provenance: absent without a value, `declared` when no source is recorded. */

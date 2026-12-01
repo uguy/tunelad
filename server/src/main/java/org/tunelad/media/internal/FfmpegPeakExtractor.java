@@ -28,6 +28,9 @@ import java.util.concurrent.TimeUnit;
 @Component
 public class FfmpegPeakExtractor {
 
+    /** The rate the audio is decoded at, in samples per second. */
+    static final int SAMPLE_RATE = 8000;
+
     private final FfmpegProperties properties;
 
     FfmpegPeakExtractor(FfmpegProperties properties) {
@@ -40,6 +43,15 @@ public class FfmpegPeakExtractor {
      * configured timeout (the process is then stopped).
      */
     public Mono<double[]> peaks(Flux<DataBuffer> audio) {
+        return analyse(audio).map(Analysis::peaks);
+    }
+
+    /** What decoding audio tells: the peaks of its waveform, and its length. */
+    public record Analysis(double[] peaks, double durationSeconds) {
+    }
+
+    /** Like {@link #peaks}, with the length of the audio too: the samples decoded at the rate they are decoded at. */
+    public Mono<Analysis> analyse(Flux<DataBuffer> audio) {
         return Mono.using(this::start,
                         process -> Mono.fromCallable(() -> decode(process, audio))
                                 .subscribeOn(Schedulers.boundedElastic()),
@@ -50,7 +62,7 @@ public class FfmpegPeakExtractor {
 
     private Process start() {
         var command = List.of(properties.path(), "-hide_banner", "-loglevel", "error", "-nostdin",
-                "-i", "pipe:0", "-f", "s16le", "-ac", "1", "-ar", "8000", "pipe:1");
+                "-i", "pipe:0", "-f", "s16le", "-ac", "1", "-ar", String.valueOf(SAMPLE_RATE), "pipe:1");
         try {
             return new ProcessBuilder(command).start();
         } catch (IOException e) {
@@ -58,7 +70,7 @@ public class FfmpegPeakExtractor {
         }
     }
 
-    private double[] decode(Process process, Flux<DataBuffer> audio) throws IOException, InterruptedException {
+    private Analysis decode(Process process, Flux<DataBuffer> audio) throws IOException, InterruptedException {
         // ffmpeg's error messages, for the exception; read alongside so a chatty ffmpeg cannot block on stderr
         var errors = CompletableFuture.supplyAsync(() -> readAll(process.getErrorStream()),
                 command -> Schedulers.boundedElastic().schedule(command));
@@ -76,7 +88,7 @@ public class FfmpegPeakExtractor {
             throw new UndecodableAudioException("ffmpeg could not decode the audio (exit code %d): %s"
                     .formatted(exitCode, errors.join().strip()));
         }
-        return accumulator.peaks();
+        return new Analysis(accumulator.peaks(), (double) accumulator.samples() / SAMPLE_RATE);
     }
 
     /** Streams the audio to ffmpeg's stdin, closing it at the end so ffmpeg knows the input is complete. */

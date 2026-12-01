@@ -15,7 +15,8 @@ public class TrackMapper {
         var set = track.getTuneSet();
         return new TrackDTO(track.getId(), track.getTitle(), track.getArtist() == null ? null : track.getArtist().name(),
                 track.getAlbum(), track.getDescription(), track.getFormat(), track.getOwner(), set, performances(track, set),
-                track.isCatalogue(), track.getAlbumId(), track.getAlbumPosition(), track.isSessionRecording());
+                track.isCatalogue(), track.getAlbumId(), track.getAlbumPosition(), track.isSessionRecording(),
+                track.getCreatedAt(), track.getDurationSeconds());
     }
 
     private static List<PerformanceDTO> performances(Track track, SetDTO set) {

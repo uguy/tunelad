@@ -32,13 +32,22 @@ public record AlbumDTO(
 		@Schema(description = "How many tracks the album has, catalogue tracks included; given in lists too, where `tracks` is empty", example = "8")
 		long trackCount,
 		@Schema(description = "How many of the album's tracks have audio (are not catalogue tracks); given in lists too", example = "5")
-		long playableTrackCount
+		long playableTrackCount,
+		@Schema(description = "The sum of the durations of the album's tracks, in seconds; absent when no track has a known duration; given in lists too", nullable = true, example = "372")
+		Integer durationSeconds
 ) {
 
 	/** An album whose counts are those of the given tracks, for callers that have no counts of their own. */
 	public AlbumDTO(String id, String title, String artist, String artistId, String coverUrl, LocalDate releaseDate, String coverSource,
 					String releaseDateSource, String description, Map<String, String> detailSources, List<TrackDTO> tracks) {
 		this(id, title, artist, artistId, coverUrl, releaseDate, coverSource, releaseDateSource, description, detailSources, tracks,
-				tracks.size(), tracks.stream().filter(track -> !Boolean.TRUE.equals(track.catalogue())).count());
+				tracks.size(), tracks.stream().filter(track -> !Boolean.TRUE.equals(track.catalogue())).count(),
+				sumOfDurations(tracks));
+	}
+
+	/** The sum of the durations the tracks have; null when none has one. */
+	public static Integer sumOfDurations(List<TrackDTO> tracks) {
+		var known = tracks.stream().map(TrackDTO::durationSeconds).filter(java.util.Objects::nonNull).toList();
+		return known.isEmpty() ? null : known.stream().mapToInt(Integer::intValue).sum();
 	}
 }

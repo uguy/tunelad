@@ -2,6 +2,7 @@ package org.tunelad.track.internal.db;
 
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Component;
+import org.tunelad.media.AudioDurations;
 import org.tunelad.set.SetCatalog;
 import org.tunelad.set.SetDTO;
 import org.tunelad.track.TunePerformanceDTO;
@@ -33,7 +34,11 @@ class DbTracks implements Tracks {
 
     private final DatabaseClient client;
 
-    DbTracks(R2dbcTrackRepository trackRepository, Artists artists, SetCatalog sets, DatabaseClient client) {
+    private final AudioDurations durations;
+
+    DbTracks(R2dbcTrackRepository trackRepository, Artists artists, SetCatalog sets, DatabaseClient client,
+             AudioDurations durations) {
+        this.durations = durations;
         this.trackRepository = trackRepository;
         this.artists = artists;
         this.sets = sets;
@@ -161,7 +166,8 @@ class DbTracks implements Tracks {
                         .then(storeContentHash(saved.getId(), contentHash))
                         .then(storeDeclared(saved.getId(), sessionRecording, albumHint))
                         .then(storeProvidedFields(saved.getId(), provided))
-                        .then(replacePerformances(saved.getId(), performances)).thenReturn(saved))
+                        .then(replacePerformances(saved.getId(), performances))
+                        .then(createdAt(saved.getId())).doOnNext(saved::setCreatedAt).thenReturn(saved))
                 .doOnNext(saved -> {
                     saved.setSetId(setId);
                     saved.setCatalogue(catalogue);
@@ -298,14 +304,15 @@ class DbTracks implements Tracks {
         return spec.then();
     }
 
-    private record Place(boolean catalogue, String albumId, Integer albumPosition, boolean sessionRecording, String albumHint) {}
+    private record Place(boolean catalogue, String albumId, Integer albumPosition, boolean sessionRecording, String albumHint,
+                         java.time.Instant createdAt) {}
 
     private Mono<Map<String, Place>> placesOf(List<String> trackIds) {
-        return client.sql("SELECT id, catalogue, album_id, album_position, session_recording, album_hint FROM track_tracks WHERE id IN (:ids)")
+        return client.sql("SELECT id, catalogue, album_id, album_position, session_recording, album_hint, created_at FROM track_tracks WHERE id IN (:ids)")
                 .bind("ids", trackIds)
                 .map(row -> Map.entry(row.get("id", String.class), new Place(Boolean.TRUE.equals(row.get("catalogue", Boolean.class)),
                         row.get("album_id", String.class), row.get("album_position", Integer.class),
-                        Boolean.TRUE.equals(row.get("session_recording", Boolean.class)), row.get("album_hint", String.class))))
+                        Boolean.TRUE.equals(row.get("session_recording", Boolean.class)), row.get("album_hint", String.class), row.get("created_at", java.time.Instant.class))))
                 .all().collectMap(Map.Entry::getKey, Map.Entry::getValue);
     }
 
@@ -360,7 +367,8 @@ class DbTracks implements Tracks {
                             artists.findAllById(artistIds).collectMap(Artist::id, Function.identity()),
                             sets.findAllById(setIdByTrack.values().stream().distinct().toList())
                                     .collectMap(SetDTO::id, Function.identity()),
-                            performancesOf(trackIds), providedFieldsOf(trackIds), placesOf(trackIds))
+                            performancesOf(trackIds), providedFieldsOf(trackIds), placesOf(trackIds),
+                            durations.durationsOf(trackIds))
                     .map(loaded -> {
                         list.forEach(track -> {
                             track.setArtist(track.getArtistId() == null ? null : loaded.getT1().get(track.getArtistId()));
@@ -373,6 +381,9 @@ class DbTracks implements Tracks {
                             track.setAlbumPosition(place.albumPosition());
                             track.setSessionRecording(place.sessionRecording());
                             track.setAlbumHint(place.albumHint());
+                            track.setCreatedAt(place.createdAt());
+                            // Only audio has a duration: a Catalogue Track has none
+                            track.setDurationSeconds(place.catalogue() ? null : loaded.getT6().get(track.getId()));
                             track.setProvidedTextFields(loaded.getT4().getOrDefault(track.getId(), new ArrayList<>()));
                         });
                         return list;

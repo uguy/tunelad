@@ -47,4 +47,7 @@ public class Album {
     private long trackCount;
     @Transient
     private long playableTrackCount;
+    /** The sum of the known durations of its Tracks, in seconds; null when none is known. Not a column. */
+    @Transient
+    private Integer durationSeconds;
 }
