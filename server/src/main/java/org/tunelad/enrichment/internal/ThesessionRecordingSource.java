@@ -35,13 +35,19 @@ class ThesessionRecordingSource implements EnrichmentSource {
     private final Duration timeout;
 
     @Autowired
-    ThesessionRecordingSource(@Value("${tunelad.enrichment.thesession-url:https://thesession.org}") String url,
+    ThesessionRecordingSource(WebClient.Builder builder,
+                              @Value("${tunelad.enrichment.thesession-url:https://thesession.org}") String url,
                               EnrichmentProperties properties) {
-        this(url, properties.timeout());
+        this(builder, url, properties.timeout());
     }
 
     ThesessionRecordingSource(String url, Duration timeout) {
-        this.client = WebClient.builder().baseUrl(url).build();
+        this(WebClient.builder(), url, timeout);
+    }
+
+    /** The builder is Spring Boot's when injected: it observes each call, which is how the source is monitored. */
+    private ThesessionRecordingSource(WebClient.Builder builder, String url, Duration timeout) {
+        this.client = builder.baseUrl(url).build();
         this.timeout = timeout;
     }
 

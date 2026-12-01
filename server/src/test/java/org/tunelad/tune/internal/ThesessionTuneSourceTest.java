@@ -26,7 +26,7 @@ class ThesessionTuneSourceTest {
                  "settings":[{"key":"Edorian","abc":"EBBA B2 EB|\\r\\nB2 AB dBAG|"}]}"""));
         server.createContext("/tunes/500", exchange -> reply(exchange, 503, ""));
         server.start();
-        source = new ThesessionTuneSource("http://localhost:" + server.getAddress().getPort());
+        source = new ThesessionTuneSource(org.springframework.web.reactive.function.client.WebClient.builder(), "http://localhost:" + server.getAddress().getPort());
     }
 
     @AfterEach

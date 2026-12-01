@@ -1,6 +1,9 @@
 # Traces: a single Tempo process, storing on its own filesystem. Ephemeral: development only.
 server:
   http_listen_port: 3200
+  # Grafana streams search results over HTTP, not over the gRPC port it would otherwise try on the HTTP one
+  # ("http2: frame too large")
+  stream_over_http_enabled: true
 
 distributor:
   receivers:
@@ -28,13 +31,13 @@ metrics_generator:
   processor:
     service_graphs:
       # A client span that names one of these (the R2DBC and JDBC spans do) is a call to a node of its own: the database
-      peer_attributes: [peer.service, db.name, db.system, db.system.name]
+      peer_attributes: [peer.service, db.name, db.system, db.system.name, server.address]
       # How long a client span waits for its server span before it counts as a call to a node that is not traced. An
       # identification takes tens of seconds: the default 10 s would draw the sidecar as an unknown service.
       wait: 2m
     span_metrics:
       # Labels of traces_spanmetrics_*, in addition to service, span_name, span_kind and status_code
-      dimensions: [http.route, http.request.method, db.system]
+      dimensions: [http.route, http.request.method, db.system, server.address]
       enable_target_info: false
     local_blocks:
       # Keeps recent traces so that TraceQL metrics queries ({ } | rate()) can run: Grafana Traces Drilldown needs it.

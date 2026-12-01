@@ -49,12 +49,12 @@ class CoverFetcher {
     private final java.time.Duration timeout;
     private final boolean allowPrivate;
 
-    CoverFetcher(EnrichmentProperties properties) {
+    CoverFetcher(WebClient.Builder builder, EnrichmentProperties properties) {
         var cover = properties.cover();
         this.maxBytes = cover.maxSize().toBytes();
         this.timeout = cover.timeout();
         this.allowPrivate = cover.allowPrivate();
-        this.client = WebClient.builder()
+        this.client = builder
                 .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize((int) Math.min(maxBytes, Integer.MAX_VALUE)))
                 .build();
     }
