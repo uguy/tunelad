@@ -62,7 +62,10 @@ jobs:
           cache: maven
 
       - name: Setup Rust
-        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy,llvm-tools-preview
+
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@cargo-llvm-cov
 
       - name: Cache cargo
         uses: actions/cache@v6
@@ -87,7 +90,21 @@ jobs:
       - name: Compile and test project
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # Needed to get PR information, if any
-        run: ./mvnw -B -ntp -Pimage clean verify
+        run: ./mvnw -B -ntp -Pimage,coverage clean verify
+
+      - name: Check coverage reports
+        run: |
+          test -s server/target/site/jacoco/jacoco.xml
+          test -s app/coverage/lcov.info
+          test -s sidecar/identification/target/lcov.info
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v5
+        with:
+          files: server/target/site/jacoco/jacoco.xml,app/coverage/lcov.info,sidecar/identification/target/lcov.info
+          disable_search: true
+          fail_ci_if_error: true
+          token: ${{ secrets.CODECOV_TOKEN }}
 
       - name: Upload Playwright report
         if: failure()

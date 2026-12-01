@@ -30,6 +30,13 @@ and later phases run the Rust tests (unless `-DskipTests` is set). The toolchain
 To build the `tunelad-identification` Docker image as well, run
 `./mvnw -Pimage -pl sidecar/identification package` from the repository root; this requires Docker.
 
+For CI coverage, install `cargo-llvm-cov` (`cargo install cargo-llvm-cov --locked`) and the LLVM tools for the active
+Rust toolchain (`rustup component add llvm-tools-preview`). Run
+`./mvnw -Pcoverage -pl sidecar/identification test` from the repository root. This runs the Rust tests with coverage
+instead of the ordinary `cargo test` and writes LCOV to `sidecar/identification/target/lcov.info`.
+The tests still need ffmpeg and network access for the index. `-DskipTests` skips the coverage run too; any report left
+from an earlier run is not removed.
+
 ```sh
 docker compose up -d identification   # from the repository root, on port 8090
 cd sidecar/identification && cargo test   # needs a Rust toolchain, ffmpeg and network for the index (cached in .cache)

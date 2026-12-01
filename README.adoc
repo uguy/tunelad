@@ -41,6 +41,7 @@ image::./app/static/images/icon-144x144.png[Tune Lad,link="{uri-repo}",width=200
 
 ifdef::status[]
 image:{uri-repo}/actions/workflows/workflow-build.yml/badge.svg?branch=main[Build,link="{uri-repo}/actions?query=workflow%3Aworkflow-build+branch%3Amain"]
+image:https://codecov.io/gh/uguy/tunelad/branch/main/graph/badge.svg[Coverage,link="https://codecov.io/gh/uguy/tunelad"]
 image:https://img.shields.io/badge/License-GPL%20v3-yellow.svg[License,link="{uri-license}"]
 endif::[]
 

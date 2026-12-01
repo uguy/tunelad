@@ -64,6 +64,9 @@ For more details about apache maven, please refer to the https://maven.apache.or
 `./mvnw clean verify` runs every test: the Java tests (Testcontainers, so Docker must be running), the frontend unit tests (vitest) in the `test` phase, and the Playwright e2e tests in the `integration-test` phase.
 The e2e tests run against the static frontend build with the REST API mocked, so they need neither the backend nor PostgreSQL.
 The first build downloads Chromium for Playwright (cached in `~/.cache/ms-playwright`).
+Maven generates Java server coverage in `server/target/site/jacoco/` during `verify` and frontend unit-test coverage in `app/coverage/` during `test`.
+For Rust coverage, install `cargo-llvm-cov` and LLVM tools as described in `sidecar/identification/README.md`, then run Maven with `-Pcoverage`; the report is `sidecar/identification/target/lcov.info`.
+CI uploads all three reports to Codecov. The repository must be enabled there and provide a `CODECOV_TOKEN` GitHub Actions secret, or allow tokenless public uploads.
 
 Use the usual maven flags to skip tests:
 

@@ -54,6 +54,7 @@
         <pyroscope.version>2.9.2</pyroscope.version>
         <pyroscope-otel.version>2.1.4</pyroscope-otel.version>
         <exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
+        <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
     </properties>
     <profiles>
         <!-- Opt-in: Gatling load tests, run by hand against the local stack (see load/README.adoc) -->

@@ -294,6 +294,26 @@
 			</plugin>
 
 			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>${jacoco-maven-plugin.version}</version>
+				<executions>
+					<execution>
+						<goals>
+							<goal>prepare-agent</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>coverage-report</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>report</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+
+			<plugin>
 				<groupId>com.github.eirslett</groupId>
 				<artifactId>frontend-maven-plugin</artifactId>
 				<version>${frontend-maven-plugin.version}</version>
@@ -377,7 +397,7 @@
 						</goals>
 						<phase>test</phase>
 						<configuration>
-							<arguments>run test:unit -- --run</arguments>
+							<arguments>run test:unit -- --run --coverage</arguments>
 							<skip>${skipTests}</skip>
 						</configuration>
 					</execution>
