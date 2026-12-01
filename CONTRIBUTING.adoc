@@ -250,9 +250,13 @@ local stack to look at them, all on the compose network:
 |http://localhost:9090
 |Metrics, received over OTLP from the collector (nothing is scraped) and by remote write from Tempo. The OTLP metrics are labelled `job` (the service name: `tunelad`, `identification`); the application also tags `application`
 
+|Pyroscope
+|http://localhost:4040
+|Profiles (flame graphs): the identification sidecar sends them when it is given `PYROSCOPE_SERVER_ADDRESS` (the compose file does), the application when it is given `TUNELAD_PROFILING_SERVER_ADDRESS`, see <<profiling,Profiling>>
+
 |Grafana
 |http://localhost:3000 (`admin` / `admin`)
-|Reads the three, with the dashboards below
+|Reads them all, with the dashboards below
 |===
 
 Open Grafana, then _Dashboards_ and the _Tune Lad_ folder:
@@ -263,6 +267,7 @@ Open Grafana, then _Dashboards_ and the _Tune Lad_ folder:
 * _Services_ draws the service map (browser, application, sidecar, PostgreSQL) from the traces, with the rate, errors
   and 95th percentile of each service and of the database queries.
 * _Identification_ is the sidecar's: requests, analysis duration, audio analysed, tunes detected, then its traces and logs.
+* _Profiles_ shows the flame graph of a service over the chosen time range (see <<profiling,Profiling>>).
 * _Request drill-down_ lists the slow and the failed requests of a service (choose it and the threshold at the top), the
   traces that reached the sidecar or the database, the slow queries and the warnings and errors of every service. Open a
   trace id to see its spans.
@@ -294,6 +299,35 @@ Each `fetch` to `/api` then becomes a `tunelad-web` span that the application's 
 drill-down_ can show a trace from the browser to the database.
 
 NOTE: Tests never export anything, so none of them needs the stack. The stack keeps nothing between recreations.
+
+[#profiling]
+==== Profiling
+
+A trace says which span is slow; a profile says why. Pyroscope keeps continuous profiles, and Grafana shows them as flame
+graphs (the wider a box, the more of the profile is spent in that call and what it calls).
+
+* *The application* profiles itself with the Pyroscope Java SDK (a dependency, no `-javaagent`) when it is told where
+  Pyroscope is. It is off otherwise:
++
+[source,bash]
+----
+TUNELAD_PROFILING_SERVER_ADDRESS=http://localhost:4040 ./mvnw spring-boot:run -pl server
+----
++
+CPU time and allocations are profiled by default. To find a blocking call on an event-loop thread, profile elapsed time
+instead (`TUNELAD_PROFILING_EVENT=wall`, then _Profile_ = _Wall-clock_ in the dashboard): a thread that waits shows up
+where it waits. The containerised stack (profile `full`) profiles the application the same way, and
+`TUNELAD_PROFILING_EVENT=wall docker compose --profile full up -d` selects the wall-clock one.
+* *The identification sidecar* profiles CPU when `PYROSCOPE_SERVER_ADDRESS` is set (compose sets it). Each replica
+  reports under `identification` with its hostname as the `instance` tag, so scaled replicas add up in one flame graph;
+  the dashboard's _Replica_ box (a regex) picks one.
+* *From a trace*, a span of the application opens its profile (a profile link in Tempo's span details): each
+  span tags the samples taken while it runs. Spans shorter than the sampling interval (10 ms) may hold no sample.
+  The sidecar has none of this: look at its _Profiles_ dashboard over the time range of the slow analysis.
+* From the _Services_, _Identification_ and _Request drill-down_ dashboards, the latency panels and the slow tables
+  link to the _Profiles_ dashboard of the service and the same time range.
+
+The Java profiler runs on its own threads and costs a few percent of CPU: it is for development.
 
 Without the stack the application works as usual, but logs a warning with a stack trace each time a metrics push
 fails (every 10 seconds). To switch the export off:
