@@ -13,8 +13,7 @@
 	import { canChange } from '#lib/permissions.js';
 	import { session } from '#lib/session.svelte.js';
 	import IdentificationBadge from '../IdentificationBadge.svelte';
-	import PerformanceFields from '../PerformanceFields.svelte';
-	import { checkPerformance, toInput, type PerformanceForm } from '../Performances.js';
+	import TrackEditDrawer from './TrackEditDrawer.svelte';
 	import {
 		danceTypes,
 		formatAdded,
@@ -23,7 +22,7 @@
 		tuneNames,
 		tunePreview
 	} from '../rows.js';
-	import TrackService, { type Audio, type Track, type TrackEdit } from '../Tracks.js';
+	import TrackService, { type Audio, type Track } from '../Tracks.js';
 
 	interface Props {
 		track: Track;
@@ -134,59 +133,22 @@
 	};
 
 	let editing = $state(false);
-	let form = $state<TrackEdit>({ title: '', description: '', artist: '', album: '' });
-	/** The performance fields of the track being edited, one per tune of its set. */
-	let performanceForms = $state<PerformanceForm[]>([]);
-	let saving = $state(false);
-
-	function formOf(whole: Track): PerformanceForm[] {
-		return (whole.performances ?? []).map((performance) => ({
-			start: performance.startOffsetSeconds > 0 ? formatOffset(performance.startOffsetSeconds) : '',
-			key: performance.key ?? '',
-			notes: performance.notes ?? '',
-			abc: performance.abc ?? '',
-			identification: performance.identification
-		}));
-	}
+	let row: HTMLElement | undefined = $state();
 
 	async function startEdit() {
 		editing = true;
-		performanceForms = [];
-		form = {
-			title: track.title ?? '',
-			description: track.description ?? '',
-			artist: track.artist ?? '',
-			album: track.album ?? ''
-		};
 		error = '';
 		// The list comes from search, which has no performances: the track is fetched whole
-		const whole = detail ?? (await onloaddetail());
-		if (editing && whole) performanceForms = formOf(whole);
+		if (!detail) void onloaddetail();
 	}
 
-	async function saveEdit() {
-		const invalid = performanceForms.map(checkPerformance).find(Boolean);
-		if (invalid) {
-			error = invalid;
-			return;
-		}
-		saving = true;
-		try {
-			const updated = await trackService.update(track.id, {
-				title: form.title,
-				// An empty field clears the description, artist or album
-				description: form.description || null,
-				artist: form.artist || null,
-				album: form.album || null,
-				performances: performanceForms.length ? performanceForms.map(toInput) : undefined
-			});
-			editing = false;
-			onupdated(updated);
-		} catch (e) {
-			error = (e as Error).message;
-		} finally {
-			saving = false;
-		}
+	/** The drawer closed: the focus goes back to the row's actions, which the menu item that opened it left. */
+	function editClosed() {
+		editing = false;
+		const label = `More actions for ${track.title}`;
+		[...(row?.querySelectorAll('button') ?? [])]
+			.find((button) => button.getAttribute('aria-label') === label)
+			?.focus();
 	}
 
 	async function identifyAgain() {
@@ -208,9 +170,6 @@
 			error = (e as Error).message;
 		}
 	}
-
-	const inputClass =
-		'mt-1 block w-full rounded-md border-line text-sm focus:border-accent focus:ring-accent';
 </script>
 
 {#snippet status()}
@@ -228,7 +187,7 @@
 	{/if}
 {/snippet}
 
-<div data-testid="track-{track.id}" class="group/row" {@attach whenVisible}>
+<div data-testid="track-{track.id}" class="group/row" bind:this={row} {@attach whenVisible}>
 	<article
 		class="grid items-center gap-x-3 rounded-md px-2 transition-colors hover:bg-surface {compact
 			? 'min-h-9 [grid-template-columns:var(--cols)]'
@@ -560,40 +519,7 @@
 	{/if}
 
 	{#if editing}
-		<form
-			class="card mt-1 mb-2 space-y-3 p-4 sm:mx-2"
-			aria-label="edit track {track.title}"
-			onsubmit={(event) => {
-				event.preventDefault();
-				void saveEdit();
-			}}
-		>
-			<label class="block text-sm font-medium">
-				Title <input class={inputClass} required bind:value={form.title} />
-			</label>
-			<label class="block text-sm font-medium">
-				Description (optional) <textarea class={inputClass} bind:value={form.description}
-				></textarea>
-			</label>
-			<div class="grid gap-3 sm:grid-cols-2">
-				<label class="block text-sm font-medium">
-					Artist (optional) <input class={inputClass} bind:value={form.artist} />
-				</label>
-				<label class="block text-sm font-medium">
-					Album (optional) <input class={inputClass} bind:value={form.album} />
-				</label>
-			</div>
-			{#if performanceForms.length}
-				<PerformanceFields
-					names={(detail?.performances ?? []).map(tuneName)}
-					bind:values={performanceForms}
-				/>
-			{/if}
-			<div class="flex gap-2">
-				<button type="submit" class="btn-accent" disabled={saving}>Save</button>
-				<button type="button" class="btn-quiet" onclick={() => (editing = false)}>Cancel</button>
-			</div>
-		</form>
+		<TrackEditDrawer {track} {detail} {onupdated} onclose={editClosed} />
 	{/if}
 
 	{#if error}

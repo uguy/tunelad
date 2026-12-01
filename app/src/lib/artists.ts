@@ -87,6 +87,19 @@ export default class ArtistService {
 		);
 	}
 
+	/** The names of the Artists whose name contains the words, most tracks first; empty when they cannot be had. */
+	async suggest(words: string, limit = 8): Promise<string[]> {
+		try {
+			const params = new URLSearchParams({ q: words.trim(), limit: String(limit) });
+			const res = await request(this.fetch, 'GET', `artists?${params}`);
+			if (!res.ok) return [];
+			const page: { items: { name: string }[] } = await res.json();
+			return page.items.map((artist) => artist.name);
+		} catch {
+			return [];
+		}
+	}
+
 	async #json(res: Response): Promise<Artist> {
 		if (!res.ok) throw new ArtistError(res.status);
 		return res.json();
