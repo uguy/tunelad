@@ -13,6 +13,7 @@ distributor:
 #   service-graphs: traces_service_graph_request_* between a caller and its callee, which is Grafana's service map; a
 #                   database appears as a node when a client span carries one of the peer attributes below
 #   span-metrics:   traces_spanmetrics_* (calls, latency) per service and span, the RED metrics of the Services dashboard
+#   local-blocks:   recent traces kept for TraceQL metrics queries, which Grafana Traces Drilldown runs
 metrics_generator:
   registry:
     external_labels:
@@ -22,6 +23,8 @@ metrics_generator:
     remote_write:
       - url: http://prometheus:9090/api/v1/write
         send_exemplars: true
+  traces_storage:
+    path: /tmp/tempo/generator/traces
   processor:
     service_graphs:
       # A client span that names one of these (the R2DBC and JDBC spans do) is a call to a node of its own: the database
@@ -33,11 +36,16 @@ metrics_generator:
       # Labels of traces_spanmetrics_*, in addition to service, span_name, span_kind and status_code
       dimensions: [http.route, http.request.method, db.system]
       enable_target_info: false
+    local_blocks:
+      # Keeps recent traces so that TraceQL metrics queries ({ } | rate()) can run: Grafana Traces Drilldown needs it.
+      # Spans of every kind are kept (the default keeps server spans only), and blocks are flushed to the trace storage.
+      filter_server_spans: false
+      flush_to_storage: true
 
 overrides:
   defaults:
     metrics_generator:
-      processors: [service-graphs, span-metrics]
+      processors: [service-graphs, span-metrics, local-blocks]
 
 storage:
   trace:
