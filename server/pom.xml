@@ -9,7 +9,7 @@
 		<version>0.0.1-SNAPSHOT</version>
 	</parent>
 	<artifactId>tunelad</artifactId>
-	<name>Tunelad</name>
+	<name>Tunelad server</name>
 	<description>Tune Lad is an app to share tracks, keep favourites, build playlists and listen in the browser.</description>
 	<dependencies>
 
@@ -284,12 +284,6 @@
 					</execution>
 				</executions>
 				<configuration>
-					<image>
-						<name>tunelad:${project.version}</name>
-						<env>
-							<BP_JVM_VERSION>25</BP_JVM_VERSION>
-						</env>
-					</image>
 					<excludes>
 						<exclude>
 							<groupId>org.projectlombok</groupId>
@@ -405,30 +399,12 @@
 				</executions>
 			</plugin>
 
-			<plugin>
-				<groupId>io.github.git-commit-id</groupId>
-				<artifactId>git-commit-id-maven-plugin</artifactId>
-				<version>${git-commit-id-maven-plugin.version}</version>
-				<executions>
-					<execution>
-						<goals>
-							<goal>revision</goal>
-						</goals>
-					</execution>
-				</executions>
-				<configuration>
-					<failOnNoGitDirectory>false</failOnNoGitDirectory>
-					<failOnUnableToExtractRepoInfo>false</failOnUnableToExtractRepoInfo>
-					<generateGitPropertiesFile>true</generateGitPropertiesFile>
-				</configuration>
-			</plugin>
-
 		</plugins>
 	</build>
 
 	<profiles>
 		<profile>
-			<!-- ./mvnw -Pimage -pl server -DskipTests spring-boot:build-image: the image runs on a run image with ffmpeg -->
+			<!-- ./mvnw -Pimage -pl server package: the image runs on a run image with ffmpeg -->
 			<id>image</id>
 			<build>
 				<plugins>
@@ -457,10 +433,27 @@
 					<plugin>
 						<groupId>org.springframework.boot</groupId>
 						<artifactId>spring-boot-maven-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>build-image</id>
+								<phase>package</phase>
+								<goals>
+									<goal>build-image</goal>
+								</goals>
+							</execution>
+						</executions>
 						<configuration>
 							<image>
+								<name>tunelad:${version.number}</name>
+								<tags>
+									<tag>tunelad:${project.version}</tag>
+									<tag>tunelad:latest</tag>
+								</tags>
 								<runImage>tunelad-run:ffmpeg</runImage>
 								<pullPolicy>IF_NOT_PRESENT</pullPolicy>
+								<env>
+									<BP_JVM_VERSION>25</BP_JVM_VERSION>
+								</env>
 							</image>
 						</configuration>
 					</plugin>

@@ -1,96 +1,136 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
-		 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
-	<modelVersion>4.0.0</modelVersion>
-	<parent>
-		<groupId>org.springframework.boot</groupId>
-		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.2.0</version>
-		<relativePath/> <!-- lookup parent from repository -->
-	</parent>
-	<groupId>org.tunelad</groupId>
-	<artifactId>tunelad-parent</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
-	<packaging>pom</packaging>
-	<name>Tunelad parent</name>
-	<description>Aggregator of the Tune Lad Maven modules: shared versions and dependency management.</description>
-	<modules>
-		<module>server</module>
-	</modules>
-	<properties>
-		<!-- Project -->
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.0</version>
+        <relativePath/> <!-- lookup parent from repository -->
+    </parent>
+    <groupId>org.tunelad</groupId>
+    <artifactId>tunelad-parent</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>Tunelad parent</name>
+    <description>Aggregator of the Tune Lad Maven modules: shared versions and dependency management.</description>
+    <modules>
+        <module>server</module>
+        <module>sidecar</module>
+    </modules>
+    <properties>
+        <!-- Project -->
+        <version.number>${git.commit.time}.${git.commit.id.abbrev}</version.number>
 
-		<!-- Tools versions-->
-		<java.version>25</java.version>
-		<bun.version>v1.4.5</bun.version>
+        <!-- Tools versions-->
+        <java.version>25</java.version>
+        <bun.version>v1.4.5</bun.version>
 
-		<!-- Tests: -DskipTests skips Java and frontend tests, -DskipITs skips only the e2e tests -->
-		<skipTests>false</skipTests>
-		<skipITs>${skipTests}</skipITs>
-		<playwright.install.args>x playwright install chromium</playwright.install.args>
+        <!-- Tests: -DskipTests skips Java and frontend tests, -DskipITs skips only the e2e tests -->
+        <skipTests>false</skipTests>
+        <skipITs>${skipTests}</skipITs>
+        <playwright.install.args>x playwright install chromium</playwright.install.args>
 
-		<!-- Dependencies versions -->
-		<spring-boot.version>4.2.0</spring-boot.version>
-		<springdoc-openapi.version>3.2.1</springdoc-openapi.version>
-		<!-- Spring Boot does not manage it: take the release built on the OpenTelemetry API version below (2.34.0 -> 1.68.0) -->
-		<opentelemetry.version>1.68.0</opentelemetry.version>
-		<opentelemetry-logback-appender.version>2.34.0-alpha</opentelemetry-logback-appender.version>
-		<!-- Spring Boot does not manage it: JDBC statements as observations (built against Boot 4.1, works on 4.2) -->
-		<datasource-micrometer.version>2.3.1</datasource-micrometer.version>
-		<mapstruct.version>1.6.3</mapstruct.version>
-		<lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
-		<testcontainers.version>2.0.5</testcontainers.version>
-		<!-- Spring Boot does not manage it -->
-		<!-- Spring Boot does not manage it: HTML parsing of irishtune.info pages -->
-		<jsoup.version>1.24.1</jsoup.version>
+        <!-- Dependencies versions -->
+        <spring-boot.version>4.2.0</spring-boot.version>
+        <springdoc-openapi.version>3.2.1</springdoc-openapi.version>
+        <!-- Spring Boot does not manage it: take the release built on the OpenTelemetry API version below (2.34.0 -> 1.68.0) -->
+        <opentelemetry.version>1.68.0</opentelemetry.version>
+        <opentelemetry-logback-appender.version>2.34.0-alpha</opentelemetry-logback-appender.version>
+        <!-- Spring Boot does not manage it: JDBC statements as observations (built against Boot 4.1, works on 4.2) -->
+        <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
+        <mapstruct.version>1.6.3</mapstruct.version>
+        <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
+        <testcontainers.version>2.0.5</testcontainers.version>
+        <!-- Spring Boot does not manage it -->
+        <!-- Spring Boot does not manage it: HTML parsing of irishtune.info pages -->
+        <jsoup.version>1.24.1</jsoup.version>
 
-		<!-- Maven plugins versions -->
-		<maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
-		<frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
-		<git-commit-id-maven-plugin.version>10.0.1</git-commit-id-maven-plugin.version>
-		<pyroscope.version>2.9.2</pyroscope.version>
-		<pyroscope-otel.version>2.1.4</pyroscope-otel.version>
-	</properties>
-	<profiles>
-		<!-- Opt-in: Gatling load tests, run by hand against the local stack (see load/README.adoc) -->
-		<profile>
-			<id>load</id>
-			<modules>
-				<module>load</module>
-			</modules>
-		</profile>
-	</profiles>
-	<dependencyManagement>
-		<dependencies>
-			<dependency>
-				<groupId>org.springframework.modulith</groupId>
-				<artifactId>spring-modulith-bom</artifactId>
-				<version>2.2.0</version>
-				<scope>import</scope>
-				<type>pom</type>
-			</dependency>
-			<dependency>
-				<groupId>org.springframework.cloud</groupId>
-				<artifactId>spring-cloud-dependencies</artifactId>
-				<version>2026.0.0</version>
-				<type>pom</type>
-				<scope>import</scope>
-			</dependency>
-			<dependency>
-				<groupId>org.jmolecules</groupId>
-				<artifactId>jmolecules-bom</artifactId>
-				<version>2025.0.2</version>
-				<type>pom</type>
-				<scope>import</scope>
-			</dependency>
-			<dependency>
-				<groupId>org.testcontainers</groupId>
-				<artifactId>testcontainers-bom</artifactId>
-				<version>${testcontainers.version}</version>
-				<type>pom</type>
-				<scope>import</scope>
-			</dependency>
-		</dependencies>
-	</dependencyManagement>
+        <!-- Maven plugins versions -->
+        <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
+        <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
+        <git-commit-id-maven-plugin.version>10.0.1</git-commit-id-maven-plugin.version>
+        <pyroscope.version>2.9.2</pyroscope.version>
+        <pyroscope-otel.version>2.1.4</pyroscope-otel.version>
+        <exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
+    </properties>
+    <profiles>
+        <!-- Opt-in: Gatling load tests, run by hand against the local stack (see load/README.adoc) -->
+        <profile>
+            <id>load</id>
+            <modules>
+                <module>load</module>
+            </modules>
+        </profile>
+    </profiles>
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.modulith</groupId>
+                <artifactId>spring-modulith-bom</artifactId>
+                <version>2.2.0</version>
+                <scope>import</scope>
+                <type>pom</type>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>2026.0.0</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.jmolecules</groupId>
+                <artifactId>jmolecules-bom</artifactId>
+                <version>2025.0.2</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers-bom</artifactId>
+                <version>${testcontainers.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>exec-maven-plugin</artifactId>
+                    <version>${exec-maven-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>io.github.git-commit-id</groupId>
+                    <artifactId>git-commit-id-maven-plugin</artifactId>
+                    <version>${git-commit-id-maven-plugin.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+        <plugins>
+            <plugin>
+                <groupId>io.github.git-commit-id</groupId>
+                <artifactId>git-commit-id-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>revision</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <dateFormat>yyyyMMdd</dateFormat><!--  human-readable part of the version number -->
+                    <failOnNoGitDirectory>false</failOnNoGitDirectory>
+                    <failOnUnableToExtractRepoInfo>false</failOnUnableToExtractRepoInfo>
+                    <generateGitPropertiesFile>true</generateGitPropertiesFile>
+                    <injectAllReactorProjects>true</injectAllReactorProjects>
+                    <runOnlyOnce>true</runOnlyOnce>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>

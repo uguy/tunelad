@@ -23,6 +23,13 @@ for why.
 
 ## Run
 
+The root Maven build also builds this service with `cargo build --locked`; it requires a Rust toolchain on `PATH`.
+Run `./mvnw -pl sidecar/identification compile` from the repository root to build just the sidecar. The binary is
+written to `sidecar/identification/target/debug/identification`. Maven also checks formatting and runs Clippy; `test`
+and later phases run the Rust tests (unless `-DskipTests` is set). The toolchain needs rustfmt and clippy.
+To build the `tunelad-identification` Docker image as well, run
+`./mvnw -Pimage -pl sidecar/identification package` from the repository root; this requires Docker.
+
 ```sh
 docker compose up -d identification   # from the repository root, on port 8090
 cd sidecar/identification && cargo test   # needs a Rust toolchain, ffmpeg and network for the index (cached in .cache)

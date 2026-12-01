@@ -147,7 +147,7 @@ application itself in a container, behind Traefik, build its image and start the
 
 [source,shell]
 ----
-./mvnw -Pimage -pl server -DskipTests spring-boot:build-image
+./mvnw -Pimage -pl server -DskipTests package
 docker compose --profile full up -d --scale identification=3 --scale tunelad=2
 ----
 

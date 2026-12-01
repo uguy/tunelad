@@ -48,38 +48,6 @@ jobs:
               - '!.github/ISSUE_TEMPLATE/**'
               - '!LICENSE'
 
-  # The identification sidecar (Rust, runs Cadence's recognition engine) has its own tests and image
-  sidecar:
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: sidecar/identification
-    steps:
-      - uses: actions/checkout@v7
-      - name: Setup Rust
-        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
-      - name: Cache cargo
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            sidecar/identification/target
-          key: cargo-${{ runner.os }}-${{ hashFiles('sidecar/identification/Cargo.lock') }}
-          restore-keys: cargo-${{ runner.os }}-
-      - name: Install ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-      - name: Format
-        run: cargo fmt --check
-      - name: Lint
-        run: cargo clippy --locked --all-targets -- -D warnings
-      - name: Test
-        run: cargo test --locked
-      - name: Build the image
-        run: docker build -t tunelad-identification .
-
   build:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -92,6 +60,19 @@ jobs:
           java-version: 25
           distribution: temurin
           cache: maven
+
+      - name: Setup Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+
+      - name: Cache cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            sidecar/identification/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('sidecar/identification/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
 
       # The media module decodes audio with ffmpeg to compute waveforms (and its tests need it)
       - name: Install ffmpeg
@@ -106,7 +87,7 @@ jobs:
       - name: Compile and test project
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # Needed to get PR information, if any
-        run: ./mvnw -B -ntp clean verify
+        run: ./mvnw -B -ntp -Pimage clean verify
 
       - name: Upload Playwright report
         if: failure()
