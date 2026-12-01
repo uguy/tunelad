@@ -22,12 +22,12 @@
 
 ## 4. Compose and docs
 
-- [ ] 4.1 `docker-compose.yaml`: replace `nats` with `valkey`; make `app` scalable (no `container_name`/fixed host port), round-robin without sticky sessions; app depends on valkey
+- [x] 4.1 `docker-compose.yaml`: replace `nats` with `valkey`; make `app` scalable (no `container_name`/fixed host port), round-robin without sticky sessions; app depends on valkey
 - [ ] 4.2 Check by hand: `docker compose --profile full up -d --scale app=2`, log in, reload several times, raise a live event on one replica and see it on a client of the other
-- [ ] 4.3 Update `README.adoc`, `CONTRIBUTING.adoc`, `FEATURES.adoc`, the Grafana `live.json` wording
-- [ ] 4.4 New ADR 0010 (shared store: Valkey, JSON sessions, pub/sub, no sticky sessions); edit ADR 0008's "stays at one replica" consequence to point to it
-- [ ] 4.5 `GLOSSARY.md`: check that no term changed (none expected; update if one did)
-- [ ] 4.6 Commit: `docs(live): document the shared valkey store and scaling the application`
+- [x] 4.3 Update `README.adoc`, `CONTRIBUTING.adoc`, `FEATURES.adoc`, the Grafana `live.json` wording
+- [x] 4.4 New ADR 0010 (shared store: Valkey, JSON sessions, pub/sub, no sticky sessions); edit ADR 0008's "stays at one replica" consequence to point to it
+- [x] 4.5 `GLOSSARY.md`: check that no term changed (none expected; update if one did)
+- [x] 4.6 Commit: `docs(live): document the shared valkey store and scaling the application`
 
 ## 5. Monitoring
 

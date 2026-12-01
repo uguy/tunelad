@@ -118,7 +118,7 @@
       "id": 2,
       "type": "stat",
       "title": "Events published per second",
-      "description": "Live events the application handed to NATS.",
+      "description": "Live events the application published to Valkey.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
