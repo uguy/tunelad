@@ -20,7 +20,7 @@ import org.tunelad.search.event.TrackUnindexed;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Turns the events of the modules that own the state into live events, published on NATS: for everyone when they
+ * Turns the events of the modules that own the state into live events, published on Redis: for everyone when they
  * concern the shared library (Tracks, Tunes, Sets, Performances, Comments), and for the connections of one account when they concern its favourites or
  * playlists, which are private.
  * <p>

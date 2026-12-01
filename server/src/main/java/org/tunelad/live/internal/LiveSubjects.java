@@ -7,15 +7,15 @@ import java.util.Base64;
 import java.util.Optional;
 
 /**
- * The NATS subjects live events travel on: {@code tunelad.library.<type>} for everyone, and
+ * The Redis channels live events travel on (called subjects here): {@code tunelad.library.<type>} for everyone, and
  * {@code tunelad.account.<accountKey>.<type>} for one account. The event type is dotted ({@code waveform.computed}).
- * Ids never go in a subject: they are arbitrary strings, and a {@code .}, {@code *}, {@code >} or space would break
+ * Ids never go in a subject: they are arbitrary strings, and a {@code .}, {@code *} or space would break
  * it. They are in the body.
  */
 public final class LiveSubjects {
 
-    /** Matches every live subject. */
-    static final String ALL = "tunelad.>";
+    /** Matches every live subject (a Redis glob pattern: {@code *} crosses dots). */
+    static final String ALL = "tunelad.*";
 
     private static final String LIBRARY_PREFIX = "tunelad.library.";
     private static final String ACCOUNT_PREFIX = "tunelad.account.";
@@ -35,7 +35,7 @@ public final class LiveSubjects {
 
     /**
      * The account's id as it appears in a subject: account ids are arbitrary strings, so they are encoded
-     * (unpadded base64url, which has no {@code .}, {@code *}, {@code >} or space).
+     * (unpadded base64url, which has no {@code .}, {@code *}, {@code ?}, {@code [}, {@code ]}, {@code \\} or space).
      */
     public static String accountKey(String accountId) {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(accountId.getBytes(StandardCharsets.UTF_8));

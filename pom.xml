@@ -42,7 +42,6 @@
 		<lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
 		<testcontainers.version>2.0.5</testcontainers.version>
 		<!-- Spring Boot does not manage it -->
-		<jnats.version>2.27.0</jnats.version>
 		<!-- Spring Boot does not manage it: HTML parsing of irishtune.info pages -->
 		<jsoup.version>1.24.1</jsoup.version>
 

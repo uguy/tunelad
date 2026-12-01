@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * What the live updates do, as metrics: how many connections are open, and how many events were published and
  * delivered by type. The type is the only tag, and only the types the application raises are tag values (anything
- * else, which a stranger could publish on NATS, counts as {@code other}), so the number of series stays bounded and
+ * else, which a stranger could publish on Redis, counts as {@code other}), so the number of series stays bounded and
  * no id ever becomes one.
  */
 @Component
@@ -39,7 +39,7 @@ public class LiveMetrics {
         connections.decrementAndGet();
     }
 
-    /** An event was handed to NATS. */
+    /** An event was handed to Redis. */
     void published(String type) {
         counter("tunelad.live.events.published", "Live events this instance published, by type", type).increment();
     }

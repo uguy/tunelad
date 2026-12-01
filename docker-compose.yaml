@@ -60,12 +60,18 @@ services:
     ports:
       - '8081:8080'
 
-  # Carries live UI updates between application instances: core NATS only (no JetStream), nothing is persisted.
-  nats:
-    container_name: nats
-    image: nats:2.11-alpine
+  # Shared by the application's instances: web sessions (Spring Session) and live UI updates (pub/sub).
+  # Nothing is persisted (no volume): sessions are lost when it restarts and users log in again.
+  valkey:
+    container_name: valkey
+    image: valkey/valkey:8-alpine
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
     ports:
-      - '4222:4222'
+      - '6379:6379'
 
   # OpenID Connect provider for local login, standing in for Google and friends.
   # Imports the `tunelad` realm (client and test users alice/alice, bob/bob) on start: local development only.
@@ -111,7 +117,9 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
 
-  # The application image built with `./mvnw -pl server -DskipTests spring-boot:build-image` (profile full, one replica).
+  # The application image built with `./mvnw -pl server -DskipTests spring-boot:build-image` (profile full).
+  # Scales with `--scale tunelad=2`: no container_name and no host port (Traefik reaches each replica on the compose
+  # network and balances them round-robin, without sticky sessions: the login is in Valkey).
   tunelad:
     image: tunelad:${TUNELAD_VERSION:-0.0.1-SNAPSHOT}
     profiles: [full]
@@ -134,8 +142,8 @@ services:
         condition: service_started
       identification:
         condition: service_started
-      nats:
-        condition: service_started
+      valkey:
+        condition: service_healthy
       otel-collector:
         condition: service_started
       pyroscope:
@@ -144,6 +152,7 @@ services:
       - traefik.enable=true
       - traefik.http.routers.tunelad.rule=Host(`tunelad.localhost`)
       - traefik.http.services.tunelad.loadbalancer.server.port=8080
+      # Round-robin over the replicas is Traefik's default; no `sticky` option is set, so no sticky cookie
 
   # Observability: the application and the identification sidecar push traces, metrics and logs over OTLP to the collector
   # (localhost:4318; the browser too, its traces only, when the UI is built with VITE_TRACING_ENDPOINT), which sends traces
@@ -152,14 +161,20 @@ services:
   # from the traces and remote-writes them to Prometheus, which feeds Grafana's service map and the Services dashboard.
   # They talk to each other by service name over the compose network: only the collector's OTLP ports and the UIs are published.
   otel-collector:
-    image: otel/opentelemetry-collector:0.165.0
+    # The contrib distribution: the redis receiver (Valkey's metrics) is not in the core one
+    image: otel/opentelemetry-collector-contrib:0.165.0
     command: ['--config=/etc/otelcol/config.yml']
     volumes:
       - ./docker/observability/otel-collector.yml:/etc/otelcol/config.yml:ro
     depends_on:
-      - tempo
-      - loki
-      - prometheus
+      tempo:
+        condition: service_started
+      loki:
+        condition: service_started
+      prometheus:
+        condition: service_started
+      valkey:
+        condition: service_healthy
     ports:
       - '4317:4317' # OTLP/gRPC
       - '4318:4318' # OTLP/HTTP, what the application uses

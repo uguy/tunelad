@@ -16,8 +16,19 @@ receivers:
             - http://tunelad.localhost # the application behind Traefik (compose profile full)
           allowed_headers: ['*']
 
+  # Valkey's own metrics (INFO), read over the Redis protocol: connected clients, commands, memory, keyspace
+  redis:
+    endpoint: valkey:6379
+    collection_interval: 10s
+
 processors:
   batch: {}
+  # The receiver names no service: Prometheus's OTLP receiver turns service.name into the `job` label
+  resource/valkey:
+    attributes:
+      - key: service.name
+        value: valkey
+        action: upsert
 
 exporters:
   # Traces: Tempo's OTLP/gRPC receiver
@@ -41,6 +52,10 @@ service:
     metrics:
       receivers: [otlp]
       processors: [batch]
+      exporters: [otlp_http/prometheus]
+    metrics/valkey:
+      receivers: [redis]
+      processors: [resource/valkey, batch]
       exporters: [otlp_http/prometheus]
     logs:
       receivers: [otlp]

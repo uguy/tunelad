@@ -1,37 +1,55 @@
 package org.tunelad.live.internal;
 
-import io.nats.client.Connection;
-import io.nats.client.Nats;
 import org.junit.jupiter.api.AfterEach;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.connection.ReactiveRedisConnectionFactory;
+import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
+import org.springframework.data.redis.listener.PatternTopic;
+import org.springframework.data.redis.listener.ReactiveRedisMessageListenerContainer;
 import org.tunelad.AbstractApiTest;
+import tools.jackson.databind.json.JsonMapper;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Base for tests of live updates: the application on a random port, a NATS of its own, and a way to follow the stream. */
+/** Base for tests of live updates: the application on a random port, a Valkey of its own, and a way to follow the stream. */
 abstract class AbstractLiveTest extends AbstractApiTest {
 
-    @Value("${tunelad.live.nats.url}")
-    String natsUrl;
+    @Autowired ReactiveStringRedisTemplate redis;
+    @Autowired ReactiveRedisConnectionFactory redisConnections;
 
-    private Connection nats;
     private final List<LiveStream> streams = new ArrayList<>();
 
-    /** A NATS client of the test, to publish and listen the way another instance would. */
-    protected Connection nats() throws IOException, InterruptedException {
-        if (nats == null) {
-            nats = Nats.connect(natsUrl);
-        }
-        return nats;
+    /** A message as it travelled on Redis, taken out of its envelope. */
+    protected record Published(String subject, String body) {
     }
 
-    /** Publishes on NATS as another instance would. */
-    protected void publishRaw(String subject, String body) throws Exception {
-        nats().publish(subject, body.getBytes(StandardCharsets.UTF_8));
-        nats().flush(java.time.Duration.ofSeconds(5));
+    /** Publishes on Redis as another instance would. */
+    protected void publishRaw(String subject, String body) {
+        redis.convertAndSend(subject, body).block(Duration.ofSeconds(5));
+    }
+
+    /** Runs the action once a listener of the test is subscribed to the pattern, and returns the first message that matches. */
+    protected Published messageOn(String pattern, Runnable action) {
+        var listeners = new ReactiveRedisMessageListenerContainer(redisConnections);
+        try {
+            var message = listeners.receiveLater(PatternTopic.of(pattern))
+                    .flatMapMany(messages -> {
+                        action.run();
+                        return messages;
+                    })
+                    .next()
+                    .block(Duration.ofSeconds(10));
+            return message == null ? null : new Published(message.getChannel(), bodyOf(message.getMessage()));
+        } finally {
+            listeners.destroy();
+        }
+    }
+
+    /** The live event inside the envelope a message travels in. */
+    private String bodyOf(String message) {
+        return JsonMapper.shared().readTree(message).path("body").asString();
     }
 
     /** Opens the live stream, anonymously when the token is null; closed after the test. */
@@ -48,12 +66,8 @@ abstract class AbstractLiveTest extends AbstractApiTest {
     }
 
     @AfterEach
-    void closeLive() throws InterruptedException {
+    void closeLive() {
         streams.forEach(LiveStream::close);
         streams.clear();
-        if (nats != null) {
-            nats.close();
-            nats = null;
-        }
     }
 }

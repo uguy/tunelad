@@ -19,6 +19,6 @@ Until now the application ran on the host, the identification sidecar was one co
 ## Consequences
 
 - The round-robin is only roughly even (the health-checked list can come back in another order after each refresh), and a replica busy with a long analysis still receives requests, which wait on its single analysis thread. A least-in-flight choice would fix that; it is not done.
-- The application stays at one replica: its login is in an in-memory WebSession and live updates travel through NATS, which Spring Session and a shared bus would have to replace first.
+- The application itself scales too, once its sessions and live updates are shared: see ADR 0010.
 - `*.localhost` is resolved by browsers and by most tools, not by every resolver; `curl` and the JDK do.
 - The realm accepts `http://tunelad.localhost/*` redirects, still for local development only.
