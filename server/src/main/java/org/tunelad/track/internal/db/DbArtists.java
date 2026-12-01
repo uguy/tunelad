@@ -5,6 +5,8 @@ import org.springframework.stereotype.Component;
 import io.r2dbc.spi.Readable;
 import org.tunelad.track.ArtistKind;
 import org.tunelad.track.internal.Artist;
+import org.tunelad.track.internal.ArtistQuery;
+import org.tunelad.track.internal.ArtistRow;
 import org.tunelad.track.internal.ArtistCounts;
 import org.tunelad.track.internal.ArtistDetails;
 import org.tunelad.track.internal.Artists;
@@ -315,5 +317,93 @@ class DbArtists implements Artists {
     @Override
     public Mono<Void> clearPhoto(String id) {
         return client.sql("UPDATE track_artists SET detail_sources = detail_sources - 'photo' WHERE id = :id").bind("id", id).then();
+    }
+
+    /** The share, from 0 to 1, of kind, instruments, origin, active since and bio that an Artist `a` has set. */
+    private static final String COMPLETENESS = """
+            ((CASE WHEN a.kind IS NOT NULL THEN 1 ELSE 0 END)
+            + (CASE WHEN EXISTS (SELECT 1 FROM track_artist_instruments i WHERE i.artist_id = a.id) THEN 1 ELSE 0 END)
+            + (CASE WHEN btrim(coalesce(a.origin, '')) <> '' THEN 1 ELSE 0 END)
+            + (CASE WHEN a.active_since IS NOT NULL THEN 1 ELSE 0 END)
+            + (CASE WHEN btrim(coalesce(a.bio, '')) <> '' THEN 1 ELSE 0 END)) / 5.0""";
+
+    @Override
+    public Flux<ArtistRow> findPage(ArtistQuery query, long afterCount, String afterNameKey, String afterId, int limit) {
+        var inner = new java.util.ArrayList<String>();
+        if (query.name() != null) {
+            inner.add("position(lower(:name) IN lower(a.name)) > 0");
+        }
+        if (query.unclassified()) {
+            inner.add("a.kind IS NULL");
+        } else if (query.kind() != null) {
+            inner.add("a.kind = :kind");
+        }
+        if (query.instrument() != null) {
+            inner.add("EXISTS (SELECT 1 FROM track_artist_instruments i WHERE i.artist_id = a.id AND lower(i.name) = lower(:instrument))");
+        }
+        var outer = new java.util.ArrayList<String>();
+        if (query.needsInfo()) {
+            outer.add("completeness < 0.5");
+        }
+        var sort = query.sort();
+        if (afterId != null) {
+            outer.add(sort.byCount()
+                    ? "(" + sort.column() + " < :afterCount OR (" + sort.column() + " = :afterCount AND (name_key, id) > (:afterNameKey, :afterId)))"
+                    : "(name_key, id) > (:afterNameKey, :afterId)");
+        }
+        var sql = "SELECT * FROM (SELECT " + COLUMNS.replace("track_artists.", "a.") + ", lower(a.name) AS name_key, "
+                + "(SELECT count(*) FROM track_tracks WHERE artist_id = a.id) AS tracks, "
+                + "(SELECT count(*) FROM track_albums WHERE artist_id = a.id) AS albums, "
+                + "(SELECT count(DISTINCT p.tune_id) FROM track_performances p JOIN track_tracks t ON t.id = p.track_id WHERE t.artist_id = a.id) AS tunes, "
+                + "CAST(" + COMPLETENESS + " AS float8) AS completeness "
+                + "FROM track_artists a" + (inner.isEmpty() ? "" : " WHERE " + String.join(" AND ", inner)) + ") listed"
+                + (outer.isEmpty() ? "" : " WHERE " + String.join(" AND ", outer))
+                + " ORDER BY " + (sort.byCount() ? sort.column() + " DESC, " : "") + "name_key, id LIMIT :limit";
+        var spec = client.sql(sql).bind("limit", limit);
+        if (query.name() != null) {
+            spec = spec.bind("name", query.name());
+        }
+        if (!query.unclassified() && query.kind() != null) {
+            spec = spec.bind("kind", query.kind().column());
+        }
+        if (query.instrument() != null) {
+            spec = spec.bind("instrument", query.instrument());
+        }
+        if (afterId != null) {
+            spec = spec.bind("afterNameKey", afterNameKey).bind("afterId", afterId);
+            if (sort.byCount()) {
+                spec = spec.bind("afterCount", afterCount);
+            }
+        }
+        return spec.map(row -> new ArtistRow(toArtist(row), List.of(),
+                        new ArtistCounts(row.get("tracks", Long.class), row.get("albums", Long.class), row.get("tunes", Long.class)),
+                        row.get("completeness", Double.class)))
+                .all().collectList()
+                .flatMapMany(rows -> instrumentsOf(rows.stream().map(row -> row.artist().id()).toList())
+                        .flatMapMany(byArtist -> Flux.fromIterable(rows).map(row -> new ArtistRow(row.artist(),
+                                byArtist.getOrDefault(row.artist().id(), List.of()), row.counts(), row.completeness()))));
+    }
+
+    private Mono<Map<String, List<String>>> instrumentsOf(List<String> ids) {
+        if (ids.isEmpty()) {
+            return Mono.just(Map.of());
+        }
+        return client.sql("SELECT artist_id, name FROM track_artist_instruments WHERE artist_id IN (:ids) ORDER BY lower(name), name")
+                .bind("ids", ids)
+                .map(row -> Map.entry(row.get("artist_id", String.class), row.get("name", String.class)))
+                .all()
+                .collect(Collectors.groupingBy(Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
+    }
+
+    @Override
+    public Flux<TuneCount> topTunes(String artistId, int limit) {
+        return client.sql("""
+                        SELECT p.tune_id, count(DISTINCT t.id) AS tracks
+                        FROM track_performances p JOIN track_tracks t ON t.id = p.track_id
+                        WHERE t.artist_id = :id AND p.tune_id IS NOT NULL
+                        GROUP BY p.tune_id ORDER BY tracks DESC, p.tune_id LIMIT :limit""")
+                .bind("id", artistId).bind("limit", limit)
+                .map(row -> new TuneCount(row.get("tune_id", String.class), row.get("tracks", Long.class)))
+                .all();
     }
 }

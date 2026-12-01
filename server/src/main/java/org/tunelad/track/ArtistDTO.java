@@ -37,8 +37,39 @@ public record ArtistDTO(
 		@Schema(description = "The number of Albums by the artist", example = "2")
 		long albumCount,
 		@Schema(description = "The number of distinct Tunes performed on the artist's Tracks", example = "30")
-		long tuneCount
+		long tuneCount,
+		@Schema(description = "The share of kind, instruments, origin, activeSince and bio that are set, from 0 to 1", example = "0.6")
+		double completeness,
+		@Schema(description = "The Tunes the artist plays in most Tracks, most first, at most ten; returned by `GET /api/artists/{id}` only, empty elsewhere")
+		List<TopTune> topTunes
 ) {
+
+	public ArtistDTO {
+		topTunes = topTunes == null ? List.of() : List.copyOf(topTunes);
+	}
+
+	/** An Artist without completeness or top Tunes, as a source or an event needs it. */
+	public ArtistDTO(String id, String name, ArtistKind kind, String kindSource, List<Ref> members, List<Ref> bands, String origin,
+					 Integer activeSince, List<String> instruments, String bio, String website, String photoUrl,
+					 Map<String, String> detailSources, long trackCount, long albumCount, long tuneCount) {
+		this(id, name, kind, kindSource, members, bands, origin, activeSince, instruments, bio, website, photoUrl, detailSources,
+				trackCount, albumCount, tuneCount, 0, List.of());
+	}
+
+	public ArtistDTO withTopTunes(List<TopTune> topTunes) {
+		return new ArtistDTO(id, name, kind, kindSource, members, bands, origin, activeSince, instruments, bio, website, photoUrl,
+				detailSources, trackCount, albumCount, tuneCount, completeness, topTunes);
+	}
+
+	@Schema(title = "TopTune", description = "A Tune an artist plays, with the number of the artist's Tracks it is performed on")
+	public record TopTune(
+			String id,
+			String name,
+			@Schema(description = "Absent when the Tune has no dance type", nullable = true)
+			org.tunelad.tune.DanceType danceType,
+			@Schema(description = "The number of the artist's Tracks with a Performance of the Tune", example = "4")
+			long trackCount) {
+	}
 
 	@Schema(title = "ArtistRef", description = "An artist named by id; as a member or a band it carries the years of the membership")
 	public record Ref(

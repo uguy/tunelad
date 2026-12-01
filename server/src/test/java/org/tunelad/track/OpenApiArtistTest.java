@@ -32,4 +32,38 @@ class OpenApiArtistTest extends AbstractApiTest {
         assertThat(schemas.get("AlbumDTO").get("properties").propertyNames()).contains("description", "detailSources");
         assertThat(schemas.propertyNames()).contains("ProfileEdit", "MemberEdit");
     }
+
+    @Test
+    void the_description_lists_the_artist_browsing_endpoints_and_resolves_every_reference() throws Exception {
+        var body = client.get().uri("/v3/api-docs").exchange().expectStatus().isOk()
+                .expectBody(String.class).returnResult().getResponseBody();
+        var docs = JsonMapper.builder().build().readTree(body);
+        var paths = docs.get("paths");
+        var schemas = docs.get("components").get("schemas");
+
+        var list = paths.get("/api/artists").get("get");
+        var parameters = StreamSupport.stream(list.get("parameters").spliterator(), false).map(p -> p.get("name").asString()).toList();
+        assertThat(parameters).contains("q", "kind", "instrument", "needsInfo", "sort", "limit", "after");
+        assertThat(list.get("responses").propertyNames()).contains("200", "400");
+        assertThat(paths.get("/api/artists/{id}/albums").get("get").get("responses").propertyNames()).contains("200", "404");
+        assertThat(paths.get("/api/artists/{id}/tracks").get("get").get("responses").propertyNames()).contains("200", "400", "404");
+        assertThat(schemas.propertyNames()).contains("ArtistPage", "TopTune");
+        assertThat(schemas.get("ArtistDTO").get("properties").propertyNames()).contains("completeness", "topTunes");
+
+        // Every reference points at a schema that exists
+        var refs = new java.util.ArrayList<String>();
+        collectRefs(docs, refs);
+        assertThat(refs).isNotEmpty();
+        for (var ref : refs) {
+            assertThat(ref).startsWith("#/components/schemas/");
+            assertThat(schemas.has(ref.substring(ref.lastIndexOf('/') + 1))).as(ref).isTrue();
+        }
+    }
+
+    private static void collectRefs(tools.jackson.databind.JsonNode node, java.util.List<String> refs) {
+        if (node.has("$ref")) {
+            refs.add(node.get("$ref").asString());
+        }
+        node.forEach(child -> collectRefs(child, refs));
+    }
 }

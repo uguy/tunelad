@@ -32,4 +32,7 @@ public interface Albums {
 
 	/** Up to {@code limit} albums ordered by (title, id), those after the position when {@code afterId} is not null. */
 	Flux<Album> findPage(String afterTitle, String afterId, int limit);
+
+	/** The albums of the Artist, newest release first (those without a date last), then by title. */
+	Flux<Album> findAllByArtist(String artistId);
 }

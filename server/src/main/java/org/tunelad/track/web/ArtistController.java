@@ -21,13 +21,19 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.tunelad.account.AccountRef;
 import org.tunelad.account.CurrentAccount;
+import org.tunelad.infrastructure.BadRequestException;
+import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.ArtistDTO;
+import org.tunelad.track.ArtistPage;
+import org.tunelad.track.TrackPage;
 import org.tunelad.track.ArtistKind;
 import org.tunelad.track.internal.ArtistService;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
@@ -82,10 +88,64 @@ public class ArtistController {
             @Schema(description = "An http or https URL", nullable = true, example = "https://example.org") String website) {
     }
 
+    private static final int MAX_LIMIT = 100;
+
+    @GetMapping
+    @Operation(summary = "Find artists",
+            description = "Returns a page of artists, without authentication, each with its kind, instruments, origin, counts of tracks, albums and tunes, "
+                    + "and `completeness` (the share of kind, instruments, origin, activeSince and bio that are set). Sorted by `sort`, "
+                    + "most first for the counts, then by name; pass the nextCursor of a page as `after` to get the following one "
+                    + "(nextCursor is null on the last page). Members, bands and top tunes are left empty: ask for the artist.")
+    @ApiResponse(responseCode = "200", description = "The page of artists")
+    @ApiResponse(responseCode = "400", description = "A limit outside 1 to 100, a kind or sort that is not one listed, or an after that is not a cursor for this sort", content = @Content)
+    public Mono<ArtistPage> list(
+            @Parameter(description = "Words the name contains, ignoring case") @RequestParam(required = false) String q,
+            @Parameter(description = "`musician`, `band`, or `none` for the artists not yet classified") @RequestParam(required = false) String kind,
+            @Parameter(description = "An instrument the artist plays, ignoring case") @RequestParam(required = false) String instrument,
+            @Parameter(description = "When true, only the artists whose completeness is under one half") @RequestParam(defaultValue = "false") boolean needsInfo,
+            @Parameter(description = "`tracks` (the default), `albums`, `tunes` or `name`") @RequestParam(required = false) String sort,
+            @Parameter(description = "Page size, 1 to 100") @RequestParam(defaultValue = "50") int limit,
+            @Parameter(description = "The nextCursor of the previous page, for the same filters and sort; omit for the first page") @RequestParam(required = false) String after) {
+        if (limit < 1 || limit > MAX_LIMIT) {
+            return Mono.error(new BadRequestException("limit must be between 1 and " + MAX_LIMIT));
+        }
+        return service.findPage(q, kind, instrument, needsInfo, sort, after, limit);
+    }
+
+    @GetMapping("{id}/albums")
+    @Operation(summary = "Find the albums of an artist",
+            description = "Returns the artist's albums, newest release first (those without a date last), then by title, without their tracks. No authentication needed.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "The albums, possibly none"),
+            @ApiResponse(responseCode = "404", description = "Artist not found", content = @Content)
+    })
+    public Flux<AlbumDTO> albums(@Parameter(description = "Artist ID", required = true) @PathVariable String id) {
+        return service.albums(id);
+    }
+
+    @GetMapping("{id}/tracks")
+    @Operation(summary = "Find the tracks of an artist",
+            description = "Returns a page of the artist's tracks, most recent first (by creation time, then id), each with its performances. "
+                    + "Pass the nextCursor of a page as `after` to get the following one; nextCursor is null on the last page. No authentication needed.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "The page of tracks"),
+            @ApiResponse(responseCode = "400", description = "A limit outside 1 to 100, or an after that is not a cursor", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Artist not found", content = @Content)
+    })
+    public Mono<TrackPage> tracks(@Parameter(description = "Artist ID", required = true) @PathVariable String id,
+                                  @Parameter(description = "Page size, 1 to 100") @RequestParam(defaultValue = "50") int limit,
+                                  @Parameter(description = "The nextCursor of the previous page; omit for the first page") @RequestParam(required = false) String after) {
+        if (limit < 1 || limit > MAX_LIMIT) {
+            return Mono.error(new BadRequestException("limit must be between 1 and " + MAX_LIMIT));
+        }
+        return service.tracks(id, after, limit);
+    }
+
     @GetMapping("{id}")
     @Operation(summary = "Find an artist by ID",
             description = "Returns the artist with its kind, details (origin, year, instruments, bio, website, photo) and where each comes from, "
-                    + "and its counts of tracks, albums and tunes; a band lists its members and a musician the bands it belongs to, with the years")
+                    + "its counts of tracks, albums and tunes, its completeness and the (at most ten) tunes it plays in most tracks; "
+                    + "a band lists its members and a musician the bands it belongs to, with the years")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Artist found", content = @Content(schema = @Schema(implementation = ArtistDTO.class))),
             @ApiResponse(responseCode = "404", description = "Artist not found", content = @Content)

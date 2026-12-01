@@ -13,6 +13,9 @@ public interface Tracks {
 	/** Up to {@code limit} Tracks newest first, those after the position (creation time, id) when given. */
 	Flux<Positioned> findPage(java.time.Instant afterCreatedAt, String afterId, int limit, boolean reviewOnly);
 
+	/** Like {@link #findPage} for the Tracks of an Artist, catalogue Tracks included. */
+	Flux<Positioned> findPageByArtist(String artistId, java.time.Instant afterCreatedAt, String afterId, int limit);
+
 	Mono<Track> save(Track track);
 
 	Mono<Track> findById(String id);

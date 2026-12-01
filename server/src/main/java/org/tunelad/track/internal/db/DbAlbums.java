@@ -95,6 +95,11 @@ class DbAlbums implements Albums {
     }
 
     @Override
+    public Flux<Album> findAllByArtist(String artistId) {
+        return hydrate(repository.findAllByArtist(artistId));
+    }
+
+    @Override
     public Flux<Album> findAllByTune(String tuneId) {
         return hydrate(repository.findAllByTune(tuneId));
     }

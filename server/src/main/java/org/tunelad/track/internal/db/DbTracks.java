@@ -48,9 +48,21 @@ class DbTracks implements Tracks {
 
     @Override
     public Flux<Positioned> findPage(java.time.Instant afterCreatedAt, String afterId, int limit, boolean reviewOnly) {
+        return page(null, afterCreatedAt, afterId, limit, reviewOnly);
+    }
+
+    @Override
+    public Flux<Positioned> findPageByArtist(String artistId, java.time.Instant afterCreatedAt, String afterId, int limit) {
+        return page(artistId, afterCreatedAt, afterId, limit, false);
+    }
+
+    private Flux<Positioned> page(String artistId, java.time.Instant afterCreatedAt, String afterId, int limit, boolean reviewOnly) {
         var conditions = new java.util.ArrayList<String>();
         if (afterId != null) {
             conditions.add("(created_at, id) < (:createdAt, :id)");
+        }
+        if (artistId != null) {
+            conditions.add("artist_id = :artist");
         }
         if (reviewOnly) {
             conditions.add("NOT session_recording AND NOT catalogue AND (album_id IS NULL OR set_id IS NULL)");
@@ -61,6 +73,9 @@ class DbTracks implements Tracks {
                 .bind("limit", limit);
         if (afterId != null) {
             spec = spec.bind("createdAt", afterCreatedAt).bind("id", afterId);
+        }
+        if (artistId != null) {
+            spec = spec.bind("artist", artistId);
         }
         return spec.map(row -> Map.entry(row.get("id", String.class), row.get("created_at", java.time.Instant.class)))
                 .all().collectList()

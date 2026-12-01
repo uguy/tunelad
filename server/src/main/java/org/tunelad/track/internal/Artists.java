@@ -90,4 +90,18 @@ public interface Artists {
 
 	/** Records that the Artist has no photo. */
 	Mono<Void> clearPhoto(String id);
+
+	/**
+	 * Up to {@code limit} Artists matching the query, in the order of its sort (by count, most first, then name, then id),
+	 * those after the position when {@code afterId} is not null; {@code afterCount} and {@code afterNameKey} are the
+	 * position's count (zero for the sort by name) and lower-cased name.
+	 */
+	Flux<ArtistRow> findPage(ArtistQuery query, long afterCount, String afterNameKey, String afterId, int limit);
+
+	/** A Tune and the number of the Artist's Tracks that have a resolved Performance of it. */
+	record TuneCount(String tuneId, long tracks) {
+	}
+
+	/** The Tunes performed on most of the Artist's Tracks, most first (ties by id), at most {@code limit}. */
+	Flux<TuneCount> topTunes(String artistId, int limit);
 }
