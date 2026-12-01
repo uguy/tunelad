@@ -25,7 +25,7 @@ ADR 0003 has enrichment follow a Track: it runs after an upload and again by han
 
 ## Consequences
 
-- Adding or editing an Album, an Artist or a Tune now sends requests to third parties in the background, one entity at a time, with the same generic User-Agent as before (ADR 0011) and no retries; `tunelad.enrichment.automatic=false` stops it.
+- Adding or editing an Album, an Artist or a Tune now sends requests to third parties in the background, one entity at a time, with the same User-Agents as before (a generic one, and the configured contact for MusicBrainz, ADR 0011) and no retries; `tunelad.enrichment.automatic=false` stops it.
 - The `enrichment` module owns a table, and refers to the entities by id only, with no foreign key across modules. A deleted entity leaves a small row behind.
 - An Artist or an Album that is complete is claimed once and not again until its input changes; an incomplete one is searched again by an edit once a week at most.
 - An entity created by a bulk import is searched only when an Account edits it or asks for it.
