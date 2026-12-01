@@ -161,6 +161,21 @@ class RenditionTest {
         await().atMost(Duration.ofSeconds(10)).until(() -> announced.contains(key));
     }
 
+    @Test
+    void two_instances_making_the_same_rendition_do_not_fail() {
+        var key = UUID.randomUUID().toString();
+        store.store(key, bytes(TestAudio.wma()), WMA).block();
+        awaitStatus(key, RenditionStatus.READY);
+        // Pending again, and made by two computers at once, as when several replicas backfill at startup
+        renditions.savePending(key).block();
+        var computer = computerWith("ffmpeg");
+
+        reactor.core.publisher.Mono.when(computer.compute(key), computer.compute(key)).block(Duration.ofSeconds(60));
+
+        assertThat(renditions.findStatus(key).block()).isEqualTo(RenditionStatus.READY);
+        assertThat(store.find(Playable.renditionKey(key)).blockOptional()).isPresent();
+    }
+
     private RenditionComputer computerWith(String ffmpeg) {
         var properties = new FfmpegProperties(ffmpeg, Duration.ofSeconds(30), Duration.ofSeconds(60));
         return new RenditionComputer(store, renditions, new RenditionMaker(properties), events, transactionManager);

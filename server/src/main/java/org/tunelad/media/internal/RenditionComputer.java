@@ -2,6 +2,7 @@ package org.tunelad.media.internal;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.dao.DuplicateKeyException;
 import org.tunelad.infrastructure.SlowModuleListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.ReactiveTransactionManager;
@@ -16,6 +17,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * Makes the rendition of stored audio a browser cannot play, and saves it as {@link RenditionStatus#READY} or
  * {@link RenditionStatus#FAILED}; the audio is then played from it.
+ * <p>
+ * When another application instance is already storing the same rendition (every replica backfills at startup), the
+ * audio is left to it.
  * <p>
  * Without ffmpeg the rendition stays {@link RenditionStatus#PENDING} (with a single warning), so that the startup
  * backfill makes it once ffmpeg is installed.
@@ -60,6 +64,10 @@ public class RenditionComputer {
                 .flatMap(pending -> store.find(key))
                 .flatMap(media -> maker.using(media.content(0, media.length() - 1), rendition -> store.storeRendition(key, rendition))
                         .then(Mono.defer(() -> save(key, RenditionStatus.READY)))
+                        .onErrorResume(DuplicateKeyException.class, error -> {
+                            log.debug("Rendition of audio {} is being made by another instance", key);
+                            return Mono.empty();
+                        })
                         .onErrorResume(UndecodableAudioException.class, error -> {
                             log.info("No rendition for audio {}: {}", key, error.getMessage());
                             return save(key, RenditionStatus.FAILED);
