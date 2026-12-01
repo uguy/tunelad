@@ -1,19 +1,16 @@
 package org.tunelad.infrastructure.web.security;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializer;
+import org.springframework.data.redis.serializer.SerializationException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextImpl;
-import org.springframework.security.jackson.SecurityJacksonModules;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUserAuthority;
 import org.springframework.security.web.server.csrf.DefaultCsrfToken;
-import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -22,24 +19,16 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Spike for openspec change shared-state-in-redis: what a web session holds after an OpenID Connect login (the security
- * context with its token and user, the pending authorization request, the saved request, the CSRF token) survives a
- * round trip as JSON with Jackson 3 and Spring Security's allowlist modules, with no JDK serialization and no
- * permissive default typing.
+ * What a web session holds after an OpenID Connect login (the security context with its token and user, the pending
+ * authorization request, the saved request, the CSRF token) survives a round trip as JSON with Jackson 3 and Spring
+ * Security's allowlist modules, with no JDK serialization and no permissive default typing.
  */
-class SessionJsonSpikeTest {
+class SessionSerializerTest {
 
-    private final RedisSerializer<Object> serializer = serializer();
-
-    static RedisSerializer<Object> serializer() {
-        var allowlist = BasicPolymorphicTypeValidator.builder();
-        var mapper = JsonMapper.builder()
-                .addModules(SecurityJacksonModules.getModules(SessionJsonSpikeTest.class.getClassLoader(), allowlist))
-                .build();
-        return new GenericJacksonJsonRedisSerializer(mapper);
-    }
+    private final RedisSerializer<Object> serializer = SessionConfig.sessionSerializer(getClass().getClassLoader());
 
     @Test
     void the_security_context_of_an_oidc_login_round_trips() {
@@ -85,5 +74,15 @@ class SessionJsonSpikeTest {
         var csrf = new DefaultCsrfToken("X-XSRF-TOKEN", "_csrf", "token-value");
         var back = (DefaultCsrfToken) serializer.deserialize(serializer.serialize(csrf));
         assertThat(back.getToken()).isEqualTo("token-value");
+    }
+
+    @Test
+    void a_type_outside_the_allowlist_is_not_read_back() {
+        var json = ("{\"@class\":\"" + Gadget.class.getName() + "\"}").getBytes(StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> serializer.deserialize(json)).isInstanceOf(SerializationException.class);
+    }
+
+    public static class Gadget {
     }
 }

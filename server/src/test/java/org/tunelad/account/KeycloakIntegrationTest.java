@@ -21,6 +21,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.MountableFile;
 import org.tunelad.PostgresContainerDefinition;
+import org.tunelad.RedisContainerDefinition;
 import org.tunelad.track.TrackDTO;
 
 import java.time.Duration;
@@ -34,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(PostgresContainerDefinition.class)
+@Import({PostgresContainerDefinition.class, RedisContainerDefinition.class})
 class KeycloakIntegrationTest {
 
     /** The image docker-compose.yaml runs, so tests and local development use the same Keycloak. */

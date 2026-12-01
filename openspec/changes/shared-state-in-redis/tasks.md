@@ -8,9 +8,9 @@
 ## 2. Shared sessions
 
 - [x] 2.1 Add Spring Session Data Redis and reactive Spring Data Redis to `server/pom.xml`; add the Valkey Testcontainer (`RedisContainerDefinition`) to `TestContainerDefinitions`
-- [ ] 2.2 Configure the Redis web session with the JSON serializer (no JDK serialization), in `account`/`infrastructure` configuration
-- [ ] 2.3 Tests (Testcontainers): login visible from a second application context, logout on one ends it on the other, CSRF token accepted across contexts
-- [ ] 2.4 Commit: `feat(account): keep web sessions in redis as json`
+- [x] 2.2 Configure the Redis web session with the JSON serializer (no JDK serialization), in `account`/`infrastructure` configuration
+- [x] 2.3 Tests (Testcontainers): login visible from a second application context, logout on one ends it on the other, CSRF token accepted across contexts
+- [x] 2.4 Commit: `feat(account): keep web sessions in redis as json`
 
 ## 3. Live bus over Redis, NATS removed
 
