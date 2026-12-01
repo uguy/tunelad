@@ -4,6 +4,13 @@
 	import FavouriteButton from './FavouriteButton.svelte';
 	import { artworkGradient, formatTime } from './artwork.js';
 	import { player, type MediaSource } from './player.svelte.js';
+	import { live } from './live.svelte.js';
+	import { refreshOnLive } from './liveRefresh.js';
+	import { seekValueText, type Start } from './seekKeys.js';
+	import { WaveformWatch } from './trackWaveform.svelte.js';
+	import Waveform from './Waveform.svelte';
+	import TrackService, { type Track } from '../routes/tracks/Tracks.js';
+	import { tuneName } from '../routes/tracks/rows.js';
 
 	/** The outcome of the last copy, for the source it was made on: a new source drops it. */
 	type CopyResult = { source: MediaSource } & (
@@ -27,6 +34,49 @@
 
 	const title = $derived(player.track?.title ?? 'Loading…');
 	const owner = $derived(player.track?.owner?.displayName);
+	const artist = $derived(player.track?.artist);
+	const artistId = $derived(player.track?.artistId);
+	const trackId = $derived(player.source?.trackId ?? '');
+
+	const trackService = new TrackService();
+	const waveformWatch = new WaveformWatch(trackService);
+	// Only the loaded track's waveform is fetched, and again when the server says it was computed
+	$effect(() => waveformWatch.watch(trackId));
+
+	/** The loaded track whole, with its Performances: the queue's tracks come from searches, which have none. */
+	let detail = $state.raw<Track | null>(null);
+	let detailRequest = 0;
+	function loadDetail(id: string) {
+		const mine = ++detailRequest;
+		void trackService.findOne(id).then((found) => {
+			if (mine === detailRequest && found) detail = found;
+		});
+	}
+	$effect(() => {
+		const id = trackId;
+		detail = null;
+		if (!id) return;
+		loadDetail(id);
+		const stop = refreshOnLive(live, ['track.indexed'], () => loadDetail(id));
+		return () => {
+			stop();
+			detailRequest++;
+		};
+	});
+
+	const starts = $derived<Start[]>(
+		(detail?.id === trackId ? (detail.performances ?? []) : []).map((p) => ({
+			seconds: p.startOffsetSeconds,
+			name: tuneName(p)
+		}))
+	);
+	const duration = $derived(
+		player.duration > 0
+			? player.duration
+			: (player.track?.durationSeconds ??
+					(detail?.id === trackId ? detail.durationSeconds : 0) ??
+					0)
+	);
 
 	async function copyLinkAtCurrentTime() {
 		if (!player.source) return;
@@ -69,8 +119,8 @@
 	aria-label="player"
 	class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 shadow-[0_-2px_12px_rgb(0_0_0/0.12)] backdrop-blur"
 >
-	<!-- On small screens, the progress is a thin bar along the top edge -->
-	<div class="h-0.5 bg-line sm:hidden" aria-hidden="true">
+	<!-- On phones, the progress is a thin line along the top edge, in place of the waveform -->
+	<div class="h-0.5 bg-line sm:hidden" aria-hidden="true" data-testid="phone-progress">
 		<div
 			class="h-full bg-accent"
 			style:width="{player.progressOf(player.source?.trackId ?? '') * 100}%"
@@ -111,19 +161,21 @@
 			<span class="w-12 text-right text-xs tabular-nums text-accent-ink" data-testid="elapsed">
 				{formatTime(player.currentTime)}
 			</span>
-			<input
-				type="range"
-				aria-label="seek"
-				class="h-1 min-w-0 flex-1 cursor-pointer accent-accent"
-				min="0"
-				max={player.duration || 0}
-				step="0.1"
-				value={player.currentTime}
-				disabled={!player.duration}
-				oninput={(e) => player.seek(Number(e.currentTarget.value))}
-			/>
+			<div class="min-w-0 flex-1">
+				<Waveform
+					compact
+					peaks={waveformWatch.peaks}
+					label={title}
+					name="Seek"
+					valuetext={seekValueText(player.currentTime, duration, starts)}
+					progress={duration > 0 ? player.currentTime / duration : 0}
+					{duration}
+					starts={starts.map((s) => s.seconds)}
+					onseek={(fraction) => player.seek(fraction * duration)}
+				/>
+			</div>
 			<span class="w-12 text-xs tabular-nums text-ink-muted" data-testid="duration">
-				{formatTime(player.duration)}
+				{formatTime(duration)}
 			</span>
 		</div>
 
@@ -149,16 +201,47 @@
 		</div>
 
 		<div class="flex min-w-0 flex-1 items-center gap-3 sm:w-64 sm:flex-none">
-			<div
-				class="h-10 w-10 shrink-0 rounded-sm"
-				style:background-image={artworkGradient(player.source?.trackId ?? '')}
-				aria-hidden="true"
-			></div>
+			{#if trackId}
+				<!-- The title's link opens the same page: a second stop for the same target would only be noise -->
+				<a
+					href={resolve('/tracks/[id]', { id: trackId })}
+					tabindex="-1"
+					aria-hidden="true"
+					data-testid="player-artwork"
+					class="block h-10 w-10 shrink-0 rounded-sm"
+					style:background-image={artworkGradient(trackId)}
+				></a>
+			{/if}
 			<div class="min-w-0 leading-tight">
 				{#if owner}
 					<p class="truncate text-xs text-ink-muted" data-testid="player-owner">{owner}</p>
 				{/if}
-				<p class="truncate text-sm font-medium" data-testid="player-title">{title}</p>
+				<p class="truncate text-sm font-medium" data-testid="player-title">
+					{#if trackId}
+						<a
+							href={resolve('/tracks/[id]', { id: trackId })}
+							class="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+						>
+							{title}
+						</a>
+					{:else}
+						{title}
+					{/if}
+				</p>
+				{#if artist}
+					<p class="truncate text-xs text-ink-muted" data-testid="player-artist">
+						{#if artistId}
+							<a
+								href={resolve(`/artists/${encodeURIComponent(artistId)}` as '/')}
+								class="rounded-sm hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+							>
+								{artist}
+							</a>
+						{:else}
+							{artist}
+						{/if}
+					</p>
+				{/if}
 				{#if unplayable}
 					<p role="status" class="truncate text-xs text-danger" data-testid="player-unplayable">
 						This audio cannot be played yet.

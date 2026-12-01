@@ -286,15 +286,16 @@ test('seek with the progress control', async ({ page }) => {
 	await page.goto('/tracks');
 	await playTrack(page, 'Knees Up');
 	await metadataLoaded(page);
+	const slider = playerBar(page).getByRole('slider', { name: 'Seek' });
+	const box = await slider.boundingBox();
 
-	await playerBar(page).getByRole('slider', { name: 'seek' }).fill('100');
+	await slider.click({ position: { x: box.width / 2, y: box.height / 2 } });
 
 	await expect.poll(() => audioTime(page)).toBeGreaterThanOrEqual(100);
 	expect(await audioTime(page)).toBeLessThan(110);
 });
 
-// Rows show no waveform: seeking by waveform returns with the player bar's waveform (spec "The player bar shows the
-// waveform"); until then the bar's seek slider above is the way to seek.
+// Rows show no waveform: the player bar's and the Track page's are the places to seek (see player-waveform.test.js).
 test('a row shows no waveform', async ({ page }) => {
 	await page.goto('/tracks');
 

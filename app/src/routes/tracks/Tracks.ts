@@ -31,6 +31,8 @@ export interface Track {
 	/** Absent when the track has none. */
 	description?: string | null;
 	artist?: string | null;
+	/** The Artist's id: the API does not send it yet, so a name links to the Artist page only when it is there. */
+	artistId?: string | null;
 	album?: string | null;
 	/** Null for a Catalogue Track, which has no audio yet. */
 	format: string;
