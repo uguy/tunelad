@@ -26,6 +26,6 @@
 
 ## 6. Finish
 
-- [ ] 6.1 Run `./mvnw clean verify`
+- [x] 6.1 Run `./mvnw clean verify`
 - [x] 6.2 Update README.adoc features if user-visible
-- [ ] 6.3 Open a PR titled `feat(infrastructure): profile the application and the identification sidecar with pyroscope`
+- [x] 6.3 Open a PR titled `feat(infrastructure): profile the application and the identification sidecar with pyroscope`
