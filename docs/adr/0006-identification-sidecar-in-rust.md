@@ -16,7 +16,7 @@ The sidecar that runs Cadence's recognition engine for Identification was a Node
 ## Consequences
 
 - **The open-ended pass is about 30 % slower than the WASM** (the query kernel is scalar, where the WASM was built with SIMD). A SIMD kernel could follow if long recordings make it matter; it must keep the results identical.
-- The image installs ffmpeg and the CA certificates (for the tune index download). The CI job `sidecar` runs `cargo fmt --check`, `clippy -D warnings`, `cargo test --locked` and builds the image.
+- The image installs ffmpeg and the CA certificates (for the tune index download). The CI Maven build runs `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked` and builds the image.
 
 ## Considered: decoding in process
 
