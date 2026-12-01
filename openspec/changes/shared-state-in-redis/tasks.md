@@ -31,12 +31,12 @@
 
 ## 5. Monitoring
 
-- [ ] 5.1 Traces: Redis commands are client spans with `db.system=redis`, `peer.service=valkey`, no keys or values; test with an in-memory span exporter that a login and a publish produce them
-- [ ] 5.2 Envelope with `traceparent` on the live channel; `RedisLiveBus` continues the trace on delivery; test that publisher and subscriber spans share a trace id across two contexts
-- [ ] 5.3 Collector: switch to the contrib image, add the `redis` receiver for `valkey:6379` to the metrics pipeline; check the metrics reach Prometheus
+- [x] 5.1 Traces: Redis commands are client spans with `db.system=redis`, `peer.service=valkey`, no keys or values; test with an in-memory span exporter that a login and a publish produce them
+- [x] 5.2 Envelope with `traceparent` on the live channel; `RedisLiveBus` continues the trace on delivery; test that publisher and subscriber spans share a trace id across two contexts
+- [x] 5.3 Collector: switch to the contrib image, add the `redis` receiver for `valkey:6379` to the metrics pipeline; check the metrics reach Prometheus
 - [ ] 5.4 Dashboards: Valkey row in `services.json`, `live.json` on Valkey instead of NATS; check by hand that the service map shows `tunelad → valkey` with two replicas
-- [ ] 5.5 Amend ADR 0007 (or 0010) with the Valkey spans, envelope and receiver
-- [ ] 5.6 Commit: `feat(infrastructure): trace and measure valkey in the observability stack`
+- [x] 5.5 Amend ADR 0007 (or 0010) with the Valkey spans, envelope and receiver
+- [x] 5.6 Commit: `feat(infrastructure): trace and measure valkey in the observability stack`
 
 ## 6. Verify and ship
 

@@ -7,6 +7,7 @@ import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.data.redis.listener.PatternTopic;
 import org.springframework.data.redis.listener.ReactiveRedisMessageListenerContainer;
 import org.tunelad.AbstractApiTest;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -20,7 +21,7 @@ abstract class AbstractLiveTest extends AbstractApiTest {
 
     private final List<LiveStream> streams = new ArrayList<>();
 
-    /** A message as it travelled on Redis. */
+    /** A message as it travelled on Redis, taken out of its envelope. */
     protected record Published(String subject, String body) {
     }
 
@@ -40,10 +41,15 @@ abstract class AbstractLiveTest extends AbstractApiTest {
                     })
                     .next()
                     .block(Duration.ofSeconds(10));
-            return message == null ? null : new Published(message.getChannel(), message.getMessage());
+            return message == null ? null : new Published(message.getChannel(), bodyOf(message.getMessage()));
         } finally {
             listeners.destroy();
         }
+    }
+
+    /** The live event inside the envelope a message travels in. */
+    private String bodyOf(String message) {
+        return JsonMapper.shared().readTree(message).path("body").asString();
     }
 
     /** Opens the live stream, anonymously when the token is null; closed after the test. */

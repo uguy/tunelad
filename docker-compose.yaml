@@ -161,14 +161,20 @@ services:
   # from the traces and remote-writes them to Prometheus, which feeds Grafana's service map and the Services dashboard.
   # They talk to each other by service name over the compose network: only the collector's OTLP ports and the UIs are published.
   otel-collector:
-    image: otel/opentelemetry-collector:0.165.0
+    # The contrib distribution: the redis receiver (Valkey's metrics) is not in the core one
+    image: otel/opentelemetry-collector-contrib:0.165.0
     command: ['--config=/etc/otelcol/config.yml']
     volumes:
       - ./docker/observability/otel-collector.yml:/etc/otelcol/config.yml:ro
     depends_on:
-      - tempo
-      - loki
-      - prometheus
+      tempo:
+        condition: service_started
+      loki:
+        condition: service_started
+      prometheus:
+        condition: service_started
+      valkey:
+        condition: service_healthy
     ports:
       - '4317:4317' # OTLP/gRPC
       - '4318:4318' # OTLP/HTTP, what the application uses
