@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import org.tunelad.search.event.TrackIndexed;
 import org.tunelad.search.event.TrackUnindexed;
 import org.tunelad.track.event.AlbumChanged;
+import org.tunelad.track.event.AlbumDeleted;
 import org.tunelad.track.event.CatalogueTrackAdded;
 import org.tunelad.track.event.NewTrackSaved;
 import org.tunelad.track.event.TrackDeleted;
@@ -52,6 +53,13 @@ class SearchProjection {
     void on(AlbumChanged event) {
         searchAlbums.save(event.album()).block();
         log.debug("Album {} is searchable", event.albumId());
+    }
+
+    /** Idempotent: deleting a copy that is already gone does nothing. */
+    @ApplicationModuleListener
+    void on(AlbumDeleted event) {
+        searchAlbums.delete(event.albumId()).block();
+        log.debug("Album {} is no longer searchable", event.albumId());
     }
 
     @ApplicationModuleListener

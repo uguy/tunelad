@@ -179,7 +179,7 @@ class DbTracks implements Tracks {
 
     @Override
     public Flux<Track> findByAlbumId(String albumId) {
-        return client.sql("SELECT id FROM track_tracks WHERE album_id = :album ORDER BY album_position")
+        return client.sql("SELECT id FROM track_tracks WHERE album_id = :album ORDER BY album_position NULLS LAST, created_at, id")
                 .bind("album", albumId).map(row -> row.get("id", String.class)).all().collectList()
                 .flatMapMany(ids -> hydrate(trackRepository.findAllById(ids)).collectMap(Track::getId)
                         .flatMapMany(byId -> Flux.fromIterable(ids).map(byId::get)));
@@ -210,6 +210,55 @@ class DbTracks implements Tracks {
     public Mono<Track> findByIdForUpdate(String id) {
         return client.sql("SELECT id FROM track_tracks WHERE id = :id FOR UPDATE").bind("id", id).fetch().first()
                 .then(Mono.defer(() -> findById(id)));
+    }
+
+    @Override
+    public Mono<Void> lock(java.util.Collection<String> ids) {
+        return ids.isEmpty() ? Mono.empty()
+                : client.sql("SELECT id FROM track_tracks WHERE id IN (:ids) ORDER BY id FOR UPDATE").bind("ids", ids).fetch().all().then();
+    }
+
+    /** Positions are unique per Album at every statement, so they go through a range nobody holds, then come back. */
+    private static final int PARKING = 1_000_000;
+
+    @Override
+    public Mono<Void> place(String albumId, List<String> trackIds) {
+        if (trackIds.isEmpty()) {
+            return Mono.empty();
+        }
+        // The Tracks of the Album that are listed move out of the way of one another, then to their place
+        return Flux.fromIterable(java.util.stream.IntStream.range(0, trackIds.size()).boxed().toList())
+                .concatMap(i -> client.sql("""
+                                UPDATE track_tracks SET album_id = :album, album_position = :position,
+                                    album = CASE WHEN catalogue THEN album ELSE (SELECT title FROM track_albums WHERE id = :album) END
+                                WHERE id = :id""")
+                        .bind("album", albumId).bind("position", PARKING + i + 1).bind("id", trackIds.get(i)).then())
+                .then(client.sql("UPDATE track_tracks SET album_position = album_position - :parking WHERE album_id = :album AND album_position > :parking")
+                        .bind("parking", PARKING).bind("album", albumId).then());
+    }
+
+    @Override
+    public Mono<Void> release(java.util.Collection<String> trackIds) {
+        return trackIds.isEmpty() ? Mono.empty()
+                : client.sql("UPDATE track_tracks SET album_id = NULL, album_position = NULL, album = NULL WHERE id IN (:ids)")
+                .bind("ids", trackIds).then();
+    }
+
+    @Override
+    public Mono<Void> renumber(String albumId) {
+        return client.sql("""
+                        UPDATE track_tracks t SET album_position = o.rn + :parking
+                        FROM (SELECT id, row_number() OVER (ORDER BY album_position NULLS LAST, created_at, id) AS rn
+                              FROM track_tracks WHERE album_id = :album) o WHERE t.id = o.id""")
+                .bind("parking", PARKING).bind("album", albumId).then()
+                .then(client.sql("UPDATE track_tracks SET album_position = album_position - :parking WHERE album_id = :album")
+                        .bind("parking", PARKING).bind("album", albumId).then());
+    }
+
+    @Override
+    public Mono<Void> renameAlbum(String albumId, String title) {
+        return client.sql("UPDATE track_tracks SET album = :title WHERE album_id = :album AND NOT catalogue")
+                .bind("title", title).bind("album", albumId).then();
     }
 
     @Override

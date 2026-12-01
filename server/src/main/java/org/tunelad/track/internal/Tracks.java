@@ -23,7 +23,7 @@ public interface Tracks {
 	/** The id of the oldest Track whose audio has this SHA-256, except {@code exceptId}; empty when there is none. */
 	Mono<String> findIdByContentHash(String contentHash, String exceptId);
 
-	/** The tracks of the album, ordered by position. */
+	/** The tracks of the album, ordered by position (those with none last, by age). */
 	Flux<Track> findByAlbumId(String albumId);
 
 	/** The Catalogue Tracks of the Artist, by Album then position. */
@@ -51,4 +51,22 @@ public interface Tracks {
 	Flux<Track> findAllById(java.util.Collection<String> ids);
 
 	Mono<Void> delete(Track track);
+
+	/** Locks the rows of the tracks with these ids until the transaction ends, in id order; ids that match none are ignored. */
+	Mono<Void> lock(java.util.Collection<String> ids);
+
+	/**
+	 * Puts exactly these tracks on the Album in this order, at positions 1 to n, whatever Album they were on, and gives
+	 * them its title as their album. Tracks of the Album not listed are not touched: the list is the Album's whole order.
+	 */
+	Mono<Void> place(String albumId, java.util.List<String> trackIds);
+
+	/** Takes the tracks off their Albums, leaving them with no Album, place or album title. */
+	Mono<Void> release(java.util.Collection<String> trackIds);
+
+	/** Closes the gaps in the positions of the Album's tracks: 1 to n in their order, tracks with no place last. */
+	Mono<Void> renumber(String albumId);
+
+	/** Gives the Album's tracks with audio this album title. */
+	Mono<Void> renameAlbum(String albumId, String title);
 }

@@ -35,6 +35,7 @@ import org.tunelad.track.command.AttachAudio;
 import org.tunelad.track.command.DeleteTrackCommand;
 import org.tunelad.track.command.PerformanceInput;
 import org.tunelad.track.command.UpdateTrackCommand;
+import org.tunelad.track.internal.TrackBatchService;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -51,6 +52,8 @@ public class TrackController {
     private static final int MAX_LIMIT = 100;
 
     private final TrackService service;
+
+    private final TrackBatchService batch;
 
     private final CurrentAccount currentAccount;
 
@@ -224,6 +227,24 @@ public class TrackController {
                 .map(account -> new UpdateTrackCommand(id, edit.title(), edit.artist(), edit.album(),
                         edit.description(), edit.performances(), account))
                 .flatMap(service::execute);
+    }
+
+    @PatchMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Set the artist of several tracks",
+            description = "Gives each of the tracks the artist of this name, found ignoring case and surrounding whitespace or created on first use, "
+                    + "in one transaction. Each track must be one the account may change (its owner, or an administrator; a catalogue track is "
+                    + "open to any account), otherwise the whole request is refused and no track changes. An id named twice counts once.",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "204", description = "Artist set", content = @Content),
+            @ApiResponse(responseCode = "400", description = "The artist is blank, or a track id is", content = @Content),
+            @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content),
+            @ApiResponse(responseCode = "403", description = "A track is not the account's to change, or a browser session request without a valid CSRF token", content = @Content),
+            @ApiResponse(responseCode = "404", description = "A track was not found", content = @Content)
+    })
+    public Mono<Void> setArtist(@RequestBody TracksArtistEdit edit) {
+        return authenticatedAccount().flatMap(account -> batch.setArtist(edit.trackIds(), edit.artist(), account));
     }
 
     @DeleteMapping(value = "{id}")

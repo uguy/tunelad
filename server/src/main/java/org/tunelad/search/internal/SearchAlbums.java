@@ -41,6 +41,10 @@ class SearchAlbums {
                 .map(SearchAlbums::toAlbum).one();
     }
 
+    Mono<Void> delete(String id) {
+        return client.sql("DELETE FROM search_albums WHERE id = :id").bind("id", id).then();
+    }
+
     Mono<Void> deleteAll() {
         return client.sql("DELETE FROM search_albums").then();
     }

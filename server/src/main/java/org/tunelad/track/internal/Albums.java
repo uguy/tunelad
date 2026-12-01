@@ -35,4 +35,19 @@ public interface Albums {
 
 	/** The albums of the Artist, newest release first (those without a date last), then by title. */
 	Flux<Album> findAllByArtist(String artistId);
+
+	/**
+	 * Replaces the title, Artist (null for none), release date and description, all declared by an Account: a date or
+	 * description that is unchanged keeps the source that found it.
+	 */
+	Mono<Void> update(String id, String title, String artistId, java.time.LocalDate releaseDate, String description);
+
+	/** Sets the cover, declared (an Account's). */
+	Mono<Void> setCover(String id, String coverUrl);
+
+	/** Leaves the Album without a cover or a source for it. */
+	Mono<Void> clearCover(String id);
+
+	/** Deletes the Album; none of its Tracks may be on it any more. */
+	Mono<Void> delete(String id);
 }

@@ -12,6 +12,7 @@ import org.tunelad.playlist.event.PlaylistChanged;
 import org.tunelad.search.event.TrackIndexed;
 import org.tunelad.set.event.SetChanged;
 import org.tunelad.track.event.AlbumChanged;
+import org.tunelad.track.event.AlbumDeleted;
 import org.tunelad.track.event.ArtistChanged;
 import org.tunelad.track.event.NewTrackSaved;
 import org.tunelad.track.event.TrackDeleted;
@@ -116,6 +117,12 @@ class LiveBridge {
     /** The Album's id: the browser refetches the Albums, which are public. */
     @ApplicationModuleListener
     void on(AlbumChanged event) {
+        publishToEveryone("album.changed", event.albumId());
+    }
+
+    /** The deleted Album's id: the browser refetches the Albums, which are public, and no longer finds it. */
+    @ApplicationModuleListener
+    void on(AlbumDeleted event) {
         publishToEveryone("album.changed", event.albumId());
     }
 

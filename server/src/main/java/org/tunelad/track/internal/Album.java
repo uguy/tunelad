@@ -41,4 +41,10 @@ public class Album {
 
     /** The source that found the description; null when an Account set it (declared) or there is none. */
     private String descriptionSource;
+
+    /** Not columns: counted from the Tracks when the Album is loaded. */
+    @Transient
+    private long trackCount;
+    @Transient
+    private long playableTrackCount;
 }

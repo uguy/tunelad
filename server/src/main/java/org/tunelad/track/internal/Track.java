@@ -99,4 +99,12 @@ public class Track {
     public boolean isChangeableBy(AccountRef account) {
         return account.admin() || (owner != null && owner.id().equals(account.id()));
     }
+
+    /**
+     * Whether the account may put the track on an Album, take it off one, or give it an Artist: those who may change
+     * it, and anyone for a Catalogue Track, a place on an Album that has no owner and no audio.
+     */
+    public boolean isArrangeableBy(AccountRef account) {
+        return catalogue && owner == null || isChangeableBy(account);
+    }
 }

@@ -11,6 +11,7 @@ import reactor.core.publisher.Mono;
 
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
@@ -104,17 +105,65 @@ class DbAlbums implements Albums {
         return hydrate(repository.findAllByTune(tuneId));
     }
 
-    /** Loads the Artists of all the albums with one query. */
+    @Override
+    public Mono<Void> update(String id, String title, String artistId, LocalDate releaseDate, String description) {
+        var spec = client.sql("""
+                        UPDATE track_albums SET title = :title, artist_id = :artist,
+                            release_date_source = CASE WHEN release_date IS NOT DISTINCT FROM CAST(:date AS DATE) THEN release_date_source ELSE NULL END,
+                            release_date = :date,
+                            description_source = CASE WHEN description IS NOT DISTINCT FROM CAST(:description AS TEXT) THEN description_source ELSE NULL END,
+                            description = :description, version = version + 1
+                        WHERE id = :id""")
+                .bind("id", id).bind("title", title);
+        spec = artistId == null ? spec.bindNull("artist", String.class) : spec.bind("artist", artistId);
+        spec = releaseDate == null ? spec.bindNull("date", LocalDate.class) : spec.bind("date", releaseDate);
+        spec = description == null ? spec.bindNull("description", String.class) : spec.bind("description", description);
+        return spec.then();
+    }
+
+    @Override
+    public Mono<Void> setCover(String id, String coverUrl) {
+        return client.sql("UPDATE track_albums SET cover_url = :url, cover_source = NULL, version = version + 1 WHERE id = :id")
+                .bind("url", coverUrl).bind("id", id).then();
+    }
+
+    @Override
+    public Mono<Void> clearCover(String id) {
+        return client.sql("UPDATE track_albums SET cover_url = NULL, cover_source = NULL, version = version + 1 WHERE id = :id")
+                .bind("id", id).then();
+    }
+
+    @Override
+    public Mono<Void> delete(String id) {
+        return client.sql("DELETE FROM track_albums WHERE id = :id").bind("id", id).then();
+    }
+
+    private record Counts(long tracks, long playable) {
+    }
+
+    /** Loads the Artists and the Track counts of all the albums with one query each. */
     private Flux<Album> hydrate(Flux<Album> found) {
         return found.collectList().flatMapMany(list -> {
             if (list.isEmpty()) {
                 return Flux.empty();
             }
             var artistIds = list.stream().map(Album::getArtistId).filter(Objects::nonNull).distinct().toList();
-            return artists.findAllById(artistIds).collectMap(Artist::id, Function.identity()).flatMapMany(byId -> {
-                list.forEach(album -> album.setArtist(byId.get(album.getArtistId())));
-                return Flux.fromIterable(list);
-            });
+            return Mono.zip(artists.findAllById(artistIds).collectMap(Artist::id, Function.identity()),
+                            client.sql("SELECT album_id, count(*) AS tracks, count(*) FILTER (WHERE NOT catalogue) AS playable "
+                                            + "FROM track_tracks WHERE album_id IN (:ids) GROUP BY album_id")
+                                    .bind("ids", list.stream().map(Album::getId).toList())
+                                    .map(row -> Map.entry(row.get("album_id", String.class),
+                                            new Counts(row.get("tracks", Long.class), row.get("playable", Long.class))))
+                                    .all().collectMap(Map.Entry::getKey, Map.Entry::getValue))
+                    .flatMapMany(loaded -> {
+                        list.forEach(album -> {
+                            album.setArtist(loaded.getT1().get(album.getArtistId()));
+                            var counts = loaded.getT2().get(album.getId());
+                            album.setTrackCount(counts == null ? 0 : counts.tracks());
+                            album.setPlayableTrackCount(counts == null ? 0 : counts.playable());
+                        });
+                        return Flux.fromIterable(list);
+                    });
         });
     }
 }
