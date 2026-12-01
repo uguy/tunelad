@@ -7,6 +7,7 @@ pub mod config;
 pub mod followed;
 pub mod identifier;
 pub mod index;
+pub mod profiling;
 pub mod query;
 pub mod recognition;
 pub mod segmenter;

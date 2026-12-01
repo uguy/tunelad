@@ -1,7 +1,7 @@
 use identification::config::Config;
 use identification::identifier::Identifier;
 use identification::server::{router, AppState};
-use identification::{index, telemetry};
+use identification::{index, profiling, telemetry};
 use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::Arc;
@@ -123,9 +123,11 @@ fn main() {
     }
     // before the runtime: the exporters build blocking HTTP clients
     let telemetry = telemetry::init();
+    let profiler = profiling::start();
     let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().expect("a tokio runtime");
     let code = runtime.block_on(run(config));
     runtime.shutdown_timeout(Duration::from_secs(5));
+    profiler.shutdown();
     telemetry.shutdown();
     std::process::exit(code);
 }
