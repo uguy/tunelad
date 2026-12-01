@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import TrackService, {
 	checkFile,
 	MAX_FILE_SIZE,
@@ -202,5 +202,30 @@ describe('TrackService.findReview', () => {
 		const service = new TrackService(async () => new Response(null, { status: 500 }));
 
 		await expect(service.findReview()).rejects.toThrow();
+	});
+});
+
+describe('setArtist', () => {
+	// The API client reads the CSRF cookie, and the server project has no document
+	beforeEach(() => vi.stubGlobal('document', { cookie: '' }));
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('patches the tracks with the artist', async () => {
+		const fetchFunc = vi.fn(async () => new Response(null, { status: 204 }));
+
+		await new TrackService(fetchFunc as unknown as typeof fetch).setArtist(['a', 'b'], 'Dervish');
+
+		const [url, init] = fetchFunc.mock.calls[0] as unknown as [string, RequestInit];
+		expect(url).toBe('/api/tracks');
+		expect(init.method).toBe('PATCH');
+		expect(JSON.parse(String(init.body))).toEqual({ trackIds: ['a', 'b'], artist: 'Dervish' });
+	});
+
+	it('throws a TrackChangeError carrying the status when refused', async () => {
+		const fetchFunc = vi.fn(async () => new Response(null, { status: 403 }));
+
+		await expect(
+			new TrackService(fetchFunc as unknown as typeof fetch).setArtist(['a'], 'Dervish')
+		).rejects.toMatchObject({ status: 403 });
 	});
 });

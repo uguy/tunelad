@@ -14,6 +14,7 @@
 	import SelectionBar from '#lib/ui/SelectionBar.svelte';
 	import ViewSwitch from '#lib/ui/ViewSwitch.svelte';
 	import { Selection } from '#lib/selection.svelte.js';
+	import SelectionActions from './component/SelectionActions.svelte';
 
 	import TrackService, { type Track } from './Tracks.js';
 
@@ -164,7 +165,11 @@
 
 	<!-- The action bar takes the toolbar's place while Tracks are selected -->
 	{#if selection.count > 0}
-		<SelectionBar {selection} />
+		<SelectionBar {selection}>
+			{#snippet actions()}
+				<SelectionActions {selection} {tracks} onchanged={() => void list.reload()} />
+			{/snippet}
+		</SelectionBar>
 	{:else}
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<button

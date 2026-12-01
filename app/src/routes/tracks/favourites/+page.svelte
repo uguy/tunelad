@@ -6,6 +6,7 @@
 	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
 	import SelectionBar from '#lib/ui/SelectionBar.svelte';
 	import { Selection } from '#lib/selection.svelte.js';
+	import SelectionActions from '../component/SelectionActions.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import { favourites } from '#lib/favourites.svelte.js';
 	import { PagedList } from '#lib/paging.svelte.js';
@@ -58,7 +59,13 @@
 			<a href={resolve('/tracks')} class="btn-accent mt-4">Browse tracks</a>
 		</EmptyState>
 	{:else if list.status !== 'loading' || shown.length > 0}
-		{#if selection.count > 0}<SelectionBar {selection} />{/if}
+		{#if selection.count > 0}
+			<SelectionBar {selection}>
+				{#snippet actions()}
+					<SelectionActions {selection} tracks={shown} onchanged={() => void list.reload()} />
+				{/snippet}
+			</SelectionBar>
+		{/if}
 		<TrackList tracks={shown} {selection} />
 		<InfiniteScroll {list} label="favourites" />
 	{/if}

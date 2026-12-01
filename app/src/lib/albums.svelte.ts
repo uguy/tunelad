@@ -13,6 +13,8 @@ export interface Album {
 	coverUrl?: string | null;
 	/** An ISO date, absent when unknown. */
 	releaseDate?: string | null;
+	/** How many tracks it holds, Catalogue Tracks included; set in a list. */
+	trackCount?: number;
 	/** In album order, Catalogue Tracks included; empty in a list. */
 	tracks?: Track[];
 }
@@ -26,18 +28,37 @@ export interface AlbumInput {
 
 /** The server refused a request about albums; `status` is its HTTP status. */
 export class AlbumError extends Error {
-	constructor(readonly status: number) {
+	constructor(
+		readonly status: number,
+		message?: string
+	) {
 		super(
-			status === 400
-				? 'An album needs a title and an artist.'
-				: status === 401
-					? 'Your session has expired. Log in again to create albums.'
-					: status === 403
-						? 'You may not create this album. Reload the page and try again.'
-						: status === 404
-							? 'This album no longer exists.'
-							: `The server refused the request (${status}).`
+			message ??
+				(status === 400
+					? 'An album needs a title and an artist.'
+					: status === 401
+						? 'Your session has expired. Log in again to create albums.'
+						: status === 403
+							? 'You may not create this album. Reload the page and try again.'
+							: status === 404
+								? 'This album no longer exists.'
+								: `The server refused the request (${status}).`)
 		);
+	}
+}
+
+function addTracksMessage(status: number): string | undefined {
+	switch (status) {
+		case 401:
+			return 'Your session has expired. Log in again to add tracks to an album.';
+		case 403:
+			return 'You may not change one of these tracks.';
+		case 404:
+			return 'This album or one of the tracks no longer exists.';
+		case 400:
+			return 'Those tracks cannot be added to an album.';
+		default:
+			return undefined;
 	}
 }
 
@@ -101,6 +122,22 @@ export class AlbumService {
 		});
 		if (!res.ok) throw new AlbumError(res.status);
 		return res.json();
+	}
+
+	/**
+	 * Appends the tracks to the album, in the given order: all of them or none. A 403 means a track is not the
+	 * account's to change; the response does not say which.
+	 */
+	async addTracks(id: string, trackIds: string[]): Promise<void> {
+		const res = await api.request(
+			this.#request,
+			'POST',
+			`albums/${encodeURIComponent(id)}/tracks`,
+			{
+				trackIds
+			}
+		);
+		if (!res.ok) throw new AlbumError(res.status, addTracksMessage(res.status));
 	}
 
 	/** The albums a tune appears on; empty when the list cannot be had. */

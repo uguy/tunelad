@@ -192,6 +192,12 @@ export default class TrackService {
 		return await res.json();
 	}
 
+	/** Gives the Artist of that name to every track, in one change: all of them or none. Throws a {@link TrackChangeError}. */
+	async setArtist(trackIds: string[], artist: string): Promise<void> {
+		const res = await api.request(this.#fetchFunc, 'PATCH', 'tracks', { trackIds, artist });
+		if (!res.ok) throw new TrackChangeError(res.status);
+	}
+
 	/** Asks the server to hear the track's audio again; throws a {@link TrackChangeError} if refused. */
 	async identify(id: string): Promise<void> {
 		const res = await api.request(

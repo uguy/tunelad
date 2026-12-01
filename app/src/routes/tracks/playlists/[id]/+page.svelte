@@ -11,6 +11,7 @@
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import SelectionBar from '#lib/ui/SelectionBar.svelte';
 	import { Selection } from '#lib/selection.svelte.js';
+	import SelectionActions from '../../component/SelectionActions.svelte';
 	import { toast } from '#lib/ui/toast.svelte.js';
 	import { player } from '#lib/player.svelte.js';
 	import { PlaylistError, playlists, type Playlist } from '#lib/playlists.svelte.js';
@@ -236,7 +237,13 @@
 				with the “Add to playlist” button.
 			</EmptyState>
 		{:else}
-			{#if selection.count > 0}<SelectionBar {selection} />{/if}
+			{#if selection.count > 0}
+				<SelectionBar {selection}>
+					{#snippet actions()}
+						<SelectionActions {selection} tracks={playlist?.tracks ?? []} onchanged={load} />
+					{/snippet}
+				</SelectionBar>
+			{/if}
 			<PlaylistTracks
 				{selection}
 				tracks={playlist.tracks}

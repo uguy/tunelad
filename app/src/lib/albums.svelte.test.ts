@@ -195,3 +195,32 @@ describe('AlbumsState', () => {
 		vi.useRealTimers();
 	});
 });
+
+describe('AlbumService.addTracks', () => {
+	it('posts the ids in order to the album', async () => {
+		const { fetchFunc, calls } = server(() => new Response(null, { status: 204 }));
+		let body = '';
+		const spy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+			body = String(init?.body);
+			return fetchFunc(input, init);
+		}) as unknown as typeof fetch;
+
+		await new AlbumService(spy).addTracks('a/1', ['t2', 't1']);
+
+		expect(calls).toEqual(['POST /api/albums/a%2F1/tracks']);
+		expect(JSON.parse(body)).toEqual({ trackIds: ['t2', 't1'] });
+	});
+
+	it.each([
+		[403, /may not change/],
+		[404, /no longer exists/],
+		[401, /Log in again/]
+	])('explains a %i', async (status, message) => {
+		const { fetchFunc } = server(() => new Response(null, { status }));
+
+		const failure = new AlbumService(fetchFunc).addTracks('a', ['t']);
+
+		await expect(failure).rejects.toThrow(message);
+		await expect(failure).rejects.toBeInstanceOf(AlbumError);
+	});
+});
