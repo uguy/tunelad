@@ -16,7 +16,10 @@ spring:
           issuer-uri: http://keycloak.localhost/realms/tunelad
 server:
   # Traefik terminates the browser's request: redirects and login callbacks use its host
-  forward-headers-strategy: framework
+  request:
+    header:
+      forwarded:
+        strategy: framework
 tunelad:
   identification:
     # The replicas of the sidecar, found by DNS and balanced per request

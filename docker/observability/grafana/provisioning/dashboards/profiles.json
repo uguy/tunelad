@@ -1,0 +1,157 @@
+{
+  "uid": "tunelad-profiles",
+  "title": "Tune Lad - Profiles",
+  "description": "Continuous profiles (Grafana Pyroscope) of the application and the identification sidecar. The sidecar has CPU profiles only; the application has CPU or wall-clock time (TUNELAD_PROFILING_EVENT) and allocations.",
+  "tags": [
+    "tunelad",
+    "pyroscope"
+  ],
+  "schemaVersion": 41,
+  "editable": false,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "Tune Lad",
+      "tags": [
+        "tunelad"
+      ],
+      "asDropdown": true,
+      "includeVars": false,
+      "keepTime": true,
+      "icon": "external link"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "custom",
+        "query": "tunelad,identification",
+        "current": {
+          "text": "tunelad",
+          "value": "tunelad"
+        },
+        "options": [],
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "profileType",
+        "label": "Profile",
+        "type": "custom",
+        "query": "CPU : process_cpu:cpu:nanoseconds:cpu:nanoseconds,Wall-clock : wall:wall:nanoseconds:wall:nanoseconds,Allocated bytes : memory:alloc_in_new_tlab_bytes:bytes:space:bytes,Allocated objects : memory:alloc_in_new_tlab_objects:count:space:bytes",
+        "current": {
+          "text": "CPU",
+          "value": "process_cpu:cpu:nanoseconds:cpu:nanoseconds"
+        },
+        "options": [],
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "instance",
+        "label": "Replica (regex)",
+        "type": "textbox",
+        "query": ".*",
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        },
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Samples over time",
+      "description": "How much of the selected profile each period holds: a spike is where to look in the flame graph below by narrowing the time range.",
+      "datasource": {
+        "type": "grafana-pyroscope-datasource",
+        "uid": "pyroscope"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-pyroscope-datasource",
+            "uid": "pyroscope"
+          },
+          "refId": "A",
+          "queryType": "metrics",
+          "profileTypeId": "$profileType",
+          "labelSelector": "{service_name=\"$service\", instance=~\"$instance\"}",
+          "groupBy": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "flamegraph",
+      "title": "Flame graph",
+      "description": "Where the selected profile is spent, by call stack. Wall-clock profiles (application only, started with TUNELAD_PROFILING_EVENT=wall) show time blocked, such as a blocking call on an event-loop thread.",
+      "datasource": {
+        "type": "grafana-pyroscope-datasource",
+        "uid": "pyroscope"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 20
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-pyroscope-datasource",
+            "uid": "pyroscope"
+          },
+          "refId": "A",
+          "queryType": "profile",
+          "profileTypeId": "$profileType",
+          "labelSelector": "{service_name=\"$service\", instance=~\"$instance\"}",
+          "groupBy": []
+        }
+      ]
+    }
+  ]
+}

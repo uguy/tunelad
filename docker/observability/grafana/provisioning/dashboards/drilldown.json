@@ -107,7 +107,14 @@
       },
       "options": {
         "showHeader": true
-      }
+      },
+      "links": [
+        {
+          "title": "Profile of the application",
+          "url": "/d/tunelad-profiles?var-service=tunelad&${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
     },
     {
       "id": 2,
@@ -215,7 +222,14 @@
       },
       "options": {
         "showHeader": true
-      }
+      },
+      "links": [
+        {
+          "title": "Profile of the sidecar",
+          "url": "/d/tunelad-profiles?var-service=identification&${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
     },
     {
       "id": 5,
@@ -251,7 +265,14 @@
       },
       "options": {
         "showHeader": true
-      }
+      },
+      "links": [
+        {
+          "title": "Profile of the application",
+          "url": "/d/tunelad-profiles?var-service=tunelad&${__url_time_range}",
+          "targetBlank": false
+        }
+      ]
     },
     {
       "id": 6,

@@ -115,6 +115,25 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-liquibase</artifactId>
 		</dependency>
+		<!-- Continuous profiling with Pyroscope, started by ProfilingConfiguration when tunelad.profiling.server-address is set.
+		     The SDK is the agent's own jar, used as a library (no -javaagent); `otel` tags the profiles with the span ids. -->
+		<dependency>
+			<groupId>io.pyroscope</groupId>
+			<artifactId>agent</artifactId>
+			<version>${pyroscope.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.pyroscope</groupId>
+			<artifactId>otel</artifactId>
+			<version>${pyroscope-otel.version}</version>
+			<exclusions>
+				<!-- Its own, older SDK: the one above is the one to run -->
+				<exclusion>
+					<groupId>io.pyroscope</groupId>
+					<artifactId>agent</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
 		<dependency>
 			<!-- A client span per JDBC statement (Liquibase, the event publication registry), like r2dbc-proxy does for R2DBC -->
 			<groupId>net.ttddyy.observation</groupId>

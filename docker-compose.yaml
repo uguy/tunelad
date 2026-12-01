@@ -36,12 +36,16 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       # The application pushes its metrics every 10 s: the same here, or rate() over a minute finds one sample
       OTEL_METRIC_EXPORT_INTERVAL: '10000'
+      # CPU profiles, under the service's name with the replica's hostname as the `instance` tag
+      PYROSCOPE_SERVER_ADDRESS: http://pyroscope:4040
     volumes:
       - identification-data:/data:ro
     depends_on:
       identification-index:
         condition: service_completed_successfully
       otel-collector:
+        condition: service_started
+      pyroscope:
         condition: service_started
     ports:
       - '8090-8099:8090'
@@ -120,6 +124,9 @@ services:
       SPRING_PROFILES_ACTIVE: compose
       # The buildpack's memory calculator allows Netty only 10 MB of direct memory by default: too little for uploads
       JAVA_TOOL_OPTIONS: -XX:MaxDirectMemorySize=256M
+      # Profiles (CPU and allocations) go to Pyroscope; TUNELAD_PROFILING_EVENT=wall looks for blocked threads instead
+      TUNELAD_PROFILING_SERVER_ADDRESS: http://pyroscope:4040
+      TUNELAD_PROFILING_EVENT: ${TUNELAD_PROFILING_EVENT:-itimer}
     depends_on:
       postgres:
         condition: service_healthy
@@ -130,6 +137,8 @@ services:
       nats:
         condition: service_started
       otel-collector:
+        condition: service_started
+      pyroscope:
         condition: service_started
     labels:
       - traefik.enable=true
@@ -154,6 +163,13 @@ services:
     ports:
       - '4317:4317' # OTLP/gRPC
       - '4318:4318' # OTLP/HTTP, what the application uses
+
+  # Continuous profiling: the application (the Java agent) and the identification sidecar push profiles here; Grafana reads
+  # them, and a span of a trace opens its profile. Ephemeral, like the other backends.
+  pyroscope:
+    image: grafana/pyroscope:2.4.4
+    ports:
+      - '4040:4040'
 
   tempo:
     image: grafana/tempo:2.10.10
@@ -187,6 +203,7 @@ services:
       - tempo
       - loki
       - prometheus
+      - pyroscope
     environment:
       GF_SECURITY_ADMIN_PASSWORD: 'admin'
       GF_USERS_ALLOW_SIGN_UP: 'false'
