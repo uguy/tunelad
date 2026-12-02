@@ -1,6 +1,7 @@
 package org.tunelad;
 
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.tunelad.infrastructure.observability.CollectedSpans;
 
@@ -13,4 +14,9 @@ import org.tunelad.infrastructure.observability.CollectedSpans;
         CollectedSpans.class
 })
 public class TestContainerDefinitions {
+
+    @Bean
+    EventRecorder eventRecorder() {
+        return new EventRecorder();
+    }
 }

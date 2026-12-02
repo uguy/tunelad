@@ -2,15 +2,11 @@ package org.tunelad.tune;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.tunelad.AbstractApiTest;
 import org.tunelad.tune.internal.TuneSource;
-import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Map;
@@ -18,23 +14,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Tests for openspec/specs/tune (the API): one test per spec scenario, named after it. */
-@Import(TuneApiTest.StubSource.class)
+@Import(TuneSourceStubConfiguration.class)
 class TuneApiTest extends AbstractApiTest {
-
-    /** thesession.org knows tune 27, Cooley's, and fails for 500. */
-    @TestConfiguration
-    static class StubSource {
-        @Bean
-        @Primary
-        TuneSource tuneSource() {
-            return id -> switch (id) {
-                case 27 -> Mono.just(new TuneSource.SourceTune(27, "Cooley's", List.of("Cooley's Reel"), null, DanceType.REEL, "Edorian",
-                        "X:1\nT:Cooley's\nM:4/4\nL:1/8\nK:Edor\nEBBA B2 EB|"));
-                case 500 -> Mono.error(new TuneSource.SourceUnavailableException("down", null));
-                default -> Mono.empty();
-            };
-        }
-    }
 
     @Autowired
     TuneSource source;

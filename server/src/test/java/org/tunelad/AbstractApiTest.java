@@ -54,6 +54,9 @@ public abstract class AbstractApiTest {
     @Autowired
     protected DatabaseClient db;
 
+    @Autowired
+    private EventRecorder eventRecorder;
+
     private String defaultSetId;
 
     @BeforeEach
@@ -66,6 +69,7 @@ public abstract class AbstractApiTest {
                 .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(16 * 1024 * 1024))
                 .build();
         awaitModuleListeners();
+        eventRecorder.clear();
         // Empties the tables of every module, whichever owns them; the schema stays, as Liquibase only creates it at startup.
         db.sql("TRUNCATE event_publication, account_accounts, track_tracks, track_performances, track_artists, track_albums, search_tracks, search_albums, media_files, media_covers, favourite_favourites, comment_comments, playlist_playlists, tune_tunes, set_sets CASCADE")
                 .then()
