@@ -5,7 +5,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
@@ -28,7 +27,6 @@ import static org.awaitility.Awaitility.await;
  * Two instances of the application on one database and one Valkey: what the second one raises reaches a browser that is
  * connected to the first. The test's own application is the first instance.
  */
-@Import(CollectedSpans.class)
 class TwoInstancesTest extends AbstractLiveTest {
 
     @Autowired CollectedSpans collected;
