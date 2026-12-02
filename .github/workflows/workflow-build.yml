@@ -85,7 +85,9 @@ jobs:
 
   frontend:
     needs: changes
-    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.frontend == 'true'
+    if: >-
+      needs.changes.outputs.code == 'true' &&
+      (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.server == 'true')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -136,6 +138,23 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - name: Upload SvelteKit build state
+        uses: actions/upload-artifact@v7
+        with:
+          name: sveltekit-build-state
+          path: app/.svelte-kit/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload server frontend resources
+        uses: actions/upload-artifact@v7
+        with:
+          name: server-frontend-resources
+          path: server/target/classes/static/
+          if-no-files-found: error
+          retention-days: 1
+
   frontend-e2e:
     needs: [changes, frontend]
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.frontend == 'true'
@@ -182,6 +201,12 @@ jobs:
           name: frontend-build
           path: app/build
 
+      - name: Download SvelteKit build state
+        uses: actions/download-artifact@v7
+        with:
+          name: sveltekit-build-state
+          path: app/.svelte-kit
+
       - name: End-to-end tests
         env:
           E2E_PREBUILT: 'true'
@@ -196,11 +221,17 @@ jobs:
           retention-days: 7
 
   server:
-    needs: changes
+    needs: [changes, frontend]
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+
+      - name: Download server frontend resources
+        uses: actions/download-artifact@v7
+        with:
+          name: server-frontend-resources
+          path: server/target/classes/static/
 
       - name: Setup Java
         uses: actions/setup-java@v6
