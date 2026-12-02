@@ -4,14 +4,12 @@ import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.trace.SpanKind;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.tunelad.AbstractApiTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** A request that reads the database leaves a client span for the query, which tells the service graph it is PostgreSQL. */
-@Import(CollectedSpans.class)
 class DatabaseSpansTest extends AbstractApiTest {
 
     private static final String BIND_VALUE = "bind-value-that-must-not-leak";

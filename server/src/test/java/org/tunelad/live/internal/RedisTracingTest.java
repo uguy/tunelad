@@ -5,7 +5,6 @@ import io.opentelemetry.api.trace.SpanKind;
 import io.opentelemetry.sdk.trace.data.SpanData;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.tunelad.infrastructure.observability.CollectedSpans;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -19,7 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** The live channel in the traces: spans that name Valkey, an envelope that carries the trace, no content recorded. */
-@Import(CollectedSpans.class)
 class RedisTracingTest extends AbstractLiveTest {
 
     private static final String SECRET = "secret-id-that-must-not-leak";
