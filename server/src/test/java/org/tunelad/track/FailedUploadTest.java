@@ -61,7 +61,7 @@ class FailedUploadTest extends AbstractApiTest {
     void storing_the_audio_fails() {
         mediaStore.failNextStore = true;
 
-        upload(Map.of("title", "Broken", "description", "Storage fails half way"), KNEES_UP_MP3)
+        upload(Map.of("title", "Broken", "description", "Storage fails half way"), FULL_KNEES_UP_MP3)
                 .expectStatus().is5xxServerError();
 
         assertThat(listTracks()).extracting(TrackDTO::title).doesNotContain("Broken");

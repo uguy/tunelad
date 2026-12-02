@@ -112,28 +112,30 @@ class MediaApiTest extends AbstractApiTest {
     }
 
     // --- Requirement: Serve a byte range of a track's audio -----------------------------------
-    // Knees_Up.mp3 is 3,315,251 bytes, stored as chunks of 261,120 bytes.
 
     @Test
     void range_in_the_middle_of_the_file() throws Exception {
         var file = kneesUpBytes();
         var id = uploadKneesUp();
+        int start = file.length / 3;
+        int end = file.length * 2 / 3;
 
-        var body = play(id, "bytes=1000000-1499999")
+        var body = play(id, "bytes=%d-%d".formatted(start, end))
                 .expectStatus().isEqualTo(HttpStatus.PARTIAL_CONTENT)
                 .expectHeader().contentTypeCompatibleWith("audio/mpeg")
-                .expectHeader().valueEquals(HttpHeaders.CONTENT_RANGE, "bytes 1000000-1499999/" + file.length)
-                .expectHeader().contentLength(500000)
+                .expectHeader().valueEquals(HttpHeaders.CONTENT_RANGE,
+                        "bytes %d-%d/%d".formatted(start, end, file.length))
+                .expectHeader().contentLength(end - start + 1)
                 .expectBody(byte[].class).returnResult().getResponseBody();
 
-        assertThat(body).isEqualTo(Arrays.copyOfRange(file, 1000000, 1500000));
+        assertThat(body).isEqualTo(Arrays.copyOfRange(file, start, end + 1));
     }
 
     @Test
     void open_ended_range() throws Exception {
         var file = kneesUpBytes();
         var id = uploadKneesUp();
-        int start = 3000000;
+        int start = file.length / 2;
 
         var body = play(id, "bytes=" + start + "-")
                 .expectStatus().isEqualTo(HttpStatus.PARTIAL_CONTENT)
@@ -285,7 +287,7 @@ class MediaApiTest extends AbstractApiTest {
 
     @Test
     void waveform_of_a_processed_track() {
-        var id = uploadOk("Knees Up", "A reel and a song", KNEES_UP_MP3).id();
+        var id = uploadOk("Knees Up", "A reel and a song", FULL_KNEES_UP_MP3).id();
         awaitWaveform(id, "READY");
 
         var waveform = getWaveform(id)
@@ -313,7 +315,7 @@ class MediaApiTest extends AbstractApiTest {
 
     @Test
     void waveform_not_computed_yet() {
-        var id = uploadOk("Knees Up", "A reel and a song", KNEES_UP_MP3).id();
+        var id = uploadOk("Knees Up", "A reel and a song", FULL_KNEES_UP_MP3).id();
         awaitWaveform(id, "READY");
         // As if still being computed
         db.sql("UPDATE media_waveforms SET status = 'PENDING', peaks = '{}' WHERE file_key = :key")
@@ -336,7 +338,7 @@ class MediaApiTest extends AbstractApiTest {
 
     @Test
     void waveform_ready_shortly_after_upload() {
-        var id = uploadOk("Knees Up", "A reel and a song", KNEES_UP_MP3).id();
+        var id = uploadOk("Knees Up", "A reel and a song", FULL_KNEES_UP_MP3).id();
 
         assertThat(awaitWaveform(id, "READY").peaks()).hasSize(200);
     }
@@ -365,7 +367,7 @@ class MediaApiTest extends AbstractApiTest {
 
     @Test
     void waveform_gone_after_deleting_the_track() {
-        var id = uploadOk("Knees Up", "A reel and a song", KNEES_UP_MP3).id();
+        var id = uploadOk("Knees Up", "A reel and a song", FULL_KNEES_UP_MP3).id();
         awaitWaveform(id, "READY");
 
         delete(id, UPLOADER_TOKEN).expectStatus().isNoContent();
@@ -377,7 +379,7 @@ class MediaApiTest extends AbstractApiTest {
 
     @Test
     void anonymous_waveform() {
-        var id = uploadOk("Knees Up", "A reel and a song", KNEES_UP_MP3).id();
+        var id = uploadOk("Knees Up", "A reel and a song", FULL_KNEES_UP_MP3).id();
 
         // getWaveform() sends no session or token
         assertThat(awaitWaveform(id, "READY").status()).isEqualTo("READY");

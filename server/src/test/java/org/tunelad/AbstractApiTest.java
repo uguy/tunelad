@@ -33,7 +33,8 @@ import static org.awaitility.Awaitility.await;
 @Import(TestContainerDefinitions.class)
 public abstract class AbstractApiTest {
 
-    protected static final String KNEES_UP_MP3 = "mp3/Knees_Up.mp3";
+    protected static final String KNEES_UP_MP3 = "audio/Knees_Up.mp3";
+    protected static final String FULL_KNEES_UP_MP3 = "mp3/Knees_Up.mp3";
     protected static final String MOSSY_BANKS_MP3 = "mp3/Stephen_Doherty_Patrick_Doocey-Mossy_banks_Ravens_rock.mp3";
 
     /** Uploads authenticate as alice with a bearer token, which also spares them the CSRF token. */
@@ -55,7 +56,7 @@ public abstract class AbstractApiTest {
         client = WebTestClient.bindToServer()
                 .baseUrl("http://localhost:" + port)
                 .responseTimeout(Duration.ofSeconds(30))
-                // play responses carry whole mp3 fixtures (~3 MB), above the 256 KB default
+                // Play responses can carry whole MP3 fixtures, above the 256 KB default.
                 .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(16 * 1024 * 1024))
                 .build();
         awaitModuleListeners();
