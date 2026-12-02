@@ -18,18 +18,24 @@ permissions:
 
 jobs:
 
-  # Docs and AI configuration cannot break the build: skip the heavy jobs when only they changed
+  # Docs and AI configuration cannot break the build: skip the heavy jobs when only they changed,
+  # and scope each parallel job to the paths that affect it.
   changes:
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
     outputs:
-      code: ${{ steps.filter.outputs.code }}
+      code: ${{ steps.code.outputs.code }}
+      frontend: ${{ steps.scope.outputs.frontend }}
+      server: ${{ steps.scope.outputs.server }}
+      sidecar: ${{ steps.scope.outputs.sidecar }}
+      server_image: ${{ steps.scope.outputs.server_image }}
+      sidecar_image: ${{ steps.scope.outputs.sidecar_image }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
-        id: filter
+        id: code
         with:
           # The default quantifier ('some') includes a file that matches ANY pattern, so '**' (and every
           # negated pattern, for any file but its own) made every change count as code. 'every' requires
@@ -47,47 +53,85 @@ jobs:
               - '!.mcp.json'
               - '!.github/ISSUE_TEMPLATE/**'
               - '!LICENSE'
+      - uses: dorny/paths-filter@v4
+        id: scope
+        with:
+          filters: |
+            frontend:
+              - 'app/**'
+              - 'server/src/test/resources/mp3/Knees_Up.mp3'
+              - 'server/src/test/resources/audio/tune.wav'
+              - '.github/workflows/workflow-build.yml'
+            server:
+              - 'server/**'
+              - 'pom.xml'
+              - 'mvnw'
+              - '.mvn/**'
+              - 'docker/keycloak/**'
+              - 'docker/observability/**'
+              - '.github/actions/install-ffmpeg/**'
+              - '.github/workflows/workflow-build.yml'
+            sidecar:
+              - 'sidecar/**'
+              - 'server/src/test/resources/mp3/Stephen_Doherty_Patrick_Doocey-Mossy_banks_Ravens_rock.mp3'
+              - '.github/actions/install-ffmpeg/**'
+              - '.github/workflows/workflow-build.yml'
+            server_image:
+              - 'docker/run-image/**'
+              - 'server/pom.xml'
+              - 'pom.xml'
+            sidecar_image:
+              - 'sidecar/identification/Dockerfile'
 
-  build:
+  frontend:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
     steps:
       - uses: actions/checkout@v7
-      - name: Setup Java
-        uses: actions/setup-java@v6
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          java-version: 25
-          distribution: temurin
-          cache: maven
+          bun-version: 1.4.5
 
-      - name: Setup Rust
-        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
-
-      - name: Cache cargo
+      - name: Cache Bun dependencies
         uses: actions/cache@v6
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            sidecar/identification/target
-          key: cargo-${{ runner.os }}-${{ hashFiles('sidecar/identification/Cargo.lock') }}
-          restore-keys: cargo-${{ runner.os }}-
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('app/bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
 
-      # The media module decodes audio with ffmpeg to compute waveforms (and its tests need it)
-      - name: Install ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
 
       - name: Cache Playwright browsers
+        id: playwright-cache
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('app/bun.lock') }}
 
-      - name: Compile and test project
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: bunx playwright install chromium
+
+      - name: Lint, typecheck and build
+        run: |
+          bun run lint
+          bun run check
+          bun run build
+
+      - name: Unit tests
+        run: bun run test:unit -- --run
+
+      - name: End-to-end tests
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # Needed to get PR information, if any
-        run: ./mvnw -B -ntp -Pimage clean verify
+          E2E_PREBUILT: 'true'
+        run: bun run test:e2e
 
       - name: Upload Playwright report
         if: failure()
@@ -96,3 +140,126 @@ jobs:
           name: playwright-report
           path: app/playwright-report/
           retention-days: 7
+
+  server:
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          java-version: 25
+          distribution: temurin
+          cache: maven
+
+      # The media module decodes audio with ffmpeg to compute waveforms (and its tests need it)
+      - name: Install ffmpeg
+        uses: ./.github/actions/install-ffmpeg
+
+      - name: Compile and test server
+        run: ./mvnw -B -ntp -pl server -DskipFrontend verify
+
+  sidecar:
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.sidecar == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sidecar/identification
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sidecar/identification -> target
+
+      - name: Cache tune index
+        uses: actions/cache@v6
+        with:
+          path: sidecar/identification/.cache
+          key: sidecar-tune-index-v1
+
+      - name: Install ffmpeg
+        uses: ./.github/actions/install-ffmpeg
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Lint
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked
+
+  # Image builds run on main pushes and on PRs that touch image definitions or packaging config.
+  server-image:
+    needs: changes
+    if: >-
+      needs.changes.outputs.code == 'true' && (
+        needs.changes.outputs.server_image == 'true' ||
+        (github.event_name == 'push' && (needs.changes.outputs.server == 'true' || needs.changes.outputs.frontend == 'true'))
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          java-version: 25
+          distribution: temurin
+          cache: maven
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('app/bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+
+      - name: Build server image
+        run: ./mvnw -B -ntp -Pimage -pl server -DskipTests package
+
+  sidecar-image:
+    needs: changes
+    if: >-
+      needs.changes.outputs.code == 'true' && (
+        needs.changes.outputs.sidecar_image == 'true' ||
+        (github.event_name == 'push' && needs.changes.outputs.sidecar == 'true')
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build sidecar image
+        uses: docker/build-push-action@v7
+        with:
+          context: sidecar/identification
+          push: false
+          tags: tunelad-identification:latest
+          cache-from: type=gha,scope=sidecar
+          cache-to: type=gha,mode=max,scope=sidecar
+
+  # Required status check on main (branch protection): aggregates the parallel jobs so skipped
+  # jobs count as passing while any failed or cancelled job fails the check.
+  build:
+    needs: [changes, frontend, server, sidecar, server-image, sidecar-image]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check job results
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS_JSON" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS_JSON" | jq -e 'to_entries | all(.value.result == "success" or .value.result == "skipped")' > /dev/null

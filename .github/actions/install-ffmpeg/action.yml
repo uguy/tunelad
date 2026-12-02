@@ -1,0 +1,29 @@
+name: Install static ffmpeg
+description: Install static ffmpeg and ffprobe binaries from mwader/static-ffmpeg:7.1 with caching
+
+runs:
+  using: composite
+  steps:
+    - name: Cache static ffmpeg
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.local/bin/ffmpeg
+          ~/.local/bin/ffprobe
+        key: ffmpeg-7.1-${{ runner.os }}
+
+    - name: Extract static ffmpeg
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p "$HOME/.local/bin"
+        id=$(docker create mwader/static-ffmpeg:7.1)
+        trap 'docker rm "$id" >/dev/null' EXIT
+        docker cp "$id:/ffmpeg" "$HOME/.local/bin/ffmpeg"
+        docker cp "$id:/ffprobe" "$HOME/.local/bin/ffprobe"
+        chmod +x "$HOME/.local/bin/ffmpeg" "$HOME/.local/bin/ffprobe"
+
+    - name: Add static ffmpeg to PATH
+      shell: bash
+      run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
