@@ -1,6 +1,7 @@
 package org.tunelad.track;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.TestPropertySource;
 import org.tunelad.AbstractApiTest;
 import org.tunelad.media.TestAudio;
 
@@ -12,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** The track spec's Session recording and Album hint requirements: one test per scenario. */
+@TestPropertySource(properties = "tunelad.test.stub.ffprobe=false")
 class AlbumHintTest extends AbstractApiTest {
 
     /** Uploads a file whose tags are these, with these parts (and no Set); the tags are read after the response. */

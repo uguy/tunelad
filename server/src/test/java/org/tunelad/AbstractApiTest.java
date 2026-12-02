@@ -12,9 +12,11 @@ import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.tunelad.account.AccountRef;
+import org.tunelad.media.internal.DisabledMediaProcessors;
 import org.tunelad.set.SetDTO;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.tune.TuneDTO;
@@ -30,7 +32,11 @@ import static org.awaitility.Awaitility.await;
  * Testcontainers PostgreSQL, emptied before each test.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(TestContainerDefinitions.class)
+@Import({TestContainerDefinitions.class, DisabledMediaProcessors.class})
+@TestPropertySource(properties = {
+        "tunelad.test.stub.ffmpeg=true",
+        "tunelad.test.stub.ffprobe=true"
+})
 public abstract class AbstractApiTest {
 
     protected static final String KNEES_UP_MP3 = "audio/Knees_Up.mp3";

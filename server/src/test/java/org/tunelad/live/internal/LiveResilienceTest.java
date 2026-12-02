@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.tunelad.AbstractApiTest;
@@ -31,6 +32,7 @@ import static org.awaitility.Awaitility.await;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "tunelad.test.valkey-container=false")
+@TestPropertySource(properties = "tunelad.test.stub.ffmpeg=false")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class LiveResilienceTest extends AbstractApiTest {
 

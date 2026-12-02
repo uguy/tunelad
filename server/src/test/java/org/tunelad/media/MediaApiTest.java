@@ -9,6 +9,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.context.TestPropertySource;
 import org.tunelad.AbstractApiTest;
 import org.tunelad.track.TrackDTO;
 
@@ -26,6 +27,7 @@ import static org.awaitility.Awaitility.await;
  * Tests for openspec/specs/media (its REST requirements): one test per spec scenario, named after it.
  * Tracks are uploaded through the track API, as a client would.
  */
+@TestPropertySource(properties = "tunelad.test.stub.ffmpeg=false")
 class MediaApiTest extends AbstractApiTest {
 
     // --- Requirement: Play without logging in --------------------------------------------------
