@@ -99,14 +99,11 @@ jobs:
           test -s sidecar/identification/target/lcov.info
 
       - name: Upload coverage
-        uses: codecov/codecov-action@v5
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: codecov/codecov-action@v7
         with:
           files: server/target/site/jacoco/jacoco.xml,app/coverage/lcov.info,sidecar/identification/target/lcov.info
           disable_search: true
           fail_ci_if_error: true
-          token: ${{ secrets.CODECOV_TOKEN }}
 
       - name: Upload Playwright report
         if: failure()
