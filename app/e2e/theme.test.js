@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // --- Requirements: System theme by default, Theme switch, No flash of the wrong theme (appearance spec) ------
 

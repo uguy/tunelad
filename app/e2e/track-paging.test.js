@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // UI-only tests: the REST API is mocked with page.route. Spec: openspec/specs/track, search and favourite (UI
 // requirements about paging).

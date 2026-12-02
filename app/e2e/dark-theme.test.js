@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // --- Requirement: Light and dark themes in one palette (appearance spec) -------------------------------------
 // The API is mocked; every page is opened in the dark theme, and no panel may stay light.
