@@ -1,33 +1,26 @@
 package org.tunelad.comment;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.event.EventListener;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.tunelad.AbstractApiTest;
 import org.tunelad.comment.event.CommentChanged;
+import org.tunelad.EventRecorder;
+import org.tunelad.tune.TuneSourceStubConfiguration;
 
 import java.time.Duration;
-import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** The events the comment module publishes: one per change, none when refused. */
-@Import(CommentEventsTest.Recorder.class)
+@Import(TuneSourceStubConfiguration.class)
 class CommentEventsTest extends AbstractApiTest {
 
-    static final List<CommentChanged> changed = new CopyOnWriteArrayList<>();
-
-    @BeforeEach
-    void forgetEvents() {
-        changed.clear();
-    }
+    @Autowired
+    EventRecorder events;
 
     @Test
     void posting_editing_and_deleting_each_publish_once() {
@@ -41,7 +34,7 @@ class CommentEventsTest extends AbstractApiTest {
                 .exchange().expectStatus().isNoContent();
 
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
-                assertThat(changed).containsExactly(new CommentChanged(tune), new CommentChanged(tune), new CommentChanged(tune)));
+                assertThat(events.commentChanges()).containsExactly(new CommentChanged(tune), new CommentChanged(tune), new CommentChanged(tune)));
     }
 
     @Test
@@ -50,7 +43,7 @@ class CommentEventsTest extends AbstractApiTest {
 
         post(tune, " ").expectStatus().isBadRequest();
 
-        assertThat(changed).isEmpty();
+        assertThat(events.commentChanges()).isEmpty();
     }
 
     @Test
@@ -58,33 +51,16 @@ class CommentEventsTest extends AbstractApiTest {
         var kneesUp = uploadOk("Knees Up", "A reel and a song", KNEES_UP_MP3);
         client.post().uri("/api/tracks/{id}/comments", kneesUp.id()).headers(h -> h.setBearerAuth(UPLOADER_TOKEN))
                 .bodyValue(Map.of("text", "Hello")).exchange().expectStatus().isCreated();
-        changed.clear();
+        events.clear();
 
         delete(kneesUp.id(), UPLOADER_TOKEN).expectStatus().isNoContent();
 
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
-                assertThat(changed).containsExactly(new CommentChanged(kneesUp.id())));
+                assertThat(events.commentChanges()).containsExactly(new CommentChanged(kneesUp.id())));
     }
 
     private WebTestClient.ResponseSpec post(String tuneId, String text) {
         return client.post().uri("/api/tunes/{id}/comments", tuneId).headers(h -> h.setBearerAuth(UPLOADER_TOKEN))
                 .bodyValue(Map.of("text", text)).exchange();
-    }
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class Recorder {
-
-        @Bean
-        RecordingListener commentRecordingListener() {
-            return new RecordingListener();
-        }
-    }
-
-    static class RecordingListener {
-
-        @EventListener
-        void on(CommentChanged event) {
-            changed.add(event);
-        }
     }
 }
