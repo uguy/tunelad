@@ -104,6 +104,7 @@ jobs:
           files: server/target/site/jacoco/jacoco.xml,app/coverage/lcov.info,sidecar/identification/target/lcov.info
           disable_search: true
           fail_ci_if_error: true
+          token: ${{ secrets.CODECOV_TOKEN }}
 
       - name: Upload Playwright report
         if: failure()
