@@ -1,6 +1,7 @@
 package org.tunelad.live.internal;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.TestPropertySource;
 import org.tunelad.track.TrackDTO;
 
 import java.time.Duration;
@@ -11,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** What a client sees on the stream when tracks change, through the whole path: module events, Redis, SSE. */
+@TestPropertySource(properties = "tunelad.test.stub.ffmpeg=false")
 class LiveUpdatesTest extends AbstractLiveTest {
 
     private static String body(String type, String id) {

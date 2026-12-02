@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.TestPropertySource;
 import org.tunelad.AbstractApiTest;
 import org.tunelad.media.TestAudio;
 import org.tunelad.track.TrackDTO;
@@ -19,6 +20,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** Characterization tests for the tags requirements of openspec/specs/identification: one test per scenario. */
+@TestPropertySource(properties = {
+        "tunelad.test.stub.ffmpeg=false",
+        "tunelad.test.stub.ffprobe=false"
+})
 class TagsApiTest extends AbstractApiTest {
 
     @Autowired

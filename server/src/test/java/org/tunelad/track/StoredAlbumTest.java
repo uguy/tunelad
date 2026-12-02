@@ -1,6 +1,7 @@
 package org.tunelad.track;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.TestPropertySource;
 import org.tunelad.AbstractApiTest;
 import org.tunelad.media.TestAudio;
 
@@ -12,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** The track spec's "A Track's Artist and Album title are stored as best effort": one test per scenario. */
+@TestPropertySource(properties = "tunelad.test.stub.ffprobe=false")
 class StoredAlbumTest extends AbstractApiTest {
 
     private TrackDTO uploadTagged(String name, Map<String, String> tags, Map<String, String> extraParts) {
