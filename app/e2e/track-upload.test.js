@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { closeSync, openSync, ftruncateSync } from 'node:fs';
 
 // UI-only tests for the track spec's upload requirements: the REST API is mocked with page.route.

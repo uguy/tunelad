@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // UI-only tests for the tune spec's "Tune page lists the Tracks where it is heard": the REST API is mocked with
 // page.route.
