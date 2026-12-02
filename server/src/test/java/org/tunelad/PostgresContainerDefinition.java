@@ -10,15 +10,29 @@ import java.time.temporal.ChronoUnit;
 
 /**
  * PostgreSQL for application tests, serving both the R2DBC and the JDBC connection. Most tests import it through
- * {@link TestContainerDefinitions}.
+ * {@link TestContainerDefinitions}. The singleton is shared across test contexts and stays alive until the JVM exits.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class PostgresContainerDefinition {
 
-    @Bean
+    private static final SharedPostgreSQLContainer POSTGRES = new SharedPostgreSQLContainer();
+
+    @Bean(destroyMethod = "keepAlive")
     @ServiceConnection
     public PostgreSQLContainer postgresContainer() {
-        return new PostgreSQLContainer("postgres:17")
-                .withStartupTimeout(Duration.of(2, ChronoUnit.MINUTES));
+        return POSTGRES;
+    }
+
+    private static final class SharedPostgreSQLContainer extends PostgreSQLContainer {
+
+        private SharedPostgreSQLContainer() {
+            super("postgres:17");
+            withCommand("postgres", "-c", "max_connections=250");
+            withStartupTimeout(Duration.of(2, ChronoUnit.MINUTES));
+        }
+
+        public void keepAlive() {
+            // The Spring context does not own this JVM-wide container.
+        }
     }
 }

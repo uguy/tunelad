@@ -1,5 +1,6 @@
 package org.tunelad.infrastructure.db;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,17 +41,32 @@ class ReactiveTransactionalEventsTest {
     @Autowired DatabaseClient db;
     @Autowired JdbcTemplate jdbc;
 
+    private final Map<String, Boolean> eventIds = new ConcurrentHashMap<>();
+
     @BeforeEach
     void reset() {
         db.sql("CREATE TABLE IF NOT EXISTS spike (id TEXT PRIMARY KEY)").then().block();
+        eventIds.clear();
         SpikeListener.handled.clear();
         SpikeListener.published.clear();
+    }
+
+    @AfterEach
+    void cleanUp() {
+        await().atMost(Duration.ofSeconds(5)).until(() -> eventIds.entrySet().stream()
+                .filter(Map.Entry::getValue)
+                .allMatch(entry -> publicationCompleted(entry.getKey())));
+        eventIds.keySet().forEach(id -> {
+            jdbc.update("DELETE FROM event_publication WHERE event_type = ? AND serialized_event LIKE ?",
+                    SpikeEvent.class.getName(), "%" + id + "%");
+            db.sql("DELETE FROM spike WHERE id = :id").bind("id", id).then().block();
+        });
     }
 
     // D1 question 1 and 4: delivered after commit, asynchronously
     @Test
     void event_reaches_module_listener_after_commit_on_another_thread() {
-        var id = UUID.randomUUID().toString();
+        var id = trackEvent(true);
 
         StepVerifier.create(service.saveAndPublish(id, false)).verifyComplete();
 
@@ -62,7 +78,7 @@ class ReactiveTransactionalEventsTest {
     // D1 question 1: not delivered on rollback
     @Test
     void event_never_reaches_module_listener_on_rollback() {
-        var id = UUID.randomUUID().toString();
+        var id = trackEvent(false);
 
         StepVerifier.create(service.saveAndPublish(id, true)).verifyError(IllegalStateException.class);
 
@@ -77,7 +93,7 @@ class ReactiveTransactionalEventsTest {
     // D1 question 2: the registry stores the publication with blocking calls, on the publishing thread
     @Test
     void publication_is_stored_off_the_event_loop() {
-        var id = UUID.randomUUID().toString();
+        var id = trackEvent(true);
 
         StepVerifier.create(service.saveAndPublish(id, false)).verifyComplete();
 
@@ -89,7 +105,7 @@ class ReactiveTransactionalEventsTest {
     // D1 question 3: the registry writes in its own blocking transaction, not in the reactive one
     @Test
     void rolled_back_transaction_leaves_an_incomplete_publication() {
-        var id = UUID.randomUUID().toString();
+        var id = trackEvent(false);
 
         StepVerifier.create(service.saveAndPublish(id, true)).verifyError(IllegalStateException.class);
 
@@ -102,6 +118,18 @@ class ReactiveTransactionalEventsTest {
     private boolean inserted(String id) {
         return db.sql("SELECT count(*) AS n FROM spike WHERE id = :id").bind("id", id)
                 .map(row -> row.get("n", Long.class)).one().block() > 0;
+    }
+
+    private String trackEvent(boolean shouldComplete) {
+        var id = UUID.randomUUID().toString();
+        eventIds.put(id, shouldComplete);
+        return id;
+    }
+
+    private boolean publicationCompleted(String id) {
+        return jdbc.queryForObject(
+                "SELECT count(*) FROM event_publication WHERE event_type = ? AND serialized_event LIKE ? AND completion_date IS NOT NULL",
+                Integer.class, SpikeEvent.class.getName(), "%" + id + "%") > 0;
     }
 
     @TestConfiguration(proxyBeanMethods = false)

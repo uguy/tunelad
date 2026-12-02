@@ -1,5 +1,6 @@
 package org.tunelad;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -57,13 +58,21 @@ public abstract class AbstractApiTest {
                 // play responses carry whole mp3 fixtures (~3 MB), above the 256 KB default
                 .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(16 * 1024 * 1024))
                 .build();
-        // Module listeners of the previous test may still be running (computing a waveform takes a moment):
-        // emptying the registry under them would make them fail to mark their event completed
-        await().atMost(Duration.ofSeconds(30)).until(() -> count("event_publication", "completion_date IS NULL") == 0);
+        awaitModuleListeners();
         // Empties the tables of every module, whichever owns them; the schema stays, as Liquibase only creates it at startup.
         db.sql("TRUNCATE event_publication, account_accounts, track_tracks, track_performances, track_artists, track_albums, search_tracks, search_albums, media_files, media_covers, favourite_favourites, comment_comments, playlist_playlists, tune_tunes, set_sets CASCADE")
                 .then()
                 .block(Duration.ofSeconds(30));
+    }
+
+    @AfterEach
+    void waitForModuleListeners() {
+        awaitModuleListeners();
+    }
+
+    private void awaitModuleListeners() {
+        // Let asynchronous listeners finish before a Spring context can be evicted.
+        await().atMost(Duration.ofSeconds(30)).until(() -> count("event_publication", "completion_date IS NULL") == 0);
     }
 
     /** The number of rows of a table, optionally only those matching a condition. */
