@@ -25,8 +25,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
-import static org.awaitility.Awaitility.await;
-
 /**
  * Base for black-box REST API tests: the full application on a random port, backed by a
  * Testcontainers PostgreSQL, emptied before each test.
@@ -68,7 +66,7 @@ public abstract class AbstractApiTest {
                 // Play responses can carry whole MP3 fixtures, above the 256 KB default.
                 .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(16 * 1024 * 1024))
                 .build();
-        awaitModuleListeners();
+        TestEventPublications.awaitNoPending(db);
         eventRecorder.clear();
         // Empties the tables of every module, whichever owns them; the schema stays, as Liquibase only creates it at startup.
         db.sql("TRUNCATE event_publication, account_accounts, track_tracks, track_performances, track_artists, track_albums, search_tracks, search_albums, media_files, media_covers, favourite_favourites, comment_comments, playlist_playlists, tune_tunes, set_sets CASCADE")
@@ -78,12 +76,8 @@ public abstract class AbstractApiTest {
 
     @AfterEach
     void waitForModuleListeners() {
-        awaitModuleListeners();
-    }
-
-    private void awaitModuleListeners() {
         // Let asynchronous listeners finish before a Spring context can be evicted.
-        await().atMost(Duration.ofSeconds(30)).until(() -> count("event_publication", "completion_date IS NULL") == 0);
+        TestEventPublications.awaitNoPending(db);
     }
 
     /** The number of rows of a table, optionally only those matching a condition. */

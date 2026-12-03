@@ -16,7 +16,7 @@ with their tunes. Prefer idiomatic use of these tools over shortcuts.
 ## Commands
 
 - `docker compose up -d` - PostgreSQL, Keycloak and the observability stack for running locally; Docker must also run for tests (Testcontainers)
-- `./mvnw clean verify` - the CI gate (frontend lint + check, Java tests, vitest, Playwright e2e). `-DskipITs` skips e2e, `-DskipTests` skips all tests
+- `./mvnw clean verify` - the CI gate (frontend lint + check, Java unit and integration tests, vitest, Playwright e2e). `test` runs fast Java unit tests; `verify` also runs Failsafe integration tests. `-DskipITs` skips Java and frontend integration tests, `-DskipTests` skips all tests
 - `./mvnw spring-boot:run -pl server` - run the backend (the root is an aggregator, so name the module)
 - `./mvnw -Pload -pl load gatling:test` - Gatling load tests against the local stack, opt-in (`load/README.adoc`)
 - `cd app && bun run dev` - frontend with live reload; `bun run format` before committing (CI only checks)
