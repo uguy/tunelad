@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // UI-only tests for the track spec's "Add a selection to an Album", "Set the Artist of a selection" and the
 // playlist spec's "Add a selection of Tracks to a playlist": the REST API is mocked with page.route.

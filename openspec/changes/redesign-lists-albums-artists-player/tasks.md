@@ -2,9 +2,11 @@
 
 Order: the backend groups 2, 3, 4 and 13 do not depend on the frontend and can be done first, in this order; groups 11.3 and 14 need the backend of group 13.
 
-> **Handoff (2026-12-01):** work paused mid-apply. Groups 1-8 are done except 8.3b (player waveform `role=slider`);
-> resume at 8.3b, then groups 9-12, 13 (check its state), 14 and 15. Nothing is pending in the working tree besides
-> this change directory; the branch has not been pushed and `./mvnw clean verify` has not been run since group 8.
+> **Handoff (2026-12-03):** work paused at 8.3b (player waveform `role=slider`); groups 1-8 (except 8.3b) and the backend
+> groups 2, 3, 4 and 13 are done. `main` was merged into the branch: the backend suite passes (`./mvnw -o verify -pl server
+> -DskipFrontend`), and so do the frontend lint, check, vitest and Playwright runs. The branch is pushed and PR #960 is open
+> as a draft. Resume at 8.3b, then groups 9-12 and 14, then 15. Tests follow `AGENTS.md`: `*Test` Mockito units by default,
+> `*IT` on the shared context, e2e tests import `test` and `expect` from `./fixtures.js` (unhandled `/api/` calls answer 404).
 
 ## 1. Branch
 
@@ -120,8 +122,8 @@ Order: the backend groups 2, 3, 4 and 13 do not depend on the frontend and can b
 
 - [ ] 15.0 Add the screens to the docs: keep `mockups/` with the change and, at archive, copy `mockups/png` to `docs/images/redesign/` and link `mockups/README.md` from the Artists and Albums pages' sections of `README.adoc`; verify the links resolve.
 - [ ] 15.1 Update `README.adoc` features and the README screenshot (`node docs/images/screenshots.mjs`); verify the README renders the new features.
-- [ ] 15.2 Run `./mvnw clean verify` and fix what fails; verify it passes.
-- [ ] 15.3 Push the branch and open a PR titled `feat(ui): redesign the lists and add albums editing and artists pages`; verify the CI checks start.
+- [ ] 15.2 Run `./mvnw verify` (CI skips `clean`) and fix what fails; verify it passes.
+- [ ] 15.3 Push the branch, retitle PR #960 `feat(ui): redesign the lists and add albums editing and artists pages` and mark it ready; verify the CI checks pass.
 
 ## Workflow follow-up
 
