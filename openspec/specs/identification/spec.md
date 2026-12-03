@@ -87,17 +87,34 @@ The system SHALL let the Owner of a Track or an Administrator re-run Identificat
 - **THEN** the response status is 403 Forbidden
 
 ### Requirement: The analysis service can fail
-If the analysis service is unreachable, times out or answers with an error, Identification SHALL end without failing the Track, leave the Performances unchanged and allow a re-run. When the service answers with an error status, the failure reported in the application's log SHALL include that status and the error message the service gave, shortened if very long; when the service gave none, the status alone.
+If the analysis service is unreachable, times out or answers with an error, Identification SHALL end without failing the Track, leave the Performances unchanged and allow a re-run. The Track SHALL then be marked as failed (`identificationFailed` true on the Track resource), announced like any change of the Track so that open pages show it, and SHALL NOT be analysed again until an Account asks for a re-run. An analysis that finishes without hearing a Tune is not a failure. A re-run SHALL clear the failure before its response (announced the same way), and its own result replaces it: a run that fails again marks the Track failed again. When the service answers with an error status, the failure reported in the application's log SHALL include that status and the error message the service gave, shortened if very long; when the service gave none, the status alone.
 
 #### Scenario: Service down
 - **GIVEN** the analysis service is unreachable
 - **WHEN** Identification runs
-- **THEN** the Track and its Performances are unchanged, still `pending` (not `nothing_found`), and a re-run is possible
+- **THEN** the Track's Performances are unchanged, still `pending` (not `nothing_found`), and a re-run is possible
+- **AND** the Track has `identificationFailed` true and a `performance.changed` live event announces it
+
+#### Scenario: A failure is not retried on its own
+- **GIVEN** a Track whose Identification failed
+- **WHEN** no Account asks for a re-run
+- **THEN** the analysis service is not asked again for that Track
+
+#### Scenario: Re-run after a failure
+- **GIVEN** a Track whose Identification failed, and the analysis service is back
+- **WHEN** its Owner asks for a re-run
+- **THEN** the response is 202 and the Track already has `identificationFailed` false
+- **AND** the analysis runs again and its proposals are applied
+
+#### Scenario: Nothing found is not a failure
+- **GIVEN** the analysis service answers and hears none of the Track's Tunes
+- **WHEN** Identification finishes
+- **THEN** the Performances are `nothing_found` and the Track has `identificationFailed` false
 
 #### Scenario: Service rejects the request
 - **GIVEN** the analysis service answers 400 with the error message "The request body is the audio."
 - **WHEN** Identification runs
-- **THEN** the Track and its Performances are unchanged and a re-run is possible
+- **THEN** the Track's Performances are unchanged, the Track is marked failed and a re-run is possible
 - **AND** the reported failure mentions the status 400 and "The request body is the audio."
 
 #### Scenario: Error without a message
@@ -259,12 +276,12 @@ Open-ended Identification SHALL give a Set only to a Track that still has none w
 - **THEN** the result of the open-ended analysis is discarded and the Track keeps its Set and Performances
 
 ### Requirement: The analysis service can fail without a Set
-If the analysis service is unreachable, times out or answers with an error for a Track without a Set, Identification SHALL end without failing the Track and leave it as it was, and allow a re-run.
+If the analysis service is unreachable, times out or answers with an error for a Track without a Set, Identification SHALL end without failing the Track and leave its Set and Performances as they were, mark the Track as failed like a Track with a Set, and allow a re-run.
 
 #### Scenario: Service down
 - **GIVEN** the analysis service is down
 - **WHEN** a Track without a Set is uploaded
-- **THEN** the upload succeeds, the Track has no Set, and a later re-run can still give it one
+- **THEN** the upload succeeds, the Track has no Set and has `identificationFailed` true, and a later re-run can still give it one
 
 ### Requirement: The analysis service continues the request's trace
 The system SHALL send the W3C `traceparent` header of the current trace to the analysis service, so that the spans of the analysis service belong to the trace of the request that asked for Identification, including a re-run that continues in the background after the response.

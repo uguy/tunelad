@@ -8,7 +8,7 @@ import java.time.Instant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-/** The scenarios of "Tracks carry their date added and duration" of openspec/changes/redesign-lists-albums-artists-player. */
+/** The scenarios of "Tracks carry their date added and duration" of openspec/changes/archive/2026-12-03-redesign-lists-albums-artists-player. */
 @org.springframework.test.context.TestPropertySource(properties = "tunelad.test.stub.ffmpeg=false")
 class TrackDurationIT extends AlbumTestSupport {
 
