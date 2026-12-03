@@ -5,8 +5,13 @@
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
 	import { PagedList } from '#lib/paging.svelte.js';
+	import { abcPlayer } from '#lib/abcPlayer.svelte.js';
+	import { viewMode } from '#lib/viewMode.svelte.js';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
+	import ViewSwitch from '#lib/ui/ViewSwitch.svelte';
 	import DumpImport from './DumpImport.svelte';
+	import TuneRow from './TuneRow.svelte';
 	import TuneService from './Tunes.js';
 
 	const service = new TuneService();
@@ -24,6 +29,23 @@
 	// Tunes created or imported elsewhere, and what was missed while the live connection was down
 	onMount(() => refreshOnLive(live, ['tune.changed'], () => void list.reload()));
 
+	// A tune left playing when the page goes is silenced: the sound is the page's
+	onMount(() => () => abcPlayer.stop());
+
+	const compact = $derived(viewMode.compact);
+	const showCount = $derived(list.items.some((tune) => tune.trackCount != null));
+	const filtering = $derived(text.trim() !== '' || danceType !== '');
+	/** The grid of the header and of every Compact row. */
+	const columns = $derived(
+		`2.5rem minmax(0,3fr) minmax(0,1fr) minmax(0,1fr)${showCount ? ' 5rem' : ''}`
+	);
+
+	function clearFilters() {
+		text = '';
+		danceType = '';
+		void list.reset();
+	}
+
 	const inputClass =
 		'mt-1 block w-full rounded-md border-line text-sm focus:border-accent focus:ring-accent';
 </script>
@@ -32,7 +54,7 @@
 	<title>Tune Lad - Tunes</title>
 </svelte:head>
 
-<section class="mx-auto flex w-full max-w-3xl flex-col gap-6">
+<section class="mx-auto flex w-full max-w-5xl flex-col gap-6">
 	<div class="flex items-center justify-between gap-3">
 		<h1 class="text-3xl font-bold tracking-tight">Tunes</h1>
 		{#if session.account}
@@ -79,26 +101,48 @@
 		</label>
 	</form>
 
+	<div class="flex justify-end"><ViewSwitch /></div>
+
 	{#if list.status === 'error' && list.items.length === 0}
 		<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
 			The tunes could not be loaded.
 		</p>
 	{:else if list.status === 'ready' && list.items.length === 0}
-		<p class="card p-6 text-ink-muted">No tunes found.</p>
-	{:else}
-		<ul class="card divide-y divide-line" aria-label="tunes">
-			{#each list.items as tune (tune.id)}
-				<li>
-					<a
-						href={resolve('/tunes/[id]', { id: tune.id })}
-						class="flex items-baseline justify-between gap-3 px-4 py-3 hover:bg-surface-muted"
-					>
-						<span class="font-medium" data-testid="tune-name">{tune.name}</span>
-						<span class="text-sm capitalize text-ink-muted">{tune.danceType}</span>
+		{#if filtering}
+			<EmptyState title={text.trim() ? `No results for "${text.trim()}"` : 'No tunes of this type'}>
+				<button type="button" class="btn-quiet" onclick={clearFilters}>Clear filters</button>
+			</EmptyState>
+		{:else}
+			<EmptyState title="No tunes yet">
+				{#if session.account}
+					<a href={resolve('/tunes/new')} class="font-medium text-accent-ink underline">
+						Add a tune
 					</a>
-				</li>
-			{/each}
-		</ul>
+				{:else}
+					Log in to add a tune.
+				{/if}
+			</EmptyState>
+		{/if}
+	{:else}
+		<div class="flex w-full flex-col" style:--cols={columns}>
+			{#if compact}
+				<div
+					aria-hidden="true"
+					class="mb-1 grid items-center gap-x-3 border-b border-line px-2 py-2 text-xs font-medium tracking-wide text-ink-muted uppercase [grid-template-columns:var(--cols)]"
+				>
+					<span></span>
+					<span>Name</span>
+					<span>Dance type</span>
+					<span>Key</span>
+					{#if showCount}<span>Tracks</span>{/if}
+				</div>
+			{/if}
+			<ul aria-label="tunes">
+				{#each list.items as tune (tune.id)}
+					<TuneRow {tune} {compact} {showCount} />
+				{/each}
+			</ul>
+		</div>
 		<InfiniteScroll {list} label="tunes" />
 	{/if}
 </section>

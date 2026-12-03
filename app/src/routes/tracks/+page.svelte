@@ -10,6 +10,7 @@
 	import { onMount } from 'svelte';
 
 	import { PagedList } from '#lib/paging.svelte.js';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
 	import SelectionBar from '#lib/ui/SelectionBar.svelte';
 	import ViewSwitch from '#lib/ui/ViewSwitch.svelte';
@@ -92,6 +93,11 @@
 	function removeTrack(trackId: string) {
 		list.items = list.items.filter((t) => t.id !== trackId);
 		if (uploaded?.id === trackId) uploaded = undefined;
+	}
+
+	function clearSearch() {
+		query = '';
+		search();
 	}
 
 	function searchTag(tag: string) {
@@ -191,6 +197,23 @@
 		<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
 			The tracks could not be loaded.
 		</p>
+	{:else if list.status === 'ready' && tracks.length === 0 && !reviewing && shownQuery.trim() !== ''}
+		<EmptyState title={`No results for "${shownQuery.trim()}"`}>
+			<button type="button" class="btn-quiet" onclick={clearSearch}>Clear filters</button>
+		</EmptyState>
+	{:else if list.status === 'ready' && tracks.length === 0 && !reviewing}
+		<EmptyState title="No tracks yet">
+			<p>Upload or import audio.</p>
+			<div class="mt-3 flex flex-wrap justify-center gap-2">
+				{#if session.account}
+					<a href={resolve('/tracks/upload')} class="btn-accent">Upload</a>
+					<a href={resolve('/tracks/upload#import-heading')} class="btn-quiet">Import</a>
+				{:else}
+					<!-- Served by the server, not the SPA router: it lists the login providers -->
+					<a href="/login" rel="external" class="btn-quiet">Log in</a>
+				{/if}
+			</div>
+		</EmptyState>
 	{:else if list.status !== 'loading' || tracks.length > 0}
 		<TrackList
 			{tracks}

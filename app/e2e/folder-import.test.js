@@ -187,6 +187,23 @@ test('failed item can be retried', async ({ page, context }, testInfo) => {
 	await expect(item(page, 'a.mp3')).toContainText('Done');
 });
 
+test('a file the server refuses keeps its row with the refusal and Retry', async ({
+	page,
+	context
+}, testInfo) => {
+	await recordUploads(page, (route, request, index) =>
+		index === 1 ? route.fulfill({ status: 415 }) : created(route, request)
+	);
+	await openAndChoose(page, context, makeDirectory(testInfo, ['a.mp3']));
+
+	await expect(item(page, 'a.mp3')).toContainText('Failed');
+	await expect(item(page, 'a.mp3')).toContainText("This file type isn't supported");
+	await expect(page.getByRole('button', { name: 'Retry a.mp3' })).toBeVisible();
+	await page.getByRole('button', { name: 'Retry a.mp3' }).click();
+
+	await expect(item(page, 'a.mp3')).toContainText('Done');
+});
+
 test('duplicate is skipped with a link, and sent anyway on request', async ({
 	page,
 	context

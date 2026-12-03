@@ -118,7 +118,7 @@ test('no match shows a message and Clear filters brings every Artist back', asyn
 	await mockApi(page);
 	await page.goto('/artists');
 	await page.getByLabel('Filter by name').fill('zzz');
-	await expect(page.getByRole('heading', { name: 'No artists found' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'No results for "zzz"' })).toBeVisible();
 	await page.getByRole('button', { name: 'Clear filters' }).click();
 	await expect(rows(page)).toHaveCount(3);
 	await expect(page.getByLabel('Filter by name')).toHaveValue('');

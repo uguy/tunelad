@@ -15,6 +15,8 @@ export interface SetTune {
 export interface TuneSet {
 	id: string;
 	tunes: SetTune[];
+	/** How many Tracks it is heard in, when the list gives it. */
+	trackCount?: number | null;
 }
 
 /** The server refused a request about sets; `status` is its HTTP status. */

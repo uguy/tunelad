@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { artistList as artists } from '#lib/artistList.svelte.js';
 	import type { ArtistChip, ArtistSort } from '#lib/artists.js';
@@ -113,12 +114,15 @@
 			The artists could not be loaded.
 		</p>
 	{:else if artists.list.status === 'ready' && count === 0}
-		<EmptyState title={artists.filtering ? 'No artists found' : 'No artists yet'}>
-			{#if artists.filtering}
-				Try other words or another chip.
+		{#if artists.filtering}
+			<EmptyState
+				title={artists.name.trim()
+					? `No results for "${artists.name.trim()}"`
+					: 'No artists match these filters'}
+			>
 				<button
 					type="button"
-					class="btn-quiet mt-3"
+					class="btn-quiet"
 					onclick={() => {
 						artists.clearFilters();
 						changed();
@@ -126,10 +130,17 @@
 				>
 					Clear filters
 				</button>
-			{:else}
-				Artists appear as tracks are uploaded or imported.
-			{/if}
-		</EmptyState>
+			</EmptyState>
+		{:else}
+			<EmptyState title="No artists yet">
+				Artists appear as tracks are <a
+					href={resolve('/tracks/upload')}
+					class="font-medium text-accent-ink underline"
+				>
+					uploaded or imported
+				</a>.
+			</EmptyState>
+		{/if}
 	{:else}
 		<div class="flex flex-col">
 			<div

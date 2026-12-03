@@ -104,9 +104,27 @@
 			The albums could not be loaded.
 		</p>
 	{:else if albums.list.status === 'ready' && shown.length === 0 && !albums.list.hasMore}
-		<EmptyState title="No albums found">
-			{albums.filtering ? 'Try other words or another chip.' : 'Add an album of your own.'}
-		</EmptyState>
+		{#if albums.filtering}
+			<EmptyState
+				title={albums.text.trim()
+					? `No results for "${albums.text.trim()}"`
+					: 'No albums match this chip'}
+			>
+				<button type="button" class="btn-quiet" onclick={() => albums.clearFilters()}>
+					Clear filters
+				</button>
+			</EmptyState>
+		{:else}
+			<EmptyState title="No albums yet">
+				{#if session.account}
+					<a href={resolve('/albums/new')} class="font-medium text-accent-ink underline">
+						Add an album
+					</a>
+				{:else}
+					Albums appear as tracks are uploaded or imported.
+				{/if}
+			</EmptyState>
+		{/if}
 	{:else}
 		<ul
 			class="grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"

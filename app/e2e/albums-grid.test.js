@@ -179,7 +179,9 @@ test('the filter finds albums by title or artist', async ({ page, context }) => 
 
 	await page.getByLabel('Filter by title or artist').fill('nothing like this');
 	await expect(titles(page)).toHaveCount(0);
-	await expect(page.getByText('No albums found')).toBeVisible();
+	await expect(
+		page.getByRole('heading', { name: 'No results for "nothing like this"' })
+	).toBeVisible();
 });
 
 // --- Scenario: Play an Album ------------------------------------------------------------------

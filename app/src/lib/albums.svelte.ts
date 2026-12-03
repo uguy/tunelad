@@ -368,6 +368,12 @@ export class AlbumsState {
 		return this.audio !== 'all' || this.text.trim() !== '';
 	}
 
+	/** Back to every Album. */
+	clearFilters() {
+		this.text = '';
+		this.audio = 'all';
+	}
+
 	/** The loaded albums that match the words and the chip. */
 	get shown(): Album[] {
 		return this.list.items.filter((album) => matchesAlbum(album, this.text, this.audio));

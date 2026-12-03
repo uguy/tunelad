@@ -13,6 +13,8 @@ export interface Tune {
 	key?: string | null;
 	sourceId?: number | null;
 	abc?: string | null;
+	/** How many Tracks it is heard in, when the list gives it. */
+	trackCount?: number | null;
 }
 
 /** One recording of a tune, as the API lists it on the tune. */
