@@ -127,7 +127,7 @@ Order: the backend groups 2, 3, 4 and 13 do not depend on the frontend and can b
 - [x] 15.0 Add the screens to the docs: keep `mockups/` with the change and, at archive, copy `mockups/png` to `docs/images/redesign/` and link `mockups/README.md` from the Artists and Albums pages' sections of `README.adoc`; verify the links resolve.
 - [x] 15.1 Update `README.adoc` features and the README screenshot (`node docs/images/screenshots.mjs`); verify the README renders the new features.
 - [x] 15.2 Run `./mvnw verify` (CI skips `clean`) and fix what fails; verify it passes.
-- [ ] 15.3 Push the branch, retitle PR #960 `feat(ui): redesign the lists and add albums editing and artists pages` and mark it ready; verify the CI checks pass.
+- [x] 15.3 Push the branch, retitle PR #960 `feat(ui): redesign the lists and add albums editing and artists pages` and mark it ready; verify the CI checks pass.
 
 ## Workflow follow-up
 
