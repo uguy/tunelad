@@ -86,9 +86,9 @@ Order: the backend groups 2, 3, 4 and 13 do not depend on the frontend and can b
 
 ## 11. Import with artist and album (frontend)
 
-- [ ] 11.1 Add `artist` and `album` to the batch, folder group and item in `importQueue.svelte.ts` with a pure `resolve` (item, group, batch, folder hint) and the folder-name suggestion; verify with vitest tests for inheritance, override, hint, "Locked once uploading" and "Nothing filled in" (no field required, files sent without `artist` and `album`).
-- [ ] 11.2 Update `DirectoryImport.svelte` to the queue-with-columns layout (batch fields, group rows, per-file overrides shown as dashed inherited values, locked while uploading, no required field so Import is enabled with all of them empty); verify with Playwright tests for the scenarios of "Import a directory from the UI" that changed or were added.
-- [ ] 11.3 Send `matchCatalogue` true with every file of a directory import and show "Added to the Album's track N" on the item; (needs the backend of task 13.9) verify with the scenarios of "A directory import takes the place of Catalogue Tracks"; run format, lint and check; commit `feat(ui): set the artist and album when importing a directory`.
+- [x] 11.1 Add `artist` and `album` to the batch, folder group and item in `importQueue.svelte.ts` with a pure `resolve` (item, group, batch, folder hint) and the folder-name suggestion; verify with vitest tests for inheritance, override, hint, "Locked once uploading" and "Nothing filled in" (no field required, files sent without `artist` and `album`).
+- [x] 11.2 Update `DirectoryImport.svelte` to the queue-with-columns layout (batch fields, group rows, per-file overrides shown as dashed inherited values, locked while uploading, no required field so Import is enabled with all of them empty); verify with Playwright tests for the scenarios of "Import a directory from the UI" that changed or were added.
+- [x] 11.3 Send `matchCatalogue` true with every file of a directory import and show "Added to the Album's track N" on the item; (needs the backend of task 13.9) verify with the scenarios of "A directory import takes the place of Catalogue Tracks"; run format, lint and check; commit `feat(ui): set the artist and album when importing a directory`.
 
 ## 12. Tunes and Sets as rows (frontend)
 

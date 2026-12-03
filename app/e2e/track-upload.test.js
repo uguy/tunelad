@@ -95,7 +95,7 @@ async function fillUploadForm(page, context, file = KNEES_UP_FILE) {
 	await page.goto('/tracks/upload');
 	await page.getByLabel('Title').fill('Knees Up');
 	await page.getByLabel('Description').fill('A reel and a song');
-	await page.getByLabel('Artist').fill('Breabach');
+	await page.getByLabel('Artist (optional)').fill('Breabach');
 	await setField(page).selectOption({ label: "Cooley's, The Kesh" });
 	await page.getByLabel(/Audio file/).setInputFiles(file);
 }
@@ -104,7 +104,7 @@ async function fillUploadForm(page, context, file = KNEES_UP_FILE) {
 async function expectInputKept(page) {
 	await expect(page.getByLabel('Title')).toHaveValue('Knees Up');
 	await expect(page.getByLabel('Description')).toHaveValue('A reel and a song');
-	await expect(page.getByLabel('Artist')).toHaveValue('Breabach');
+	await expect(page.getByLabel('Artist (optional)')).toHaveValue('Breabach');
 	expect(await page.getByLabel(/Audio file/).evaluate((input) => input.files[0]?.name)).toBe(
 		'knees-up.mp3'
 	);
@@ -258,7 +258,7 @@ test('only the file is marked required', async ({ page, context }) => {
 
 	const required = (locator) => locator.evaluate((element) => element.required);
 	expect(await required(page.getByLabel(/Audio file/))).toBe(true);
-	for (const label of ['Title', 'Description', 'Artist', 'Album'])
+	for (const label of ['Title', 'Description', 'Artist (optional)', 'Album (optional)'])
 		expect(await required(page.getByLabel(label)), label).toBe(false);
 	expect(await required(setField(page))).toBe(false);
 	await expect(setField(page)).toHaveValue('');

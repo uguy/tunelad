@@ -213,8 +213,8 @@ test('choose a catalogue track to attach the upload to', async ({ page, context 
 	const state = await mockApi(page, context);
 	await page.goto('/tracks/upload');
 
-	await page.getByLabel('Artist').fill('Dervish');
-	await page.getByLabel('Artist').blur();
+	await page.getByLabel('Artist (optional)').fill('Dervish');
+	await page.getByLabel('Artist (optional)').blur();
 	await page.getByLabel(/^Album of Dervish/).selectOption({ label: 'At the End of the Day' });
 	await page.getByLabel(/Track on the album without audio/).selectOption({ label: "1. Cooley's" });
 	await page.getByLabel(/Audio file/).setInputFiles(FILE);
@@ -230,8 +230,8 @@ test('the catalogue choices only show for an artist with albums', async ({ page,
 	await page.goto('/tracks/upload');
 	await expect(page.getByLabel(/^Album of/)).toHaveCount(0);
 
-	await page.getByLabel('Artist').fill('Altan');
-	await page.getByLabel('Artist').blur();
+	await page.getByLabel('Artist (optional)').fill('Altan');
+	await page.getByLabel('Artist (optional)').blur();
 
 	await expect(page.getByLabel(/^Album of/)).toHaveCount(0);
 });
@@ -239,7 +239,7 @@ test('the catalogue choices only show for an artist with albums', async ({ page,
 test('accept a suggestion: the audio goes to the catalogue track', async ({ page, context }) => {
 	const state = await mockApi(page, context, { suggestions: [CATALOGUE_TRACK] });
 	await page.goto('/tracks/upload');
-	await page.getByLabel('Artist').fill('Dervish');
+	await page.getByLabel('Artist (optional)').fill('Dervish');
 	await page.getByLabel(/Audio file/).setInputFiles(FILE);
 	await page.getByRole('button', { name: 'Upload' }).click();
 
@@ -257,7 +257,7 @@ test('accept a suggestion: the audio goes to the catalogue track', async ({ page
 test('ignore a suggestion: the upload stays a track of its own', async ({ page, context }) => {
 	const state = await mockApi(page, context, { suggestions: [CATALOGUE_TRACK] });
 	await page.goto('/tracks/upload');
-	await page.getByLabel('Artist').fill('Dervish');
+	await page.getByLabel('Artist (optional)').fill('Dervish');
 	await page.getByLabel(/Audio file/).setInputFiles(FILE);
 	await page.getByRole('button', { name: 'Upload' }).click();
 
@@ -272,7 +272,7 @@ test('ignore a suggestion: the upload stays a track of its own', async ({ page, 
 test('no suggestion: the upload goes straight to the tracks page', async ({ page, context }) => {
 	await mockApi(page, context, { suggestions: [] });
 	await page.goto('/tracks/upload');
-	await page.getByLabel('Artist').fill('Dervish');
+	await page.getByLabel('Artist (optional)').fill('Dervish');
 	await page.getByLabel(/Audio file/).setInputFiles(FILE);
 	await page.getByRole('button', { name: 'Upload' }).click();
 

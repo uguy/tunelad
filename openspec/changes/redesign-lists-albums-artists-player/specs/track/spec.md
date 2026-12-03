@@ -778,7 +778,7 @@ The upload page SHALL let the Account choose a directory. Every file of the dire
 #### Scenario: Directory queued
 - **GIVEN** alice is on the upload page
 - **WHEN** alice chooses a directory with three mp3 files and a `cover.jpg`
-- **THEN** three items are queued, the first starts uploading and the others wait
+- **THEN** three items are queued and wait for "Import", which starts the first while the others wait
 - **AND** a note says that one file was ignored
 
 #### Scenario: One at a time

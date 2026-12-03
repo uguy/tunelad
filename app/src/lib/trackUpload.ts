@@ -17,6 +17,8 @@ export interface TrackUpload {
 	sessionRecording?: boolean;
 	/** A weak Album hint, such as the name of the folder the file came from: tags and a declared album win over it. */
 	albumHint?: string | null;
+	/** Lets the audio take the place of the Catalogue Track of the Album with the same title, when there is exactly one. */
+	matchCatalogue?: boolean;
 	/** Confirms an upload the server refused as audio already stored. */
 	allowDuplicate?: boolean;
 	file: File;
@@ -153,6 +155,7 @@ export function sendTrack<T>(
 		if (upload.album) form.append('album', upload.album);
 		if (upload.sessionRecording) form.append('sessionRecording', 'true');
 		if (upload.albumHint) form.append('albumHint', upload.albumHint);
+		if (upload.matchCatalogue) form.append('matchCatalogue', 'true');
 		if (upload.allowDuplicate) form.append('allowDuplicate', 'true');
 		form.append('file', upload.file);
 		xhr.send(form);
