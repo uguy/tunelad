@@ -787,6 +787,35 @@ class DefaultTrackService implements TrackService {
 
     @ReactiveTransactional(readOnly = true)
     @Override
+    public Mono<java.util.Map<String, Long>> countTracksByTunes(java.util.Collection<String> tuneIds) {
+        return countFor(tuneIds, tracks::countTracksByTune);
+    }
+
+    @ReactiveTransactional(readOnly = true)
+    @Override
+    public Mono<java.util.Map<String, Long>> countTracksBySets(java.util.Collection<String> setIds) {
+        return countFor(setIds, tracks::countTracksBySet);
+    }
+
+    private static Mono<java.util.Map<String, Long>> countFor(java.util.Collection<String> ids,
+            java.util.function.Function<java.util.Collection<String>, Mono<java.util.Map<String, Long>>> count) {
+        var distinct = new java.util.LinkedHashSet<>(ids);
+        if (distinct.size() > MAX_COUNTED_IDS) {
+            return Mono.error(new org.tunelad.infrastructure.BadRequestException(
+                    "at most " + MAX_COUNTED_IDS + " ids per call"));
+        }
+        if (distinct.isEmpty()) {
+            return Mono.just(java.util.Map.of());
+        }
+        return count.apply(distinct).map(found -> {
+            var all = new java.util.LinkedHashMap<String, Long>();
+            distinct.forEach(id -> all.put(id, found.getOrDefault(id, 0L)));
+            return all;
+        });
+    }
+
+    @ReactiveTransactional(readOnly = true)
+    @Override
     public Mono<TrackDTO> findById(String id) {
         return tracks.findById(id)
 //				.switchIfEmpty(Mono.error(new NotFoundException("Not tracks found for id: " + id)))

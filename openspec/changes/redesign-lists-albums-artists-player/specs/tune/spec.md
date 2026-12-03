@@ -19,6 +19,12 @@ The Tunes page SHALL list Tunes as rows with a play button, name, Dance type, us
 - **WHEN** a visitor plays a Tune from the Tunes page
 - **THEN** the Track pauses
 
+#### Scenario: Tracks where it is heard
+- **GIVEN** "The Kesh" is heard in three Tracks and "Cooley's" in none
+- **WHEN** the Tunes page lists them
+- **THEN** one call to `GET /api/tunes/track-counts?id=...&id=...` gives their numbers of Tracks, with no call per row
+- **THEN** the row of "The Kesh" shows 3 and the row of "Cooley's" shows 0
+
 ### Requirement: Search the net for a Tune
 The Tune page SHALL offer "Search the net" to an authenticated Account, calling `POST /api/tunes/{id}/enrich` and saying which details were filled and by which source; a detail that was found SHALL be marked with its source.
 

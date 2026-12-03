@@ -53,6 +53,15 @@ public interface Tracks {
 	 */
 	Flux<TuneTrackRow> findTracksByTune(String tuneId, String afterSortKey, String afterId, int limit);
 
+	/**
+	 * For each of these Tunes that has any, the number of distinct Tracks, catalogue Tracks included, with a resolved
+	 * Performance of it: what {@link #findTracksByTune} lists. Tunes with no Track are absent.
+	 */
+	Mono<java.util.Map<String, Long>> countTracksByTune(java.util.Collection<String> tuneIds);
+
+	/** For each of these Sets that has any, the number of Tracks recording it. Sets with no Track are absent. */
+	Mono<java.util.Map<String, Long>> countTracksBySet(java.util.Collection<String> setIds);
+
 	/** The tracks with these ids; ids that match no track are ignored, and the order is unspecified. */
 	Flux<Track> findAllById(java.util.Collection<String> ids);
 

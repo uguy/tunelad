@@ -137,4 +137,44 @@ class TuneTracksIT extends AbstractApiTest {
         assertThat(page.nextCursor()).isNull();
         assertThat(tracksOf("unknown", "").items()).isEmpty();
     }
+
+    @Test
+    void track_counts_of_several_tunes_and_sets() {
+        var kesh = createTune("The Kesh", "jig");
+        var cooleys = createTune("Cooley's", "reel");
+        var unused = createTune("Unused", "reel");
+        var album = createAlbum("At the End of the Day", "Dervish");
+        var first = uploadSet("One", null, kesh, cooleys, kesh);
+        uploadSet("Two", null, kesh);
+        catalogueTrack(album.id(), "Catalogue", 1, new Listed("The Kesh", kesh));
+        catalogueTrack(album.id(), "Unresolved", 2, new Listed("The Kesh", null));
+
+        var tuneCounts = client.get().uri("/api/tunes/track-counts?id=" + kesh + "&id=" + cooleys + "&id=" + unused + "&id=unknown")
+                .exchange().expectStatus().isOk()
+                .expectBody(new org.springframework.core.ParameterizedTypeReference<Map<String, Long>>() {}).returnResult().getResponseBody();
+        assertThat(tuneCounts).containsOnly(Map.entry(kesh, 3L), Map.entry(cooleys, 1L), Map.entry(unused, 0L), Map.entry("unknown", 0L));
+        assertThat(tuneCounts.get(kesh)).isEqualTo(tracksOf(kesh, "").items().size());
+
+        var recorded = first.set();
+        var setCounts = client.get().uri("/api/sets/track-counts?id=" + recorded.id() + "&id=nope")
+                .exchange().expectStatus().isOk()
+                .expectBody(new org.springframework.core.ParameterizedTypeReference<Map<String, Long>>() {}).returnResult().getResponseBody();
+        assertThat(setCounts).containsOnly(Map.entry(recorded.id(), 1L), Map.entry("nope", 0L));
+
+        client.get().uri("/api/tunes/track-counts").exchange().expectStatus().isOk().expectBody().json("{}");
+        client.get().uri("/api/sets/track-counts").exchange().expectStatus().isOk().expectBody().json("{}");
+        // the literal path wins over /api/tunes/{id}: it is not read as the id "track-counts"
+        client.get().uri("/api/tunes/track-counts?id=" + kesh).exchange().expectStatus().isOk()
+                .expectHeader().contentTypeCompatibleWith(org.springframework.http.MediaType.APPLICATION_JSON)
+                .expectBody().jsonPath("$['" + kesh + "']").isEqualTo(3);
+    }
+
+    @Test
+    void track_counts_accept_at_most_100_ids() {
+        var many = new StringBuilder();
+        for (int i = 0; i < 101; i++) many.append(i == 0 ? "?" : "&").append("id=x").append(i);
+        client.get().uri("/api/tunes/track-counts" + many).exchange().expectStatus().isBadRequest();
+        client.get().uri("/api/sets/track-counts" + many).exchange().expectStatus().isBadRequest();
+        client.get().uri("/api/tunes/track-counts" + many.substring(0, many.lastIndexOf("&"))).exchange().expectStatus().isOk();
+    }
 }

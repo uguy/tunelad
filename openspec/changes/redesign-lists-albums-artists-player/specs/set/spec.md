@@ -18,3 +18,9 @@ The Sets page SHALL list Sets as rows with a play button, the Tunes in order (th
 #### Scenario: Compact
 - **GIVEN** the Compact view
 - **THEN** each Set is one line listing its Tunes' names
+
+#### Scenario: Tracks where it is heard
+- **GIVEN** a Set recorded by two Tracks and another recorded by none
+- **WHEN** the Sets page lists them
+- **THEN** one call to `GET /api/sets/track-counts?id=...&id=...` gives their numbers of Tracks, with no call per row
+- **THEN** the rows show 2 and 0

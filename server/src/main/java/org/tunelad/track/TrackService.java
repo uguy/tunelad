@@ -141,6 +141,19 @@ public interface TrackService {
      */
     Mono<TuneTrackPage> findTracksByTune(String tuneId, String after, int limit);
 
+    /**
+     * For each of these Tune ids, the number of Tracks, catalogue Tracks included, that contain the Tune in a resolved
+     * Performance (as {@link #findTracksByTune} lists them); 0 for a Tune never recorded or unknown. Fails with
+     * {@code BadRequestException} for more than {@link #MAX_COUNTED_IDS} distinct ids.
+     */
+    Mono<java.util.Map<String, Long>> countTracksByTunes(java.util.Collection<String> tuneIds);
+
+    /** Like {@link #countTracksByTunes} for the Tracks that record each Set. */
+    Mono<java.util.Map<String, Long>> countTracksBySets(java.util.Collection<String> setIds);
+
+    /** The most ids {@link #countTracksByTunes} and {@link #countTracksBySets} accept in one call. */
+    int MAX_COUNTED_IDS = 100;
+
     Mono<TrackDTO> findById(String id);
 
     /** The Artist of this name, ignoring case and surrounding whitespace, with its members; empty when there is none. */

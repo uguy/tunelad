@@ -379,6 +379,23 @@ The Track page SHALL show, beside play, an "Open set" link to the Set the Track 
 - **WHEN** the visitor activates "Sets with this tune" on "The Kesh"
 - **THEN** the browser goes to the Sets page filtered on that Tune
 
+### Requirement: Count the Tracks of several Tunes or Sets
+The track module SHALL serve `GET /api/tunes/track-counts` and `GET /api/sets/track-counts`, public, taking repeated `id` parameters and answering a JSON object mapping each id to its number of Tracks (distinct Tracks with a resolved Performance of the Tune, Catalogue Tracks included; Tracks recording the Set), 0 when none or unknown, in one grouped query. More than 100 distinct ids SHALL be refused with 400.
+
+#### Scenario: Counts of several Tunes
+- **GIVEN** "The Kesh" in a Track that holds it twice and in a Catalogue Track, plus an unresolved Performance, and a Tune never recorded
+- **WHEN** a visitor requests `/api/tunes/track-counts?id=<kesh>&id=<unused>&id=unknown`
+- **THEN** the answer is `{"<kesh>": 2, "<unused>": 0, "unknown": 0}`
+
+#### Scenario: Counts of several Sets
+- **GIVEN** a Set recorded by one Track
+- **WHEN** a visitor requests `/api/sets/track-counts?id=<set>&id=unknown`
+- **THEN** the answer maps the Set to 1 and "unknown" to 0
+
+#### Scenario: Too many ids
+- **WHEN** a visitor requests the counts of 101 distinct ids
+- **THEN** the answer is 400
+
 ### Requirement: Controls can be used by everyone
 Every control of the new screens SHALL be keyboard operable with a visible focus ring. Icon-only controls SHALL be named by action and target ("More actions for Cooley's"), and a play-from-offset control by Tune and time ("Play The Kesh from 2:04"). Targets SHALL be at least 44 px (36 px in a Compact row). Headings SHALL not skip a level, filled controls with text SHALL use `accent-strong` (`accent` is for icons and large text), and text SHALL be at least 12 px.
 

@@ -144,6 +144,26 @@ class DbTracks implements Tracks {
     }
 
     @Override
+    public Mono<Map<String, Long>> countTracksByTune(java.util.Collection<String> tuneIds) {
+        return counts("SELECT tune_id AS id, COUNT(DISTINCT track_id) AS n FROM track_performances WHERE tune_id IN (:ids) GROUP BY tune_id",
+                tuneIds);
+    }
+
+    @Override
+    public Mono<Map<String, Long>> countTracksBySet(java.util.Collection<String> setIds) {
+        return counts("SELECT set_id AS id, COUNT(*) AS n FROM track_tracks WHERE set_id IN (:ids) GROUP BY set_id", setIds);
+    }
+
+    private Mono<Map<String, Long>> counts(String sql, java.util.Collection<String> ids) {
+        if (ids.isEmpty()) {
+            return Mono.just(Map.of());
+        }
+        return client.sql(sql).bind("ids", ids)
+                .map(row -> Map.entry(row.get("id", String.class), row.get("n", Long.class)))
+                .all().collectMap(Map.Entry::getKey, Map.Entry::getValue);
+    }
+
+    @Override
     public Mono<Track> save(Track track) {
         if (track.getId() == null || track.getId().isBlank()) {
             track.setId(UUID.randomUUID().toString());
