@@ -354,4 +354,79 @@ class ArtistDetailsIT extends AbstractApiTest {
         assertThat(stored.instruments()).isEmpty();
         assertThat(stored.photoUrl()).isNull();
     }
+
+    // --- Rename an Artist ------------------------------------------------------------------------
+
+    @Autowired
+    org.tunelad.EventRecorder recorded;
+
+    private WebTestClient.ResponseSpec rename(String id, Object name, String token) {
+        var body = new HashMap<String, Object>();
+        body.put("name", name);
+        return put("/api/artists/{id}/name", body, token, id);
+    }
+
+    @Test
+    void rename_an_artist_everywhere_its_name_shows() {
+        upload(Map.of("title", "Morning Dew", "description", "A reel", "artist", "Lunasa", "album", "Sirius"), KNEES_UP_MP3)
+                .expectStatus().isCreated();
+        var id = db.sql("SELECT id FROM track_artists WHERE name = 'Lunasa'").map(row -> row.get("id", String.class)).one().block();
+        var track = db.sql("SELECT id FROM track_tracks WHERE artist_id = :id").bind("id", id).map(row -> row.get("id", String.class)).one().block();
+        // The search copies exist before the rename, so that they cannot be written after it with the old name
+        await().atMost(Duration.ofSeconds(15)).until(() -> count("search_tracks", "artist_id = '" + id + "'") == 1
+                && count("search_albums", "artist_id = '" + id + "'") == 1);
+
+        var body = rename(id, "  Lúnasa ", UPLOADER_TOKEN).expectStatus().isOk().expectBody(ArtistDTO.class).returnResult().getResponseBody();
+
+        assertThat(body.name()).isEqualTo("Lúnasa");
+        assertThat(get(id).name()).isEqualTo("Lúnasa");
+        assertThat(recorded.artistChanges()).anySatisfy(changed -> {
+            assertThat(changed.origin()).isEqualTo(org.tunelad.infrastructure.Origin.ACCOUNT);
+            assertThat(changed.artist().name()).isEqualTo("Lúnasa");
+        });
+        assertThat(client.get().uri("/api/tracks/{id}", track).exchange().expectStatus().isOk()
+                .expectBody(TrackDTO.class).returnResult().getResponseBody().artist()).isEqualTo("Lúnasa");
+        assertThat(client.get().uri("/api/albums").exchange().expectStatus().isOk()
+                .expectBody(AlbumPage.class).returnResult().getResponseBody().items())
+                .extracting(AlbumDTO::artist).containsExactly("Lúnasa");
+        await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
+            assertThat(client.get().uri("/api/tracks/search?q=morning").exchange().expectStatus().isOk()
+                    .expectBody(TrackPage.class).returnResult().getResponseBody().items())
+                    .extracting(TrackDTO::artist).containsExactly("Lúnasa");
+            assertThat(client.get().uri("/api/albums/search?q=sirius").exchange().expectStatus().isOk()
+                    .expectBody(org.tunelad.search.web.AlbumSearchPage.class).returnResult().getResponseBody().items())
+                    .extracting(org.tunelad.search.web.AlbumSearchResult::artist).containsExactly("Lúnasa");
+        });
+    }
+
+    @Test
+    void a_rename_is_refused_when_the_name_is_taken_blank_or_too_long() {
+        var lunasa = band("Lunasa");
+        artist("Altan");
+
+        rename(lunasa, " altan ", UPLOADER_TOKEN).expectStatus().isEqualTo(409);
+        rename(lunasa, "   ", UPLOADER_TOKEN).expectStatus().isBadRequest();
+        rename(lunasa, null, UPLOADER_TOKEN).expectStatus().isBadRequest();
+        rename(lunasa, "x".repeat(201), UPLOADER_TOKEN).expectStatus().isBadRequest();
+        rename(lunasa, "Lúnasa", null).expectStatus().isUnauthorized();
+        rename("no-such-artist", "Lúnasa", UPLOADER_TOKEN).expectStatus().isNotFound();
+
+        assertThat(get(lunasa).name()).isEqualTo("Lunasa");
+    }
+
+    @Test
+    void a_rename_keeps_the_kind_and_a_kind_alone_keeps_the_name() {
+        var lunasa = band("Lunasa");
+
+        // Its own name in another case is no clash
+        rename(lunasa, "LUNASA", UPLOADER_TOKEN).expectStatus().isOk();
+        assertThat(get(lunasa).kind()).isEqualTo(ArtistKind.BAND);
+
+        var kind = new HashMap<String, Object>();
+        kind.put("kind", null);
+        put("/api/artists/{id}", kind, UPLOADER_TOKEN, lunasa).expectStatus().isOk();
+        var stored = get(lunasa);
+        assertThat(stored.kind()).isNull();
+        assertThat(stored.name()).isEqualTo("LUNASA");
+    }
 }

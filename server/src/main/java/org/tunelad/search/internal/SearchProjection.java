@@ -9,6 +9,7 @@ import org.tunelad.search.event.TrackIndexed;
 import org.tunelad.search.event.TrackUnindexed;
 import org.tunelad.track.event.AlbumChanged;
 import org.tunelad.track.event.AlbumDeleted;
+import org.tunelad.track.event.ArtistChanged;
 import org.tunelad.track.event.CatalogueTrackAdded;
 import org.tunelad.track.event.NewTrackSaved;
 import org.tunelad.track.event.TrackDeleted;
@@ -60,6 +61,21 @@ class SearchProjection {
     void on(AlbumDeleted event) {
         searchAlbums.delete(event.albumId()).block();
         log.debug("Album {} is no longer searchable", event.albumId());
+    }
+
+    /**
+     * Gives the copies of the Artist's Tracks and Albums the name it now has, as after a rename; any other change of the
+     * Artist leaves them as they are. Idempotent, and each Track whose copy changed is announced like an edited one.
+     */
+    @ApplicationModuleListener
+    void on(ArtistChanged event) {
+        var name = event.artist().name();
+        var tracks = searchTracks.renameArtist(event.artistId(), name).collectList().block();
+        var albums = searchAlbums.renameArtist(event.artistId(), name).block();
+        tracks.forEach(id -> events.publishEvent(new TrackIndexed(id)));
+        if (!tracks.isEmpty() || albums != null && albums > 0) {
+            log.debug("Artist {} is searchable as {} on {} tracks and {} albums", event.artistId(), name, tracks.size(), albums);
+        }
     }
 
     @ApplicationModuleListener

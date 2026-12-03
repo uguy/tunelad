@@ -30,7 +30,8 @@ class OpenApiArtistIT extends AbstractApiTest {
         var ref = schemas.get("ArtistDTO").get("properties").get("members").get("items").get("$ref").asString();
         assertThat(schemas.get(ref.substring(ref.lastIndexOf('/') + 1)).get("properties").propertyNames()).contains("from", "until");
         assertThat(schemas.get("AlbumDTO").get("properties").propertyNames()).contains("description", "detailSources");
-        assertThat(schemas.propertyNames()).contains("ProfileEdit", "MemberEdit");
+        assertThat(schemas.propertyNames()).contains("ProfileEdit", "MemberEdit", "NameEdit");
+        assertThat(paths.get("/api/artists/{id}/name").get("put").get("responses").propertyNames()).contains("200", "400", "401", "403", "404", "409");
     }
 
     @Test

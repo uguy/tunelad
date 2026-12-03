@@ -24,16 +24,24 @@ class SearchAlbums {
     /** Stores the album, replacing any copy with the same id. */
     Mono<Void> save(AlbumDTO album) {
         var spec = client.sql("""
-                INSERT INTO search_albums (id, title, artist, cover_url, release_date)
-                VALUES (:id, :title, :artist, :coverUrl, :releaseDate)
-                ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, artist = EXCLUDED.artist,
+                INSERT INTO search_albums (id, title, artist, artist_id, cover_url, release_date)
+                VALUES (:id, :title, :artist, :artistId, :coverUrl, :releaseDate)
+                ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, artist = EXCLUDED.artist, artist_id = EXCLUDED.artist_id,
                     cover_url = EXCLUDED.cover_url, release_date = EXCLUDED.release_date""")
                 .bind("id", album.id()).bind("title", album.title());
         spec = album.artist() == null ? spec.bindNull("artist", String.class) : spec.bind("artist", album.artist());
+        spec = album.artistId() == null ? spec.bindNull("artistId", String.class) : spec.bind("artistId", album.artistId());
         spec = album.coverUrl() == null ? spec.bindNull("coverUrl", String.class) : spec.bind("coverUrl", album.coverUrl());
         spec = album.releaseDate() == null ? spec.bindNull("releaseDate", LocalDate.class)
                 : spec.bind("releaseDate", album.releaseDate());
         return spec.then();
+    }
+
+    /** Gives the Artist's Albums its new name; emits how many copies changed. */
+    Mono<Long> renameArtist(String artistId, String name) {
+        return client.sql("UPDATE search_albums SET artist = :name WHERE artist_id = :artistId AND artist IS DISTINCT FROM :name")
+                .bind("name", name).bind("artistId", artistId)
+                .fetch().rowsUpdated();
     }
 
     Mono<SearchAlbum> findById(String id) {

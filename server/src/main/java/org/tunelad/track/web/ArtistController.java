@@ -54,6 +54,13 @@ public class ArtistController {
             ArtistKind kind) {
     }
 
+    @Schema(description = "An artist's new name")
+    public record NameEdit(
+            @Schema(description = "The name, trimmed; not blank, at most 200 characters, and no other artist's name ignoring case and surrounding whitespace",
+                    requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 200, example = "Lúnasa")
+            String name) {
+    }
+
     @Schema(description = "The new members of a band")
     public record MembersEdit(
             @ArraySchema(arraySchema = @Schema(description = "The musicians, each a name or an object with the years of the membership; "
@@ -157,7 +164,8 @@ public class ArtistController {
     @PutMapping(value = "{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Classify an artist",
             description = "Sets the artist as a musician or a band, or unclassified with a null kind. Any account may do it. "
-                    + "An artist that has members cannot become a musician or unclassified, and a musician that belongs to a band cannot become a band.",
+                    + "An artist that has members cannot become a musician or unclassified, and a musician that belongs to a band cannot become a band. "
+                    + "An absent kind counts as null; the name is changed by `PUT /api/artists/{id}/name`.",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Artist updated", content = @Content(schema = @Schema(implementation = ArtistDTO.class))),
@@ -169,6 +177,25 @@ public class ArtistController {
     public Mono<ArtistDTO> setKind(@Parameter(description = "Artist ID", required = true) @PathVariable String id,
                                    @RequestBody KindEdit edit) {
         return authenticated().then(Mono.defer(() -> service.setKind(id, edit.kind())));
+    }
+
+    @PutMapping(value = "{id}/name", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Rename an artist",
+            description = "Sets the artist's name, trimmed. Its tracks, albums and search results show the new name, and live clients hear of it. "
+                    + "The artist may keep its own name or change only its case or spacing; another artist's name, ignoring case and surrounding whitespace, "
+                    + "is refused. The kind and details are not touched. Any account may do it.",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Artist renamed", content = @Content(schema = @Schema(implementation = ArtistDTO.class))),
+            @ApiResponse(responseCode = "400", description = "A blank name, or one longer than 200 characters", content = @Content),
+            @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Browser session request without a valid CSRF token", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Artist not found", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Another artist already has this name", content = @Content)
+    })
+    public Mono<ArtistDTO> rename(@Parameter(description = "Artist ID", required = true) @PathVariable String id,
+                                  @RequestBody NameEdit edit) {
+        return authenticated().then(Mono.defer(() -> service.rename(id, edit.name())));
     }
 
     @PutMapping(value = "{id}/members", consumes = MediaType.APPLICATION_JSON_VALUE)

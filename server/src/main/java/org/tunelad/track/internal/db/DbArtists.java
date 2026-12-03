@@ -143,6 +143,11 @@ class DbArtists implements Artists {
     }
 
     @Override
+    public Mono<Void> rename(String id, String name) {
+        return client.sql("UPDATE track_artists SET name = :name WHERE id = :id").bind("name", name).bind("id", id).then();
+    }
+
+    @Override
     public Mono<Void> setKind(String id, ArtistKind kind) {
         var spec = client.sql("UPDATE track_artists SET kind = :kind, kind_source = NULL WHERE id = :id").bind("id", id);
         return (kind == null ? spec.bindNull("kind", String.class) : spec.bind("kind", kind.column())).then();

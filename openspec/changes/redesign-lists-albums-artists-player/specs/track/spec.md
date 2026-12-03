@@ -630,7 +630,7 @@ The Artist page at `/artists/{id}` SHALL show the photo (initials when there is 
 - **THEN** the page shows "Members" listing them, each linking to its page
 
 ### Requirement: Edit an Artist's details in a dialog
-"Edit details" SHALL open a dialog with photo (change and remove), name, kind (unclassified, Musician, Band), origin, active since, instruments (added and removed one at a time), bio, website and the bands (or members, each with optional from and until years). Saving SHALL send the kind, details and members and show the result. A refusal (409 on the kind, 400 on a field) SHALL be shown at the field with the dialog kept open.
+"Edit details" SHALL open a dialog with photo (change and remove), name, kind (unclassified, Musician, Band), origin, active since, instruments (added and removed one at a time), bio, website and the bands (or members, each with optional from and until years). Saving SHALL send the name when it changed (`PUT /api/artists/{id}/name`), the kind, details and members and show the result. A refusal (409 on the name or the kind, 400 on a field) SHALL be shown at the field with the dialog kept open.
 
 #### Scenario: Save
 - **GIVEN** alice opens the dialog on an Artist
@@ -649,6 +649,43 @@ The Artist page at `/artists/{id}` SHALL show the photo (initials when there is 
 - **GIVEN** a Band with members
 - **WHEN** alice chooses "Musician" and saves
 - **THEN** the dialog stays open with the 409 message at the kind field
+
+### Requirement: Rename an Artist
+Any Account SHALL be able to rename an Artist with `PUT /api/artists/{id}/name` and a body `{name}`. The name SHALL be trimmed, not blank and at most 200 characters (400 otherwise), and SHALL NOT be another Artist's name ignoring case and surrounding whitespace (409 otherwise); an Artist MAY keep its own name or change only its case or spacing. The rename SHALL be announced as `ArtistChanged` with origin `ACCOUNT`. Its Tracks, Albums and search results SHALL show the new name.
+
+#### Scenario: Rename and announce
+- **GIVEN** alice is logged in and the Artist "Lunasa" has the Track "Morning Dew" on the Album "Sirius"
+- **WHEN** she sends `PUT /api/artists/{id}/name` with ` Lúnasa `
+- **THEN** the answer is 200 with the name "Lúnasa"
+- **AND** `ArtistChanged` is published with origin `ACCOUNT` and the name "Lúnasa"
+
+#### Scenario: The new name shows everywhere
+- **GIVEN** the Artist "Lunasa" was renamed "Lúnasa"
+- **THEN** `GET /api/tracks/{id}` of "Morning Dew" and `GET /api/albums` show the Artist "Lúnasa"
+- **AND** shortly after, searching Tracks for "morning" and Albums for "sirius" shows the Artist "Lúnasa"
+
+#### Scenario: Name already taken
+- **GIVEN** the Artists "Lunasa" and "Altan"
+- **WHEN** alice renames "Lunasa" to ` altan `
+- **THEN** the answer is 409 and the Artist is still named "Lunasa"
+
+#### Scenario: Its own name in another case
+- **WHEN** alice renames "Lunasa" to "LUNASA"
+- **THEN** the answer is 200 and the Artist is named "LUNASA"
+
+#### Scenario: Blank or too long
+- **WHEN** alice renames an Artist to a blank name, no name, or a name of 201 characters
+- **THEN** the answer is 400 and the name is unchanged
+
+#### Scenario: Unknown Artist or no Account
+- **WHEN** a rename names no Artist, or is sent without an Account
+- **THEN** the answer is 404, or 401
+
+#### Scenario: Kind-only request unchanged
+- **GIVEN** the Band "Lunasa"
+- **WHEN** alice sends `PUT /api/artists/{id}` with `{"kind": null}`
+- **THEN** the Artist is unclassified and keeps its name
+- **AND** a rename leaves the kind as it is
 
 ## MODIFIED Requirements
 

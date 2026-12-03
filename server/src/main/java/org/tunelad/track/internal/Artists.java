@@ -37,6 +37,12 @@ public interface Artists {
 	/** The artists with these ids; ids that match none are ignored. */
 	Flux<Artist> findAllById(Collection<String> ids);
 
+	/**
+	 * Renames the Artist to this name, already trimmed. Fails with a {@link org.springframework.dao.DataIntegrityViolationException}
+	 * when another Artist has the name ignoring case (the unique index on lower(name)).
+	 */
+	Mono<Void> rename(String id, String name);
+
 	/** Sets the kind of the Artist (null unclassifies it). */
 	Mono<Void> setKind(String id, ArtistKind kind);
 

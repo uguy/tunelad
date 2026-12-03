@@ -1,6 +1,7 @@
 package org.tunelad.track.internal;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -174,6 +175,39 @@ public class ArtistService {
     @ReactiveTransactional(readOnly = true)
     public Flux<ArtistDTO> findDeclaredBands(String name) {
         return artists.findDeclaredBands(name).concatMap(this::toDto);
+    }
+
+    /**
+     * Renames the Artist, as an Account declares it: the name is trimmed. Fails with 400 for a blank name or one longer
+     * than {@value #MAX_NAME} characters, and with 409 when another Artist has that name ignoring case and surrounding
+     * whitespace (the rule of {@link Artists#findOrCreate}); the Artist may keep its own name or change only its case.
+     */
+    @ReactiveTransactional
+    public Mono<ArtistDTO> rename(String id, String name) {
+        return existing(id).flatMap(artist -> Mono.fromSupplier(() -> artistName(name))
+                .flatMap(valid -> artists.findByName(valid)
+                        .filter(other -> !other.id().equals(id))
+                        .flatMap(other -> Mono.<Void>error(nameTaken()))
+                        .then(Mono.defer(() -> artists.rename(id, valid)))
+                        // Another Account took the name between the check and the write
+                        .onErrorMap(DataIntegrityViolationException.class, e -> nameTaken()))
+                .then(Mono.defer(() -> toDto(artist)))
+                .flatMap(dto -> announce(dto, Origin.ACCOUNT)));
+    }
+
+    private static String artistName(String name) {
+        var trimmed = blankToNull(name);
+        if (trimmed == null) {
+            throw new BadRequestException("An artist needs a name.");
+        }
+        if (trimmed.length() > MAX_NAME) {
+            throw new BadRequestException("The name is longer than " + MAX_NAME + " characters.");
+        }
+        return trimmed;
+    }
+
+    private static ResponseStatusException nameTaken() {
+        return conflict("Another artist already has this name.");
     }
 
     /** Sets the kind (null unclassifies). Conflicts when that would leave members without a Band or a Band as a member. */
@@ -434,6 +468,7 @@ public class ArtistService {
                 .collectList();
     }
 
+    static final int MAX_NAME = 200;
     private static final int MAX_ORIGIN = 200;
     private static final int MAX_BIO = 10_000;
     private static final int MAX_WEBSITE = 2_000;

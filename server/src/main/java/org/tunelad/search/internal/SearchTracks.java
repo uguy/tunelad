@@ -58,6 +58,14 @@ class SearchTracks {
         return spec.then();
     }
 
+    /** Gives the Artist's Tracks its new name; emits the ids of the copies that changed. */
+    Flux<String> renameArtist(String artistId, String name) {
+        return client.sql("UPDATE search_tracks SET artist = :name WHERE artist_id = :artistId AND artist IS DISTINCT FROM :name RETURNING id")
+                .bind("name", name).bind("artistId", artistId)
+                .map(row -> row.get("id", String.class))
+                .all();
+    }
+
     Mono<Void> saveAll(List<SearchTrack> tracks) {
         return Flux.fromIterable(tracks).concatMap(this::save).then();
     }
