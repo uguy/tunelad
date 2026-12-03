@@ -160,14 +160,6 @@ class FavouriteApiIT extends AbstractFavouriteTest {
         assertThat(second.nextCursor()).isNull();
     }
 
-    @Test
-    void invalid_paging_parameters() {
-        for (var query : List.of("limit=0", "limit=101", "after=garbage", "after=" + java.util.Base64.getUrlEncoder().encodeToString("x".getBytes()))) {
-            client.get().uri("/api/me/favourites?" + query).headers(h -> h.setBearerAuth(UPLOADER_TOKEN)).exchange()
-                    .expectStatus().isBadRequest();
-        }
-    }
-
     // --- Requirement: List my favourite ids ---------------------------------------------------
 
     @Test

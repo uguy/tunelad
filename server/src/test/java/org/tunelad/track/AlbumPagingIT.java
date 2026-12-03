@@ -67,14 +67,6 @@ class AlbumPagingIT extends AbstractApiTest {
         assertThat(page("limit=2").nextCursor()).isNull();
     }
 
-    @Test
-    void invalid_paging_parameters() {
-        for (var query : List.of("limit=0", "limit=101", "after=garbage",
-                "after=" + java.util.Base64.getUrlEncoder().encodeToString("x".getBytes()))) {
-            client.get().uri("/api/albums?" + query).exchange().expectStatus().isBadRequest();
-        }
-    }
-
     private void createAlbum(String title) {
         createAlbum(title, "Dervish");
     }

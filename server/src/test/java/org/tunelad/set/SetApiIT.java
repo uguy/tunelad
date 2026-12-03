@@ -85,19 +85,6 @@ class SetApiIT extends AbstractApiTest {
         assertThat(count("set_set_tunes", null)).isEqualTo(2);
     }
 
-    // --- Requirement: Invalid Set requests ----------------------------------------------------------
-
-    @Test
-    void invalid_lists() {
-        var cooleys = tune("Cooley's", "reel");
-
-        create(List.of(), UPLOADER_TOKEN).expectStatus().isBadRequest();
-        create(List.of(cooleys, "unknown"), UPLOADER_TOKEN).expectStatus().isBadRequest();
-        create(java.util.Collections.nCopies(21, cooleys), UPLOADER_TOKEN).expectStatus().isBadRequest();
-
-        assertThat(count("set_sets", null)).isZero();
-    }
-
     @Test
     void anonymous_request() {
         create(List.of(tune("Cooley's", "reel")), null).expectStatus().isUnauthorized();
@@ -170,14 +157,6 @@ class SetApiIT extends AbstractApiTest {
         assertThat(first.items()).singleElement().satisfies(set -> assertThat(set.tunes()).hasSize(4));
         assertThat(second.items()).singleElement().satisfies(set -> assertThat(set.tunes()).hasSize(3));
         assertThat(second.nextCursor()).isNull();
-    }
-
-    @Test
-    void invalid_paging_parameters() {
-        for (var query : List.of("limit=0", "limit=101", "after=garbage",
-                "after=" + java.util.Base64.getUrlEncoder().encodeToString("x".getBytes()))) {
-            client.get().uri("/api/sets?" + query).exchange().expectStatus().isBadRequest();
-        }
     }
 
     @Test

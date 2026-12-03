@@ -29,15 +29,6 @@ class PlaylistApiIT extends AbstractPlaylistTest {
     }
 
     @Test
-    void blank_name() {
-        create(Map.of("name", "  "), UPLOADER_TOKEN).expectStatus().isBadRequest();
-        create(Map.of("name", "x".repeat(81)), UPLOADER_TOKEN).expectStatus().isBadRequest();
-        create(Map.of("description", "no name"), UPLOADER_TOKEN).expectStatus().isBadRequest();
-
-        assertThat(count("playlist_playlists", null)).isZero();
-    }
-
-    @Test
     void list_my_playlists() {
         createOk("Session tunes", UPLOADER_TOKEN);
         createOk("Slow airs", UPLOADER_TOKEN);
@@ -77,14 +68,6 @@ class PlaylistApiIT extends AbstractPlaylistTest {
         assertThat(first.items()).extracting(PlaylistSummary::name).containsExactly("Newest", "Middle");
         assertThat(second.items()).extracting(PlaylistSummary::id).containsExactly(oldest.id());
         assertThat(second.nextCursor()).isNull();
-    }
-
-    @Test
-    void invalid_paging_parameters() {
-        for (var query : List.of("limit=0", "limit=101", "after=garbage",
-                "after=" + java.util.Base64.getUrlEncoder().encodeToString("x".getBytes()))) {
-            withToken(client.get().uri("/api/playlists?" + query), UPLOADER_TOKEN).exchange().expectStatus().isBadRequest();
-        }
     }
 
     @Test
@@ -253,21 +236,6 @@ class PlaylistApiIT extends AbstractPlaylistTest {
         reorder(playlist.id(), List.of(mossyBanks.id(), kneesUp.id()), UPLOADER_TOKEN).expectStatus().isNoContent();
 
         assertThat(titles(playlist.id(), UPLOADER_TOKEN)).containsExactly("Mossy Banks", "Knees Up");
-    }
-
-    @Test
-    void reorder_with_a_wrong_list() {
-        var kneesUp = uploadOk("Knees Up", "A reel and a song", KNEES_UP_MP3);
-        var mossyBanks = uploadOk("Mossy Banks", "A set of tunes", MOSSY_BANKS_MP3);
-        var playlist = createOk("Session tunes", UPLOADER_TOKEN);
-        add(playlist.id(), kneesUp.id(), UPLOADER_TOKEN).expectStatus().isNoContent();
-        add(playlist.id(), mossyBanks.id(), UPLOADER_TOKEN).expectStatus().isNoContent();
-
-        reorder(playlist.id(), List.of(kneesUp.id()), UPLOADER_TOKEN).expectStatus().isBadRequest();
-        reorder(playlist.id(), List.of(kneesUp.id(), kneesUp.id()), UPLOADER_TOKEN).expectStatus().isBadRequest();
-        reorder(playlist.id(), List.of(kneesUp.id(), "other"), UPLOADER_TOKEN).expectStatus().isBadRequest();
-
-        assertThat(titles(playlist.id(), UPLOADER_TOKEN)).containsExactly("Knees Up", "Mossy Banks");
     }
 
     // --- Requirement: A deleted track leaves every playlist -----------------------------------

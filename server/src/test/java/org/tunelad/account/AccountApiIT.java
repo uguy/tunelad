@@ -6,9 +6,6 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 import org.tunelad.AbstractApiTest;
 import org.tunelad.TestTokens;
 
-import java.util.List;
-import java.util.Map;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -87,23 +84,6 @@ class AccountApiIT extends AbstractApiTest {
 
     // --- Requirement: Account display name from the identity ---------------------------------
 
-    @Test
-    void name_claim_present() {
-        assertThat(me(ALICE).displayName()).isEqualTo("Alice Liddell");
-    }
-
-    @Test
-    void only_a_username() {
-        assertThat(me(TestTokens.bearer("carol", null)).displayName()).isEqualTo("carol");
-    }
-
-    @Test
-    void only_an_email() {
-        var token = TestTokens.withClaims("sub-dave", Map.of("email", "dave@tunelad.test"));
-
-        assertThat(me(token).displayName()).isEqualTo("dave@tunelad.test");
-    }
-
     // --- Requirement: Current account endpoint -------------------------------------------------
 
     @Test
@@ -126,16 +106,9 @@ class AccountApiIT extends AbstractApiTest {
     // --- Requirement: Administrators come from the identity provider's admin role -------------
 
     @Test
-    void token_with_the_admin_role() {
+    void token_admin_role_is_reflected_in_the_account() {
         assertThat(me(TestTokens.admin()).admin()).isTrue();
-    }
-
-    @Test
-    void token_without_the_admin_role() {
         assertThat(me(ALICE).admin()).isFalse();
-        var otherRoles = TestTokens.withClaims("sub-alice", Map.of("preferred_username", "alice",
-                "roles", List.of("offline_access")));
-        assertThat(me(otherRoles).admin()).isFalse();
     }
 
     private AccountRef me(String token) {

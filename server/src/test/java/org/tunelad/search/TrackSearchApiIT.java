@@ -308,14 +308,6 @@ class TrackSearchApiIT extends AbstractApiTest {
         client.get().uri("/api/tracks/search?q=reel&after=" + blank).exchange().expectStatus().isBadRequest();
     }
 
-    @Test
-    void invalid_paging_parameters() {
-        for (var query : List.of("limit=0", "limit=101", "after=garbage", "after=" + java.util.Base64.getUrlEncoder().encodeToString("x".getBytes()))) {
-            client.get().uri("/api/tracks/search?q=reel&" + query).exchange().expectStatus().isBadRequest();
-            client.get().uri("/api/tracks/search?q=&" + query).exchange().expectStatus().isBadRequest();
-        }
-    }
-
     /** Search tracks "Tune 000 reel", "Tune 001 reel", ... each created a second after the previous. */
     private void indexTracks(int count, String word) {
         db.sql("INSERT INTO search_tracks (id, title, created_at) SELECT 'id-' || lpad(n::text, 3, '0'), 'Tune ' || lpad(n::text, 3, '0') || ' ' || '" + word

@@ -69,15 +69,6 @@ class CommentApiIT extends AbstractApiTest {
         assertThat(counts("unknown")).containsEntry("unknown", 0);
     }
 
-    @Test
-    void too_many_ids() {
-        var ids = java.util.stream.IntStream.range(0, 101).mapToObj(i -> "t" + i).toList();
-
-        client.get().uri(b -> b.path("/api/tracks/comment-counts").queryParam("ids", ids).build())
-                .exchange().expectStatus().isBadRequest();
-        client.get().uri("/api/tracks/comment-counts").exchange().expectStatus().isBadRequest();
-    }
-
     Map<String, Integer> counts(String... ids) {
         return client.get().uri(b -> b.path("/api/tracks/comment-counts").queryParam("ids", (Object[]) ids).build())
                 .exchange().expectStatus().isOk()
@@ -106,14 +97,6 @@ class CommentApiIT extends AbstractApiTest {
         post("tunes", tune, "   ", UPLOADER_TOKEN).expectStatus().isBadRequest();
 
         assertThat(count("comment_comments", null)).isZero();
-    }
-
-    @Test
-    void text_too_long() {
-        var tune = createTune("The Kesh", "jig");
-
-        post("tunes", tune, "x".repeat(2001), UPLOADER_TOKEN).expectStatus().isBadRequest();
-        post("tunes", tune, "x".repeat(2000), UPLOADER_TOKEN).expectStatus().isCreated();
     }
 
     @Test

@@ -15,6 +15,7 @@
 		<frontend.skip>${skipFrontend}</frontend.skip>
 		<frontend.skipTests>${skipTests}</frontend.skipTests>
 		<frontend.skipITs>${skipITs}</frontend.skipITs>
+		<spring.modulith.test.skip-optimizations>true</spring.modulith.test.skip-optimizations>
 	</properties>
 	<dependencies>
 
@@ -282,6 +283,7 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>
 					<systemPropertyVariables>
+						<spring.modulith.test.skip-optimizations>${spring.modulith.test.skip-optimizations}</spring.modulith.test.skip-optimizations>
 						<junit.jupiter.execution.parallel.enabled>true</junit.jupiter.execution.parallel.enabled>
 						<junit.jupiter.execution.parallel.mode.default>same_thread</junit.jupiter.execution.parallel.mode.default>
 						<junit.jupiter.execution.parallel.mode.classes.default>concurrent</junit.jupiter.execution.parallel.mode.classes.default>
@@ -296,6 +298,7 @@
 				<configuration>
 					<skipITs>${skipITs}</skipITs>
 					<systemPropertyVariables>
+						<spring.modulith.test.skip-optimizations>${spring.modulith.test.skip-optimizations}</spring.modulith.test.skip-optimizations>
 						<junit.jupiter.execution.parallel.enabled>false</junit.jupiter.execution.parallel.enabled>
 					</systemPropertyVariables>
 				</configuration>

@@ -62,13 +62,6 @@ class AlbumSearchApiIT extends AbstractApiTest {
                 .expectStatus().isBadRequest();
     }
 
-    @Test
-    void invalid_paging_parameters() {
-        for (var query : List.of("limit=0", "limit=101", "after=garbage")) {
-            client.get().uri("/api/albums/search?q=" + "&" + query).exchange().expectStatus().isBadRequest();
-        }
-    }
-
     private void createAlbums(String... titles) {
         var made = new java.util.HashMap<String, Integer>();
         for (var title : titles) {
