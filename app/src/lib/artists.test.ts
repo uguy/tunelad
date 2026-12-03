@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ArtistService, {
+	type ArtistError,
 	artistListParams,
 	distinctArtists,
 	formatYears,
@@ -91,5 +92,132 @@ describe('the Artists list helpers', () => {
 		const items = [1, 2, 3, 4];
 		expect(shuffled(items, () => 0)).toEqual([2, 3, 4, 1]);
 		expect(items).toEqual([1, 2, 3, 4]);
+	});
+});
+
+describe('ArtistService edits', () => {
+	beforeEach(() => {
+		vi.stubGlobal('document', { cookie: '' });
+	});
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+	const answer = () => Response.json({ id: 'a', name: 'A', members: [], bands: [] });
+	const setup = (response: () => Response = answer) => {
+		const fetchFunc = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () =>
+			response()
+		);
+		return { fetchFunc, service: new ArtistService(fetchFunc as unknown as typeof fetch) };
+	};
+	const sent = (fetchFunc: ReturnType<typeof setup>['fetchFunc']) => {
+		const [url, init] = fetchFunc.mock.calls[0];
+		return { url, method: init?.method, body: init?.body && JSON.parse(init.body as string) };
+	};
+
+	it('renames with PUT /name', async () => {
+		const { fetchFunc, service } = setup();
+		await service.rename('a/b', 'Lúnasa');
+		expect(sent(fetchFunc)).toEqual({
+			url: '/api/artists/a%2Fb/name',
+			method: 'PUT',
+			body: { name: 'Lúnasa' }
+		});
+	});
+
+	it('sends the chosen kind, null to unclassify', async () => {
+		const { fetchFunc, service } = setup();
+		await service.setKind('a', null);
+		expect(sent(fetchFunc).body).toEqual({ kind: null });
+	});
+
+	it('sends the profile with blanks as null', async () => {
+		const { fetchFunc, service } = setup();
+		await service.setProfile('a', {
+			origin: ' ',
+			activeSince: 1990,
+			instruments: ['flute'],
+			bio: '',
+			website: ' https://x.example '
+		});
+		expect(sent(fetchFunc)).toEqual({
+			url: '/api/artists/a/profile',
+			method: 'PUT',
+			body: {
+				origin: null,
+				activeSince: 1990,
+				instruments: ['flute'],
+				bio: null,
+				website: 'https://x.example'
+			}
+		});
+	});
+
+	it('sends members and bands with their years', async () => {
+		const { fetchFunc, service } = setup();
+		await service.setMembers('a', ['Paul', { name: ' Mike ', from: 2003, until: 2008 }]);
+		expect(sent(fetchFunc).body).toEqual({
+			members: ['Paul', { name: 'Mike', from: 2003, until: 2008 }]
+		});
+		const second = setup();
+		await second.service.setBands('a', [{ name: 'Lúnasa', from: 2003 }]);
+		expect(sent(second.fetchFunc)).toEqual({
+			url: '/api/artists/a/bands',
+			method: 'PUT',
+			body: { bands: [{ name: 'Lúnasa', from: 2003, until: null }] }
+		});
+	});
+
+	it('sends the photo as the raw body with its type, and removes it with DELETE', async () => {
+		const { fetchFunc, service } = setup(() => new Response(null, { status: 204 }));
+		const image = new Blob(['x'], { type: 'image/png' });
+		await service.setPhoto('a', image);
+		const [url, init] = fetchFunc.mock.calls[0];
+		expect(url).toBe('/api/artists/a/photo');
+		expect(init?.method).toBe('PUT');
+		expect(init?.body).toBe(image);
+		expect((init?.headers as Record<string, string>)['Content-Type']).toBe('image/png');
+		await service.removePhoto('a');
+		expect(fetchFunc.mock.calls[1][1]?.method).toBe('DELETE');
+	});
+
+	it('says which field a refusal belongs to', async () => {
+		const refuse = (status: number) => setup(() => new Response(null, { status }));
+		const error = async (call: Promise<unknown>) =>
+			(await call.catch((e: ArtistError) => e)) as ArtistError;
+
+		let e = await error(refuse(409).service.rename('a', 'x'));
+		expect(e).toMatchObject({ status: 409, field: 'name' });
+		expect(e.message).toBe('Another artist already has this name.');
+		e = await error(refuse(409).service.setKind('a', 'musician'));
+		expect(e).toMatchObject({ status: 409, field: 'kind' });
+		e = await error(
+			refuse(400).service.setProfile('a', {
+				origin: '',
+				activeSince: null,
+				instruments: [],
+				bio: '',
+				website: 'ftp://x'
+			})
+		);
+		expect(e).toMatchObject({ status: 400, field: 'website' });
+		e = await error(
+			refuse(400).service.setProfile('a', {
+				origin: '',
+				activeSince: 3,
+				instruments: [],
+				bio: '',
+				website: ''
+			})
+		);
+		expect(e).toMatchObject({ status: 400, field: 'activeSince' });
+		e = await error(refuse(400).service.setMembers('a', []));
+		expect(e).toMatchObject({ status: 400, field: 'members' });
+		e = await error(refuse(409).service.setBands('a', []));
+		expect(e).toMatchObject({ status: 409, field: 'bands' });
+		e = await error(refuse(413).service.setPhoto('a', new Blob(['x'], { type: 'image/png' })));
+		expect(e).toMatchObject({ status: 413, field: 'photo' });
+		expect(e.message).toBe('The image is larger than 2 MB.');
+		e = await error(refuse(404).service.rename('a', 'x'));
+		expect(e.message).toBe('This artist no longer exists.');
 	});
 });

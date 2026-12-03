@@ -52,6 +52,11 @@
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{:else if row.value}
 						<span class={row.id === 'bio' ? 'whitespace-pre-line' : ''}>{row.value}</span>
+						{#if row.id === 'bio' && artist.detailSources?.bio === 'generated'}
+							<p class="mt-1 text-xs text-ink-muted" data-testid="bio-mark">
+								Generated from the details
+							</p>
+						{/if}
 					{:else}
 						<button
 							type="button"

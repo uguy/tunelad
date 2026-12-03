@@ -12,6 +12,7 @@
 	import TrackList from '../../tracks/component/TrackList.svelte';
 	import type { Track } from '../../tracks/Tracks.js';
 	import ArtistAbout from '../ArtistAbout.svelte';
+	import ArtistEditDialog from '../ArtistEditDialog.svelte';
 	import ArtistHeader from '../ArtistHeader.svelte';
 	import ArtistMembers from '../ArtistMembers.svelte';
 
@@ -33,6 +34,8 @@
 	/** The album or Artist Tracks being fetched to be played. */
 	let starting = $state<string | null>(null);
 	let problem = $state('');
+	/** Set when the photo was changed: the new one is asked for under a new address, past the browser's cached image. */
+	let photoStamp = 0;
 
 	/** The Artist's Tracks as rows: they are all by it, so each names it with its id. */
 	function byArtist(items: Track[]): Track[] {
@@ -51,7 +54,10 @@
 				service.tracks(wanted, null, TRACKS_SHOWN)
 			]);
 			if (mine !== latest) return;
-			artist = found;
+			artist =
+				photoStamp && found.photoUrl
+					? { ...found, photoUrl: `${found.photoUrl}?v=${photoStamp}` }
+					: found;
 			albums = theAlbums;
 			tracks = first.items;
 			tracksCursor = first.nextCursor;
@@ -227,5 +233,16 @@
 			<ArtistAbout {artist} onedit={() => (editor = 'details')} />
 			<ArtistMembers {artist} onedit={() => (editor = 'details')} />
 		</div>
+
+		{#if editor}
+			<ArtistEditDialog
+				{artist}
+				onsaved={(photoChanged) => {
+					if (photoChanged) photoStamp = Date.now();
+					void load();
+				}}
+				onclose={() => (editor = null)}
+			/>
+		{/if}
 	{/if}
 </section>

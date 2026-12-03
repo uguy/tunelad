@@ -1,4 +1,4 @@
-import { request } from './api.js';
+import { csrfToken, request } from './api.js';
 import type { Page } from './paging.svelte.js';
 import type { Album } from './albums.svelte.js';
 import type { Track } from '../routes/tracks/Tracks.js';
@@ -129,26 +129,83 @@ export function parseMembers(text: string): string[] {
 		.filter((name) => name !== '');
 }
 
-/** The server refused a request about artists; `status` is its HTTP status. */
+/** The part of an Artist's details a refusal belongs to; absent when it belongs to none. */
+export type ArtistField =
+	'name' | 'kind' | 'activeSince' | 'website' | 'members' | 'bands' | 'photo';
+
+/** The server refused a request about artists; `status` is its HTTP status, `field` where it belongs in the edit dialog. */
 export class ArtistError extends Error {
-	constructor(readonly status: number) {
-		super(artistErrorMessage(status));
+	constructor(
+		readonly status: number,
+		readonly field?: ArtistField,
+		message?: string
+	) {
+		super(message ?? artistErrorMessage(status, field));
 	}
 }
 
-export function artistErrorMessage(status: number): string {
+/** What a refusal means, for the field it was about when it is known. */
+export function artistErrorMessage(status: number, field?: ArtistField): string {
+	const specific = fieldMessages[field ?? '']?.[status];
+	if (specific) return specific;
 	switch (status) {
 		case 400:
-			return 'A band cannot be its own member.';
+			return 'The request is not valid.';
 		case 401:
 			return 'Log in to edit artists.';
 		case 404:
 			return 'This artist no longer exists.';
 		case 409:
-			return 'A band with members cannot become a musician, and a band cannot be a member of a band.';
+			return 'This conflicts with what is known of the artists.';
+		case 413:
+			return 'The image is larger than 2 MB.';
 		default:
 			return `The server refused the request (${status}).`;
 	}
+}
+
+const fieldMessages: Record<string, Record<number, string>> = {
+	name: {
+		400: 'The name must not be blank or longer than 200 characters.',
+		409: 'Another artist already has this name.'
+	},
+	kind: {
+		409: 'A band with members cannot become a musician, and a musician that belongs to a band cannot become a band.'
+	},
+	activeSince: { 400: 'The year must be between 1000 and this year.' },
+	website: { 400: 'The website must be an http or https address.' },
+	members: {
+		400: 'A band cannot be its own member, and the years must be valid, the end not before the start.',
+		409: 'A member cannot be a band, and only a band has members.'
+	},
+	bands: {
+		400: 'A musician cannot be its own band, and the years must be valid, the end not before the start.',
+		409: 'Only a musician belongs to bands, and a musician cannot be named as a band.'
+	},
+	photo: {
+		400: 'That is not an image the app can show. Choose a JPEG, PNG or WebP image.',
+		413: 'The image is larger than 2 MB.'
+	}
+};
+
+/** A membership as it is sent: a member of a Band or a band of a Musician, with its years when known. */
+export interface Membership {
+	name: string;
+	from?: number | null;
+	until?: number | null;
+}
+
+/** The details `PUT /api/artists/{id}/profile` replaces at once; an empty one is cleared. */
+export interface ArtistProfile {
+	origin: string;
+	activeSince: number | null;
+	instruments: string[];
+	bio: string;
+	website: string;
+}
+
+function membershipBody(m: Membership) {
+	return { name: m.name.trim(), from: m.from ?? null, until: m.until ?? null };
 }
 
 export default class ArtistService {
@@ -188,16 +245,75 @@ export default class ArtistService {
 		return res.json();
 	}
 
-	async setKind(id: string, kind: ArtistKind | null): Promise<Artist> {
+	/** Renames the Artist; 400 for a blank or over-long name, 409 for another Artist's name. */
+	async rename(id: string, name: string): Promise<Artist> {
 		return this.#json(
-			await request(this.fetch, 'PUT', `artists/${encodeURIComponent(id)}`, { kind })
+			await request(this.fetch, 'PUT', `artists/${encodeURIComponent(id)}/name`, { name }),
+			'name'
 		);
 	}
 
-	async setMembers(id: string, members: string[]): Promise<Artist> {
+	/** Sets the kind; `null` unclassifies, so it is called with the chosen kind and only when the kind changed. */
+	async setKind(id: string, kind: ArtistKind | null): Promise<Artist> {
 		return this.#json(
-			await request(this.fetch, 'PUT', `artists/${encodeURIComponent(id)}/members`, { members })
+			await request(this.fetch, 'PUT', `artists/${encodeURIComponent(id)}`, { kind }),
+			'kind'
 		);
+	}
+
+	/** Replaces the origin, year, instruments, bio and website; a refused one is the website or the year. */
+	async setProfile(id: string, profile: ArtistProfile): Promise<Artist> {
+		const body = {
+			origin: profile.origin.trim() || null,
+			activeSince: profile.activeSince,
+			instruments: profile.instruments,
+			bio: profile.bio.trim() || null,
+			website: profile.website.trim() || null
+		};
+		const wrongWebsite = !!body.website && !/^https?:\/\/\S+$/i.test(body.website);
+		return this.#json(
+			await request(this.fetch, 'PUT', `artists/${encodeURIComponent(id)}/profile`, body),
+			wrongWebsite ? 'website' : 'activeSince'
+		);
+	}
+
+	/** Replaces the members of a Band: plain names, or names with the years of the membership. */
+	async setMembers(id: string, members: (string | Membership)[]): Promise<Artist> {
+		return this.#json(
+			await request(this.fetch, 'PUT', `artists/${encodeURIComponent(id)}/members`, {
+				members: members.map((m) => (typeof m === 'string' ? m : membershipBody(m)))
+			}),
+			'members'
+		);
+	}
+
+	/** Replaces the Bands of a Musician. */
+	async setBands(id: string, bands: Membership[]): Promise<Artist> {
+		return this.#json(
+			await request(this.fetch, 'PUT', `artists/${encodeURIComponent(id)}/bands`, {
+				bands: bands.map(membershipBody)
+			}),
+			'bands'
+		);
+	}
+
+	/** Makes the image the Artist's photo, sent as the request body (JPEG, PNG or WebP, at most 2 MB). */
+	async setPhoto(id: string, image: Blob): Promise<void> {
+		const headers: Record<string, string> = { 'Content-Type': image.type };
+		const token = csrfToken();
+		if (token) headers['X-XSRF-TOKEN'] = token;
+		const res = await this.fetch(`/api/artists/${encodeURIComponent(id)}/photo`, {
+			method: 'PUT',
+			headers,
+			body: image
+		});
+		if (!res.ok) throw new ArtistError(res.status, 'photo');
+	}
+
+	/** Removes the photo: the Artist shows its initials again. */
+	async removePhoto(id: string): Promise<void> {
+		const res = await request(this.fetch, 'DELETE', `artists/${encodeURIComponent(id)}/photo`);
+		if (!res.ok) throw new ArtistError(res.status, 'photo');
 	}
 
 	/** The names of the Artists whose name contains the words, most tracks first; empty when they cannot be had. */
@@ -213,8 +329,8 @@ export default class ArtistService {
 		}
 	}
 
-	async #json(res: Response): Promise<Artist> {
-		if (!res.ok) throw new ArtistError(res.status);
+	async #json(res: Response, field?: ArtistField): Promise<Artist> {
+		if (!res.ok) throw new ArtistError(res.status, field);
 		return res.json();
 	}
 }
