@@ -505,18 +505,6 @@
 				<frontend.skipITs>true</frontend.skipITs>
 			</properties>
 		</profile>
-		<profile>
-			<!-- CI runners (GitHub Actions sets CI) also need the browser's system libraries -->
-			<id>ci</id>
-			<activation>
-				<property>
-					<name>env.CI</name>
-				</property>
-			</activation>
-			<properties>
-				<playwright.install.args>x playwright install --with-deps chromium</playwright.install.args>
-			</properties>
-		</profile>
 	</profiles>
 
 </project>
