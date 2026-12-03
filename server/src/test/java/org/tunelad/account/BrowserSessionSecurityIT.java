@@ -3,11 +3,8 @@ package org.tunelad.account;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
-import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
@@ -18,15 +15,13 @@ import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUserAuthority;
 import org.springframework.security.web.server.context.WebSessionServerSecurityContextRepository;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.springframework.web.server.session.DefaultWebSessionManager;
 import org.springframework.web.server.session.WebSessionManager;
-import org.tunelad.TestContainerDefinitions;
+import org.tunelad.AbstractApiTest;
 import org.tunelad.TestSecurityConfiguration;
 import org.tunelad.TestTokens;
-import org.tunelad.media.internal.DisabledMediaProcessors;
 import org.tunelad.track.TrackDTO;
 
 import java.time.Duration;
@@ -43,13 +38,7 @@ import static org.springframework.security.test.web.reactive.server.SecurityMock
  * The provider's side of a login is not run: each test stores a logged-in session, as a successful login leaves
  * it, in the application's session store, and sends its cookie. KeycloakIntegrationIT runs a real login.
  */
-@SpringBootTest
-@Import({TestContainerDefinitions.class, DisabledMediaProcessors.class})
-@TestPropertySource(properties = {
-        "tunelad.test.stub.ffmpeg=true",
-        "tunelad.test.stub.ffprobe=true"
-})
-class BrowserSessionSecurityIT {
+class BrowserSessionSecurityIT extends AbstractApiTest {
 
     private static final String KNEES_UP_MP3 = "mp3/Knees_Up.mp3";
 
@@ -58,9 +47,6 @@ class BrowserSessionSecurityIT {
 
     @Autowired
     WebSessionManager sessionManager;
-
-    @Autowired
-    DatabaseClient db;
 
     @Autowired
     GrantedAuthoritiesMapper authoritiesMapper;
@@ -74,7 +60,6 @@ class BrowserSessionSecurityIT {
                 .configureClient()
                 .responseTimeout(Duration.ofSeconds(30))
                 .build();
-        db.sql("DELETE FROM track_tracks").then().block();
     }
 
     // --- Requirement: Log in through an OpenID Connect provider ------------------------------

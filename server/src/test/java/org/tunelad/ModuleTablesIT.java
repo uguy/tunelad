@@ -1,10 +1,6 @@
 package org.tunelad;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.r2dbc.core.DatabaseClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -12,12 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Modules own the tables that carry their prefix, and refer to each other by id or key only: no foreign key may
  * join tables of two modules.
  */
-@SpringBootTest
-@Import(TestContainerDefinitions.class)
-class ModuleTablesIT {
-
-    @Autowired
-    DatabaseClient db;
+class ModuleTablesIT extends AbstractApiTest {
 
     @Test
     void no_foreign_key_crosses_a_module_prefix() {
