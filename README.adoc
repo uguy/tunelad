@@ -66,11 +66,13 @@ Players browse, search and play recordings; contributors upload and annotate the
 Highlights:
 
 * Upload recordings, one by one or a whole directory with a queue, and play them in the browser, with waveforms
-* Tunes, sets, artists, albums and thesession.org imports
+* Tracks, tunes and sets as rows in a List or Compact view; albums as a cover grid and artists with their own pages, photo, details, members and bands, all editable by any account
+* "Search the net" on an album, artist, tune or track, which fills what is missing from MusicBrainz, thesession.org, irishtune.info and Wikipedia, and also runs when something is added; a directory import sets the artist and album per batch or per folder
+* Tunes, sets and thesession.org imports
 * Automatic identification of the tunes in a recording, and a review queue of the tracks the import could not complete
 * Favourites, playlists, comments, live updates, light and dark themes
 
-The full list is in link:FEATURES.adoc[FEATURES].
+The full list is in link:FEATURES.adoc[FEATURES]. The designed screens for the lists, albums, artists, import and player are in link:docs/images/redesign/README.md[the redesign boards].
 
 == Running the application
 

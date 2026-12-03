@@ -16,6 +16,9 @@ class ArtistDetailsMigrationIT {
 
     private static final String SCHEMA = "artist_details_rollback";
 
+    /** The changesets that come after the Artist details ones in track.sql (the identification failure flag): rolled back first. */
+    private static final int LATER_CHANGESETS = 1;
+
     private boolean has(java.sql.Connection connection, String table, String column) throws SQLException {
         try (var statement = connection.prepareStatement(
                 "SELECT count(*) FROM information_schema.columns WHERE table_schema = ? AND table_name = ? AND column_name = ?")) {
@@ -67,11 +70,11 @@ class ArtistDetailsMigrationIT {
 
             assertThat(has(connection, "track_artists", "bio_url")).isTrue();
 
-            liquibase.rollback(1, "");
+            liquibase.rollback(LATER_CHANGESETS + 1, "");
             assertThat(has(connection, "track_artists", "bio_url")).isFalse();
             assertThat(has(connection, "track_artists", "origin")).isTrue();
             liquibase.update("");
-            liquibase.rollback(2, "");
+            liquibase.rollback(LATER_CHANGESETS + 2, "");
             assertThat(has(connection, "track_artists", "bio_url")).isFalse();
             assertThat(has(connection, "track_artists", "origin")).isFalse();
             assertThat(has(connection, "track_artists", "active_since")).isFalse();
