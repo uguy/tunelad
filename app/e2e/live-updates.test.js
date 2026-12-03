@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // UI-only tests for the live update requirements: the REST API is mocked with page.route, and the browser's
 // EventSource is replaced by one the test drives, as there is no server behind these pages.

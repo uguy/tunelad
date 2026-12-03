@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // UI-only tests: the REST API is mocked with page.route. Spec: openspec/changes/review-queue-tracks-the-import-could-not-complete.
 const track = (id, title, extra = {}) => ({

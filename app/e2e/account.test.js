@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // UI-only tests: the REST API is mocked with page.route; GET /api/me answers 401 to anonymous visitors.
 const ALICE = { id: 'account-alice', displayName: 'Alice Liddell', admin: false };

@@ -4,8 +4,7 @@ const CI = !!process.env.CI;
 
 export default defineConfig({
 	webServer: {
-		// The Maven build has already run `bun run build` in generate-resources and sets
-		// E2E_PREBUILT; standalone runs build first so they never test stale output.
+		// CI restores the frontend build artifact and sets E2E_PREBUILT; standalone runs build first.
 		command: process.env.E2E_PREBUILT ? 'bun run preview' : 'bun run build && bun run preview',
 		port: 4173,
 		reuseExistingServer: !CI

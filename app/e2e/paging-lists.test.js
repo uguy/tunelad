@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // UI-only tests for the paging of the albums and playlists: the REST API is mocked with page.route, 50 items a page.
 const ALICE = { id: 'account-alice', displayName: 'Alice Liddell', admin: false };

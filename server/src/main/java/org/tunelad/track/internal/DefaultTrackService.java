@@ -341,7 +341,7 @@ class DefaultTrackService implements TrackService {
     }
 
     /** The title given, else the file name without its extension, cut to the title limit; "Untitled" when nothing is left. */
-    private static String titleOf(AddTrackCommand command) {
+    static String titleOf(AddTrackCommand command) {
         var given = blankToNull(command.title());
         if (given != null) {
             return given;
@@ -722,13 +722,18 @@ class DefaultTrackService implements TrackService {
         track.setPerformances(changed);
     }
 
-    /** The track, if it exists (else 404) and the account may change it (else 403). */
+    /** The track, if it exists (else 404) and the account may change it (else 403), locked until the transaction ends. */
     private Mono<Track> changeableTrack(String id, AccountRef account) {
         return tracks.findById(id)
                 .switchIfEmpty(Mono.error(() -> new NotFoundException("No track found for id: " + id)))
                 .filter(track -> track.isChangeableBy(account))
                 .switchIfEmpty(Mono.error(() -> new ForbiddenException(
-                        "Account " + account.id() + " may not change track " + id)));
+                        "Account " + account.id() + " may not change track " + id)))
+                .flatMap(ignored -> tracks.findByIdForUpdate(id)
+                        .switchIfEmpty(Mono.error(() -> new NotFoundException("No track found for id: " + id)))
+                        .filter(track -> track.isChangeableBy(account))
+                        .switchIfEmpty(Mono.error(() -> new ForbiddenException(
+                                "Account " + account.id() + " may not change track " + id))));
     }
 
     @ReactiveTransactional(readOnly = true)

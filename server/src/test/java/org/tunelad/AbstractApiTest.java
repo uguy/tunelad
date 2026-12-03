@@ -1,5 +1,6 @@
 package org.tunelad;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -11,28 +12,35 @@ import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.tunelad.account.AccountRef;
+import org.tunelad.enrichment.internal.TestEnrichmentSourceConfiguration.TestEnrichmentSource;
+import org.tunelad.media.internal.DisabledMediaProcessors;
 import org.tunelad.set.SetDTO;
 import org.tunelad.track.TrackDTO;
+import org.tunelad.track.internal.TestAlbumDumpConfiguration.TestAlbumDump;
 import org.tunelad.tune.TuneDTO;
 
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
-import static org.awaitility.Awaitility.await;
-
 /**
  * Base for black-box REST API tests: the full application on a random port, backed by a
  * Testcontainers PostgreSQL, emptied before each test.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(TestContainerDefinitions.class)
+@Import({TestContainerDefinitions.class, DisabledMediaProcessors.class, TestApiTestConfiguration.class})
+@TestPropertySource(properties = {
+        "tunelad.test.stub.ffmpeg=true",
+        "tunelad.test.stub.ffprobe=true"
+})
 public abstract class AbstractApiTest {
 
-    protected static final String KNEES_UP_MP3 = "mp3/Knees_Up.mp3";
+    protected static final String KNEES_UP_MP3 = "audio/Knees_Up.mp3";
+    protected static final String FULL_KNEES_UP_MP3 = "mp3/Knees_Up.mp3";
     protected static final String MOSSY_BANKS_MP3 = "mp3/Stephen_Doherty_Patrick_Doocey-Mossy_banks_Ravens_rock.mp3";
 
     /** Uploads authenticate as alice with a bearer token, which also spares them the CSRF token. */
@@ -46,6 +54,24 @@ public abstract class AbstractApiTest {
     @Autowired
     protected DatabaseClient db;
 
+    @Autowired
+    private EventRecorder eventRecorder;
+
+    @Autowired
+    private TestStubHttpServer stubHttpServer;
+
+    @Autowired
+    private TestTuneSource tuneSource;
+
+    @Autowired
+    private TestEnrichmentSource enrichmentSource;
+
+    @Autowired
+    private TestAlbumDump albumDump;
+
+    @Autowired
+    private TestTuneChangedRecorder tuneChangedRecorder;
+
     private String defaultSetId;
 
     @BeforeEach
@@ -54,16 +80,26 @@ public abstract class AbstractApiTest {
         client = WebTestClient.bindToServer()
                 .baseUrl("http://localhost:" + port)
                 .responseTimeout(Duration.ofSeconds(30))
-                // play responses carry whole mp3 fixtures (~3 MB), above the 256 KB default
+                // Play responses can carry whole MP3 fixtures, above the 256 KB default.
                 .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(16 * 1024 * 1024))
                 .build();
-        // Module listeners of the previous test may still be running (computing a waveform takes a moment):
-        // emptying the registry under them would make them fail to mark their event completed
-        await().atMost(Duration.ofSeconds(30)).until(() -> count("event_publication", "completion_date IS NULL") == 0);
+        TestEventPublications.awaitNoPending(db);
+        eventRecorder.clear();
+        stubHttpServer.reset();
+        tuneSource.reset();
+        enrichmentSource.reset();
+        albumDump.set(reactor.core.publisher.Flux.empty());
+        tuneChangedRecorder.clear();
         // Empties the tables of every module, whichever owns them; the schema stays, as Liquibase only creates it at startup.
         db.sql("TRUNCATE event_publication, account_accounts, track_tracks, track_performances, track_artists, track_albums, search_tracks, search_albums, media_files, media_covers, favourite_favourites, comment_comments, playlist_playlists, tune_tunes, set_sets, enrichment_attempts CASCADE")
                 .then()
                 .block(Duration.ofSeconds(30));
+    }
+
+    @AfterEach
+    void waitForModuleListeners() {
+        // Let asynchronous listeners finish before a Spring context can be evicted.
+        TestEventPublications.awaitNoPending(db);
     }
 
     /** The number of rows of a table, optionally only those matching a condition. */

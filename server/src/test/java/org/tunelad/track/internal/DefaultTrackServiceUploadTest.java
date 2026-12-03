@@ -2,11 +2,13 @@ package org.tunelad.track.internal;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.ReactiveTransactionManager;
+import org.tunelad.infrastructure.BadRequestException;
 import org.tunelad.infrastructure.TransactionalEvents;
 import org.tunelad.media.MediaStore;
 import org.tunelad.track.TrackFormat;
 import org.tunelad.track.TrackOwner;
 import org.tunelad.track.command.AddTrackCommand;
+import org.tunelad.track.command.PerformanceInput;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
@@ -14,6 +16,7 @@ import reactor.test.publisher.PublisherProbe;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -26,7 +29,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * The upload's own cleanup (design.md decision 4). The audio store already rolls back the chunks of a failed upload
- * that fails or is cancelled, so the API tests in {@code FailedUploadTest} pass either way. These check that the
+ * that fails or is cancelled, so the API tests in {@code FailedUploadIT} pass either way. These check that the
  * service deletes the audio itself, whatever the store does.
  */
 class DefaultTrackServiceUploadTest {
@@ -56,6 +59,19 @@ class DefaultTrackServiceUploadTest {
         service.execute(command).subscribe().dispose();
 
         verify(mediaStore).store(anyString(), any(), eq("audio/flac"));
+    }
+
+    @Test
+    void performances_without_a_set_are_rejected_before_audio_is_stored() {
+        var invalid = new AddTrackCommand("Knees Up", "knees-up.mp3", null, null, null, null,
+                List.of(PerformanceInput.DEFAULT), Flux.empty(), TrackFormat.MP3,
+                new TrackOwner("account-alice", "Alice Liddell"));
+
+        StepVerifier.create(service.execute(invalid))
+                .expectError(BadRequestException.class)
+                .verify(Duration.ofSeconds(5));
+
+        verify(mediaStore, never()).store(anyString(), any(), anyString());
     }
 
     @Test

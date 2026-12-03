@@ -117,7 +117,7 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
 
-  # The application image built with `./mvnw -Pimage -pl server -DskipTests spring-boot:build-image` (profile full).
+  # The application image built with `./mvnw -Pimage -pl server -DskipTests package` (profile full).
   # Scales with `--scale tunelad=2`: no container_name and no host port (Traefik reaches each replica on the compose
   # network and balances them round-robin, without sticky sessions: the login is in Valkey).
   tunelad:

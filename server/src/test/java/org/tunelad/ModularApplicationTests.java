@@ -8,9 +8,6 @@ import org.springframework.modulith.core.ApplicationModules;
 import org.springframework.modulith.docs.Documenter;
 
 
-@Slf4j
-@SpringBootTest
-@Import(TestContainerDefinitions.class)
 class ModularApplicationTests {
 
     @Test

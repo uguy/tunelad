@@ -29,7 +29,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.tunelad.account.AccountRef;
 import org.tunelad.account.CurrentAccount;
-import org.tunelad.infrastructure.BadRequestException;
 import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.AlbumPage;
 import org.tunelad.track.internal.AlbumService;
@@ -42,8 +41,6 @@ import java.net.URI;
 @Tag(name = "Albums", description = "Releases by one artist, with their tracks in order")
 @RequestMapping(value = "api/albums", produces = MediaType.APPLICATION_JSON_VALUE)
 public class AlbumController {
-
-    private static final int MAX_LIMIT = 100;
 
     private final AlbumService service;
 
@@ -59,10 +56,10 @@ public class AlbumController {
     public Mono<AlbumPage> list(
             @Parameter(description = "Page size, 1 to 100") @RequestParam(defaultValue = "50") int limit,
             @Parameter(description = "The nextCursor of the previous page; omit for the first page") @RequestParam(required = false) String after) {
-        if (limit < 1 || limit > MAX_LIMIT) {
-            return Mono.error(new BadRequestException("limit must be between 1 and " + MAX_LIMIT));
-        }
-        return service.findPage(after, limit);
+        return Mono.defer(() -> {
+            PageLimit.validate(limit);
+            return service.findPage(after, limit);
+        });
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)

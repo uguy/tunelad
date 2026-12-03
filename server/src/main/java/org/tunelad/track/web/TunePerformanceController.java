@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.TuneTrackPage;
-import org.tunelad.infrastructure.BadRequestException;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.media.Content;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,8 +26,6 @@ import reactor.core.publisher.Flux;
 @Tag(name = "Tunes")
 @RequestMapping(value = "api/tunes", produces = MediaType.APPLICATION_JSON_VALUE)
 public class TunePerformanceController {
-
-    private static final int MAX_LIMIT = 100;
 
     private final TrackService service;
 
@@ -53,10 +50,10 @@ public class TunePerformanceController {
             @Parameter(description = "Tune ID", required = true) @PathVariable String id,
             @Parameter(description = "Page size, 1 to 100") @RequestParam(defaultValue = "50") int limit,
             @Parameter(description = "The nextCursor of the previous page; omit for the first page") @RequestParam(required = false) String after) {
-        if (limit < 1 || limit > MAX_LIMIT) {
-            return Mono.error(new BadRequestException("limit must be between 1 and " + MAX_LIMIT));
-        }
-        return service.findTracksByTune(id, after, limit);
+        return Mono.defer(() -> {
+            PageLimit.validate(limit);
+            return service.findTracksByTune(id, after, limit);
+        });
     }
 
     @GetMapping("{id}/albums")

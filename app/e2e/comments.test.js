@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // UI-only tests: the REST API is mocked with page.route. Spec: openspec/specs/comment (UI requirement).
 const ALICE = { id: 'account-alice', displayName: 'Alice Liddell', admin: false };

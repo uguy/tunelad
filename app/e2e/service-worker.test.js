@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // Service workers only run against the production build that `vite preview` serves
 test.use({ serviceWorkers: 'allow' });

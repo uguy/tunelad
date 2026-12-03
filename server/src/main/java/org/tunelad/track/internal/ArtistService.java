@@ -212,10 +212,10 @@ public class ArtistService {
                     if (years != null) {
                         return Mono.error(new BadRequestException(years));
                     }
-                    distinct.putIfAbsent(input.name().trim().toLowerCase(Locale.ROOT), input);
+                    distinct.putIfAbsent(memberNameKey(input.name()), input);
                 }
             }
-            if (distinct.containsKey(band.name().trim().toLowerCase(Locale.ROOT))) {
+            if (distinct.containsKey(memberNameKey(band.name()))) {
                 return Mono.error(new BadRequestException("A band cannot be its own member."));
             }
             return Flux.fromIterable(distinct.values())
@@ -361,16 +361,16 @@ public class ArtistService {
                     var distinct = new LinkedHashMap<String, String>();
                     for (var name : command.members()) {
                         if (name != null && !name.isBlank()) {
-                            distinct.putIfAbsent(name.trim().toLowerCase(Locale.ROOT), name.trim());
+                            distinct.putIfAbsent(memberNameKey(name), name.trim());
                         }
                     }
-                    distinct.remove(band.name().trim().toLowerCase(Locale.ROOT));
+                    distinct.remove(memberNameKey(band.name()));
                     var years = new LinkedHashMap<String, ClassifyArtist.Years>();
-                    command.memberYears().forEach((name, found) -> years.put(name.trim().toLowerCase(Locale.ROOT), found));
+                    command.memberYears().forEach((name, found) -> years.put(memberNameKey(name), found));
                     return Flux.fromIterable(distinct.values()).concatMap(artists::findOrCreate)
                             .filter(member -> member.kind() != ArtistKind.BAND)
                             .map(member -> {
-                                var found = years.get(member.name().trim().toLowerCase(Locale.ROOT));
+                                var found = years.get(memberNameKey(member.name()));
                                 // Years that cannot be a membership's are left out, as an Account's would be refused
                                 var valid = found != null && years(found.from(), found.until()) == null ? found : null;
                                 return new Artists.Member(member.id(), valid == null ? null : valid.from(), valid == null ? null : valid.until());
@@ -379,6 +379,21 @@ public class ArtistService {
                             .filter(found -> !found.isEmpty())
                             .flatMap(found -> artists.fillMembers(band.id(), found, command.source()));
                 });
+    }
+
+    static List<String> distinctMemberNames(List<String> names) {
+        var distinct = new LinkedHashMap<String, String>();
+        for (var name : names == null ? List.<String>of() : names) {
+            if (name != null && !name.isBlank()) {
+                var trimmed = name.trim();
+                distinct.putIfAbsent(memberNameKey(trimmed), trimmed);
+            }
+        }
+        return List.copyOf(distinct.values());
+    }
+
+    private static String memberNameKey(String name) {
+        return name.trim().toLowerCase(Locale.ROOT);
     }
 
     private Mono<Artist> existing(String id) {

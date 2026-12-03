@@ -9,8 +9,14 @@
 		<version>0.0.1-SNAPSHOT</version>
 	</parent>
 	<artifactId>tunelad</artifactId>
-	<name>Tunelad</name>
+	<name>Tunelad server</name>
 	<description>Tune Lad is an app to share tracks, keep favourites, build playlists and listen in the browser.</description>
+	<properties>
+		<frontend.skip>${skipFrontend}</frontend.skip>
+		<frontend.skipTests>${skipTests}</frontend.skipTests>
+		<frontend.skipITs>${skipITs}</frontend.skipITs>
+		<spring.modulith.test.skip-optimizations>true</spring.modulith.test.skip-optimizations>
+	</properties>
 	<dependencies>
 
         <dependency>
@@ -273,6 +279,39 @@
 				</configuration>
 			</plugin>
 			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<systemPropertyVariables>
+						<spring.modulith.test.skip-optimizations>${spring.modulith.test.skip-optimizations}</spring.modulith.test.skip-optimizations>
+						<junit.jupiter.execution.parallel.enabled>true</junit.jupiter.execution.parallel.enabled>
+						<junit.jupiter.execution.parallel.mode.default>same_thread</junit.jupiter.execution.parallel.mode.default>
+						<junit.jupiter.execution.parallel.mode.classes.default>concurrent</junit.jupiter.execution.parallel.mode.classes.default>
+						<junit.jupiter.execution.parallel.config.strategy>fixed</junit.jupiter.execution.parallel.config.strategy>
+						<junit.jupiter.execution.parallel.config.fixed.parallelism>4</junit.jupiter.execution.parallel.config.fixed.parallelism>
+					</systemPropertyVariables>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<configuration>
+					<skipITs>${skipITs}</skipITs>
+					<systemPropertyVariables>
+						<spring.modulith.test.skip-optimizations>${spring.modulith.test.skip-optimizations}</spring.modulith.test.skip-optimizations>
+						<junit.jupiter.execution.parallel.enabled>false</junit.jupiter.execution.parallel.enabled>
+					</systemPropertyVariables>
+				</configuration>
+				<executions>
+					<execution>
+						<goals>
+							<goal>integration-test</goal>
+							<goal>verify</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<executions>
@@ -284,12 +323,6 @@
 					</execution>
 				</executions>
 				<configuration>
-					<image>
-						<name>tunelad:${project.version}</name>
-						<env>
-							<BP_JVM_VERSION>25</BP_JVM_VERSION>
-						</env>
-					</image>
 					<excludes>
 						<exclude>
 							<groupId>org.projectlombok</groupId>
@@ -305,6 +338,7 @@
 				<version>${frontend-maven-plugin.version}</version>
 				<configuration>
 					<workingDirectory>${maven.multiModuleProjectDirectory}/app</workingDirectory>
+					<skip>${frontend.skip}</skip>
 				</configuration>
 				<executions>
 					<execution>
@@ -323,16 +357,6 @@
 						</goals>
 						<configuration>
 							<arguments>install --frozen-lockfile</arguments>
-						</configuration>
-					</execution>
-					<execution>
-						<id>webapp format</id>
-						<goals>
-							<goal>bun</goal>
-						</goals>
-						<phase>generate-resources</phase>
-						<configuration>
-							<arguments>run format</arguments>
 						</configuration>
 					</execution>
 					<execution>
@@ -373,7 +397,7 @@
 						<phase>generate-test-resources</phase>
 						<configuration>
 							<arguments>${playwright.install.args}</arguments>
-							<skip>${skipTests}</skip>
+							<skip>${frontend.skipTests}</skip>
 						</configuration>
 					</execution>
 					<execution>
@@ -384,7 +408,7 @@
 						<phase>test</phase>
 						<configuration>
 							<arguments>run test:unit -- --run</arguments>
-							<skip>${skipTests}</skip>
+							<skip>${frontend.skipTests}</skip>
 						</configuration>
 					</execution>
 					<execution>
@@ -399,28 +423,10 @@
 								<!-- Reuse the build from generate-resources instead of building again -->
 								<E2E_PREBUILT>true</E2E_PREBUILT>
 							</environmentVariables>
-							<skip>${skipITs}</skip>
+							<skip>${frontend.skipITs}</skip>
 						</configuration>
 					</execution>
 				</executions>
-			</plugin>
-
-			<plugin>
-				<groupId>io.github.git-commit-id</groupId>
-				<artifactId>git-commit-id-maven-plugin</artifactId>
-				<version>${git-commit-id-maven-plugin.version}</version>
-				<executions>
-					<execution>
-						<goals>
-							<goal>revision</goal>
-						</goals>
-					</execution>
-				</executions>
-				<configuration>
-					<failOnNoGitDirectory>false</failOnNoGitDirectory>
-					<failOnUnableToExtractRepoInfo>false</failOnUnableToExtractRepoInfo>
-					<generateGitPropertiesFile>true</generateGitPropertiesFile>
-				</configuration>
 			</plugin>
 
 		</plugins>
@@ -428,7 +434,7 @@
 
 	<profiles>
 		<profile>
-			<!-- ./mvnw -Pimage -pl server -DskipTests spring-boot:build-image: the image runs on a run image with ffmpeg -->
+			<!-- ./mvnw -Pimage -pl server package: the image runs on a run image with ffmpeg -->
 			<id>image</id>
 			<build>
 				<plugins>
@@ -457,10 +463,27 @@
 					<plugin>
 						<groupId>org.springframework.boot</groupId>
 						<artifactId>spring-boot-maven-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>build-image</id>
+								<phase>package</phase>
+								<goals>
+									<goal>build-image-no-fork</goal>
+								</goals>
+							</execution>
+						</executions>
 						<configuration>
 							<image>
+								<name>tunelad:${version.number}</name>
+								<tags>
+									<tag>tunelad:${project.version}</tag>
+									<tag>tunelad:latest</tag>
+								</tags>
 								<runImage>tunelad-run:ffmpeg</runImage>
 								<pullPolicy>IF_NOT_PRESENT</pullPolicy>
+								<env>
+									<BP_JVM_VERSION>25</BP_JVM_VERSION>
+								</env>
 							</image>
 						</configuration>
 					</plugin>
@@ -468,15 +491,18 @@
 			</build>
 		</profile>
 		<profile>
-			<!-- CI runners (GitHub Actions sets CI) also need the browser's system libraries -->
-			<id>ci</id>
+			<!-- Skip all frontend-maven-plugin executions (including tests): -DskipFrontend -->
+			<id>skip-frontend</id>
 			<activation>
 				<property>
-					<name>env.CI</name>
+					<name>skipFrontend</name>
+					<value>true</value>
 				</property>
 			</activation>
 			<properties>
-				<playwright.install.args>x playwright install --with-deps chromium</playwright.install.args>
+				<frontend.skip>true</frontend.skip>
+				<frontend.skipTests>true</frontend.skipTests>
+				<frontend.skipITs>true</frontend.skipITs>
 			</properties>
 		</profile>
 	</profiles>

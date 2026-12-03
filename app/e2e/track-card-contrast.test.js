@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // --- Requirement: Card elements stay distinguishable from their surface (appearance spec) ----------------------
 // UI-only: the API is mocked with page.route. The fills themselves are checked by palette.test.ts; this checks that

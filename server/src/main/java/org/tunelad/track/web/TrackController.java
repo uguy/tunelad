@@ -49,8 +49,6 @@ import java.util.List;
 @RequestMapping(value = "api/tracks", produces = {MediaType.APPLICATION_JSON_VALUE, "application/vnd.api+json"})
 public class TrackController {
 
-    private static final int MAX_LIMIT = 100;
-
     private final TrackService service;
 
     private final TrackBatchService batch;
@@ -71,10 +69,10 @@ public class TrackController {
             @Parameter(description = "The nextCursor of the previous page; omit for the first page") @RequestParam(required = false) String after,
             @Parameter(description = "When true, only the tracks to review: not a session recording, not a catalogue track, "
                     + "and with no album or no set. Same order and paging; defaults to false") @RequestParam(defaultValue = "false") boolean review) {
-        if (limit < 1 || limit > MAX_LIMIT) {
-            return Mono.error(new BadRequestException("limit must be between 1 and " + MAX_LIMIT));
-        }
-        return service.findPage(after, limit, review);
+        return Mono.defer(() -> {
+            PageLimit.validate(limit);
+            return service.findPage(after, limit, review);
+        });
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

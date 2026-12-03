@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // UI-only tests for the track spec's Set and Performances (track list, edit): the REST API is mocked with page.route.
 const ALICE = { id: 'account-alice', displayName: 'Alice Liddell', admin: false };
