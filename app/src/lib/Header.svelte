@@ -17,7 +17,8 @@
 		{ path: '/tracks', label: 'Tracks' },
 		{ path: '/tunes', label: 'Tunes' },
 		{ path: '/albums', label: 'Albums' },
-		{ path: '/sets', label: 'Sets' }
+		{ path: '/sets', label: 'Sets' },
+		{ path: '/artists', label: 'Artists' }
 	] as const;
 
 	/** The Tracks link also stands for the pages of the collections below it. */

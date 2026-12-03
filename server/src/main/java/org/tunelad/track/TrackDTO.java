@@ -17,6 +17,8 @@ public record TrackDTO(
 		@Size(min = 1, max = 80)
 		String title,
 		String artist,
+		@Schema(description = "The artist of this track; absent when it has none", nullable = true)
+		String artistId,
 		String album,
 		@Schema(description = "Absent when the track has none", nullable = true)
 		String description,
@@ -49,19 +51,19 @@ public record TrackDTO(
 	public TrackDTO(String id, String title, String artist, String album, String description, TrackFormat format,
 					TrackOwner owner, SetDTO set, List<PerformanceDTO> performances, Boolean catalogue, String albumId,
 					Integer albumPosition, Boolean sessionRecording) {
-		this(id, title, artist, album, description, format, owner, set, performances, catalogue, albumId, albumPosition,
+		this(id, title, artist, null, album, description, format, owner, set, performances, catalogue, albumId, albumPosition,
 				sessionRecording, null, null);
 	}
 
 	public TrackDTO(String id, String title, String artist, String album, String description, TrackFormat format,
 					TrackOwner owner, SetDTO set, List<PerformanceDTO> performances, Boolean catalogue, String albumId,
 					Integer albumPosition) {
-		this(id, title, artist, album, description, format, owner, set, performances, catalogue, albumId, albumPosition, false, null, null);
+		this(id, title, artist, null, album, description, format, owner, set, performances, catalogue, albumId, albumPosition, false, null, null);
 	}
 
 	public TrackDTO(String id, String title, String artist, String album, String description, TrackFormat format,
 					TrackOwner owner, SetDTO set, List<PerformanceDTO> performances) {
-		this(id, title, artist, album, description, format, owner, set, performances, false, null, null, false, null, null);
+		this(id, title, artist, null, album, description, format, owner, set, performances, false, null, null, false, null, null);
 	}
 }
 

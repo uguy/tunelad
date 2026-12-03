@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { AlbumService, playAlbum, type Album } from '#lib/albums.svelte.js';
+	import { AlbumService, isBy, playAlbum, type Album } from '#lib/albums.svelte.js';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
 	import TrackList from '../../tracks/component/TrackList.svelte';
@@ -49,7 +49,14 @@
 	// Tracks come and go, and audio gets attached; also what was missed while the connection was down
 	onMount(() => refreshOnLive(live, ['album.changed'], () => void load()));
 
-	const tracks = $derived(album?.tracks ?? []);
+	/** A Track by the Album's Artist links to it: the API gives the Artist's id on the Album only. */
+	const tracks = $derived(
+		(album?.tracks ?? []).map((track) =>
+			!track.artistId && album?.artistId && track.artist && isBy(album, track.artist)
+				? { ...track, artistId: album.artistId }
+				: track
+		)
+	);
 	const playable = $derived(tracks.some((track) => !track.catalogue));
 
 	function play() {

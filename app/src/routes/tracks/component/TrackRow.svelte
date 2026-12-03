@@ -98,12 +98,18 @@
 	const names = $derived(tuneNames(detail));
 	const dances = $derived(danceTypes(detail));
 	const preview = $derived(tunePreview(names));
+	/** The Artist's page, when the Artist's id is known: the name is plain text otherwise. */
+	const artistHref = $derived(
+		track.artist && track.artistId
+			? resolve(`/artists/${encodeURIComponent(track.artistId)}` as '/')
+			: undefined
+	);
 	/** The row's second line: the Artist, then the Dance types, then the first Tune names; each only when known. */
 	const secondLine = $derived(
 		[
-			{ testid: 'track-artist', text: track.artist ?? '', title: undefined },
-			{ testid: 'track-dances', text: dances.join(' · '), title: undefined },
-			{ testid: 'track-tunes', text: preview, title: names.join(', ') }
+			{ testid: 'track-artist', text: track.artist ?? '', title: undefined, href: artistHref },
+			{ testid: 'track-dances', text: dances.join(' · '), title: undefined, href: undefined },
+			{ testid: 'track-tunes', text: preview, title: names.join(', '), href: undefined }
 		].filter((part) => part.text)
 	);
 	const missing = $derived(
@@ -295,7 +301,11 @@
 								data-testid={part.testid}
 								title={part.title}
 							>
-								{part.text}
+								{#if part.href}
+									<a href={part.href} class="hover:text-ink hover:underline">{part.text}</a>
+								{:else}
+									{part.text}
+								{/if}
 							</span>
 						{/each}
 					</p>
@@ -309,7 +319,11 @@
 
 		{#if compact}
 			<p class="truncate text-sm text-ink-muted" data-testid="track-artist">
-				{track.artist ?? ''}
+				{#if artistHref}
+					<a href={artistHref} class="hover:text-ink hover:underline">{track.artist}</a>
+				{:else}
+					{track.artist ?? ''}
+				{/if}
 			</p>
 			<p
 				class="truncate text-sm text-ink-muted"

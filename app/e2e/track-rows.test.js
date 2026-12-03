@@ -103,6 +103,28 @@ async function openTracks(page, context, { account = ALICE, tracks = LISTED } = 
 const row = (page, id) => page.getByTestId(`track-${id}`);
 
 test.describe('rows', () => {
+	test('an Artist name links to its page when the Artist id is known, in the list and in search results', async ({
+		page,
+		context
+	}) => {
+		await openTracks(page, context, {
+			tracks: [{ ...MAGGIE, artistId: 'artist-dervish' }, KESH]
+		});
+
+		const link = row(page, 'track-1').getByRole('link', { name: 'Dervish' });
+		await expect(link).toHaveAttribute('href', '/artists/artist-dervish');
+		// No id: the name stays plain text
+		await expect(row(page, 'track-2').getByRole('link', { name: 'Matt Molloy' })).toHaveCount(0);
+		await expect(row(page, 'track-2').getByTestId('track-meta')).toContainText('Matt Molloy');
+
+		// A search result is a row of the same kind
+		await page.getByRole('search').getByRole('searchbox').fill('dervish');
+		await expect(row(page, 'track-1').getByRole('link', { name: 'Dervish' })).toHaveAttribute(
+			'href',
+			'/artists/artist-dervish'
+		);
+	});
+
 	test('a row has the title above the Artist, the Album, and the Tunes on its second line', async ({
 		page,
 		context

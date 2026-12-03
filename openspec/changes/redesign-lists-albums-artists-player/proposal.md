@@ -31,7 +31,7 @@ pages while keeping Tune Lad's palette and its Tunes.
   waveform with tune markers, which seeks. Clicking the Track in the player opens a Track view at `/tracks/{id}` with
   the large waveform, Tunes with play-from-offset, Transcriptions, comments and the queue ("Up next").
 - **Artists.** A new Artists page (filters by kind and instrument, sort, profile completeness, a "Needs info" queue),
-  an Artist page (albums, popular tracks, most played Tunes, members or bands) and an edit dialog. An Artist gains
+  an Artist page (albums, tracks most recent first, most played Tunes, members or bands) and an edit dialog. An Artist gains
   origin, active-since year, instruments, bio, website and a photo, and a Band's members gain the years they were
   members. Every one of these details, like the Album's cover, release date and description, is optional and filled by hand
   where no source found it: each records whether it was declared or found, so a later enrichment fills only what is empty.

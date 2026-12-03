@@ -77,8 +77,8 @@ Order: the backend groups 2, 3, 4 and 13 do not depend on the frontend and can b
 
 ## 10. Artists pages (frontend)
 
-- [ ] 10.1 Add `ArtistService` and the Artists page (chips, name and instrument filters, sort, rows with profile bar and "Complete details →", paging, `artist.changed`) and the navigation entry; verify with Playwright tests for the "Browse Artists in the UI" scenarios.
-- [ ] 10.2 Add the Artist page (photo or initials, hero, play/shuffle, Albums, popular Tracks, most played Tunes, *About* with "+ Add…", "Member of" or "Members") and link every Artist name in the UI to it (rows, Track page, Album page, player bar); verify with the scenarios of "The Artist page".
+- [x] 10.1 Add `ArtistService` and the Artists page (chips, name and instrument filters, sort, rows with profile bar and "Complete details →", paging, `artist.changed`) and the navigation entry; verify with Playwright tests for the "Browse Artists in the UI" scenarios.
+- [x] 10.2 Add the Artist page (photo or initials, hero, play/shuffle, Albums, Tracks (most recent first), most played Tunes, *About* with "+ Add…", "Member of" or "Members") and link every Artist name in the UI to it (rows, Track page, Album page, player bar); verify with the scenarios of "The Artist page".
 - [ ] 10.3 Add the Artist edit dialog (photo change and remove, name, kind, origin, active since, instruments, bio, website, bands or members with optional from and until years) with field-level errors for 409 and 400; verify with the three scenarios of "Edit an Artist's details in a dialog" (save, photo and years, kind refused); run format, lint and check; commit `feat(ui): browse artists and complete their details`.
 - [ ] 10.3b Show the Artist's empty Albums state, the generated-bio mark below the bio and h2 headings; call the action "Edit details" everywhere.
 

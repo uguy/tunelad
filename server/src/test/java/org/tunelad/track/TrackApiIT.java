@@ -79,6 +79,7 @@ class TrackApiIT extends AbstractApiTest {
         assertThat(body.owner()).isEqualTo(owner(accountOf(UPLOADER_TOKEN)));
         assertThat(body.description()).isNull();
         assertThat(body.artist()).isNull();
+        assertThat(body.artistId()).isNull();
         assertThat(body.album()).isNull();
         assertThat(body.set()).isNull();
         assertThat(body.performances()).isEmpty();
@@ -352,8 +353,10 @@ class TrackApiIT extends AbstractApiTest {
                 .expectStatus().isOk()
                 .expectBody(TrackDTO.class).returnResult().getResponseBody();
 
-        var expected = new TrackDTO(before.id(), "Knees Up (live)", "Breabach", "Live",
-                "Recorded at Celtic Connections", before.format(), before.owner(), before.set(), before.performances());
+        assertThat(updated.artistId()).isNotBlank();
+        var expected = new TrackDTO(before.id(), "Knees Up (live)", "Breabach", updated.artistId(), "Live",
+                "Recorded at Celtic Connections", before.format(), before.owner(), before.set(), before.performances(),
+                false, null, null, false, null, null);
         // Naming an album puts the track on it
         assertThat(updated.albumId()).isNotNull();
         // The date added stays; the duration appears whenever the waveform is built, so it is left out
@@ -559,7 +562,10 @@ class TrackApiIT extends AbstractApiTest {
     void first_use_creates_the_artist() {
         uploadBy("Knees Up", "Altan");
 
-        assertThat(trackTitled("Knees Up").artist()).isEqualTo("Altan");
+        var track = trackTitled("Knees Up");
+        assertThat(track.artist()).isEqualTo("Altan");
+        assertThat(track.artistId()).isNotBlank();
+        assertThat(getTrack(track.id()).artistId()).isEqualTo(track.artistId());
         assertThat(artistCount()).isEqualTo(1);
     }
 
@@ -569,6 +575,7 @@ class TrackApiIT extends AbstractApiTest {
         uploadBy("Mossy Banks", "Altan");
 
         assertThat(listTracks()).extracting(TrackDTO::artist).containsExactly("Altan", "Altan");
+        assertThat(listTracks()).extracting(TrackDTO::artistId).doesNotContainNull().containsOnly(listTracks().get(0).artistId());
         assertThat(artistCount()).isEqualTo(1);
     }
 
@@ -655,8 +662,8 @@ class TrackApiIT extends AbstractApiTest {
     }
 
     private static TrackDTO withAlbum(TrackDTO track, String albumId) {
-        return new TrackDTO(track.id(), track.title(), track.artist(), track.album(), track.description(), track.format(),
-                track.owner(), track.set(), track.performances(), track.catalogue(), albumId, track.albumPosition(),
-                track.sessionRecording());
+        return new TrackDTO(track.id(), track.title(), track.artist(), track.artistId(), track.album(), track.description(),
+                track.format(), track.owner(), track.set(), track.performances(), track.catalogue(), albumId,
+                track.albumPosition(), track.sessionRecording(), null, null);
     }
 }

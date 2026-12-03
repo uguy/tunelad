@@ -21,6 +21,18 @@ Every Track the API returns SHALL include `createdAt` (when it was stored) and `
 - **GIVEN** an Album whose two Tracks last 252 and 120 seconds
 - **THEN** its `durationSeconds` is 372
 
+### Requirement: A Track names its Artist by id
+Every Track the API returns, in a list, a search result or on its own, SHALL include `artistId` when it has an Artist, so a client can link the Artist's name to its page, and no `artistId` when it has none.
+
+#### Scenario: A Track with an Artist
+- **GIVEN** a Track by Altan
+- **WHEN** a client reads it
+- **THEN** it has `artist` "Altan" and the `artistId` of that Artist
+
+#### Scenario: A Track without an Artist
+- **GIVEN** a Track with no Artist
+- **THEN** it has no `artistId`
+
 ### Requirement: Tracks are listed as rows
 The UI track list SHALL show each Track as one row: play button, generated artwork, title above the Artist, Album, date added, duration, and the Favourite, Playlist and actions controls. The title SHALL be the most prominent text, with a second line of the Artist and, when the Track has Performances, its Dance types and first Tune names ("jig · reel · Cooley's, The Kesh +1"), truncated rather than wrapped. A row SHALL show no waveform. Colours SHALL come from the theme tokens.
 
@@ -603,7 +615,7 @@ The UI SHALL provide an Artists page at `/artists` (also in the main navigation)
 - **THEN** the browser goes to its page
 
 ### Requirement: The Artist page
-The Artist page at `/artists/{id}` SHALL show the photo (initials when there is none), the name, kind, counts, play and shuffle (playing the Artist's Tracks), the Albums as covers, the popular Tracks as rows with their Tunes, the Tunes it plays most, an *About* card with the details (each empty one as "+ Add…" for an authenticated Account), and "Member of" for a Musician or "Members" for a Band. An Artist name anywhere in the UI SHALL link to this page.
+The Artist page at `/artists/{id}` SHALL show the photo (initials when there is none), the name, kind, counts, play and shuffle (playing the Artist's Tracks), the Albums as covers, the Tracks, most recent first, as rows with their Tunes, the Tunes it plays most, an *About* card with the details (each empty one as "+ Add…" for an authenticated Account), and "Member of" for a Musician or "Members" for a Band. An Artist name anywhere in the UI SHALL link to this page.
 
 #### Scenario: Empty detail
 - **GIVEN** an Artist with no bio and alice logged in

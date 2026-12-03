@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import ArtistService, { distinctArtists, parseMembers } from './artists.js';
+import ArtistService, {
+	artistListParams,
+	distinctArtists,
+	formatYears,
+	initials,
+	needsInfo,
+	parseMembers,
+	profilePercent,
+	shuffled
+} from './artists.js';
 
 describe('distinctArtists', () => {
 	it('lists each Artist once, in order of first appearance', () => {
@@ -51,5 +60,36 @@ describe('ArtistService.suggest', () => {
 
 		expect(await new ArtistService(failing as unknown as typeof fetch).suggest('x')).toEqual([]);
 		expect(await new ArtistService(broken as unknown as typeof fetch).suggest('x')).toEqual([]);
+	});
+});
+
+describe('the Artists list helpers', () => {
+	const query = { chip: 'all', name: '', instrument: '', sort: 'tracks' } as const;
+
+	it('sends only what narrows the list', () => {
+		expect(artistListParams(query).toString()).toBe('');
+		expect(
+			artistListParams({ ...query, chip: 'none', name: ' mc ', sort: 'name' }, 'c1').toString()
+		).toBe('q=mc&kind=none&sort=name&after=c1');
+		expect(artistListParams({ ...query, chip: 'needsInfo', instrument: 'flute' }).toString()).toBe(
+			'instrument=flute&needsInfo=true'
+		);
+	});
+	it('says what little known means and the profile share', () => {
+		expect(needsInfo({ completeness: 0.4 })).toBe(true);
+		expect(needsInfo({ completeness: 0.5 })).toBe(false);
+		expect(needsInfo({})).toBe(true);
+		expect(profilePercent({ completeness: 0.6 })).toBe(60);
+	});
+	it('makes initials, years and a shuffle', () => {
+		expect(initials('Michael McGoldrick')).toBe('MM');
+		expect(initials('altan')).toBe('A');
+		expect(formatYears(2003, 2008)).toBe('2003 – 2008');
+		expect(formatYears(2003, null)).toBe('from 2003');
+		expect(formatYears(null, 2008)).toBe('until 2008');
+		expect(formatYears()).toBe('');
+		const items = [1, 2, 3, 4];
+		expect(shuffled(items, () => 0)).toEqual([2, 3, 4, 1]);
+		expect(items).toEqual([1, 2, 3, 4]);
 	});
 });
