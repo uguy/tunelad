@@ -222,7 +222,7 @@ class DefaultTrackService implements TrackService {
     }
 
     /** The title given, else the file name without its extension, cut to the title limit; "Untitled" when nothing is left. */
-    private static String titleOf(AddTrackCommand command) {
+    static String titleOf(AddTrackCommand command) {
         var given = blankToNull(command.title());
         if (given != null) {
             return given;

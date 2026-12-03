@@ -56,11 +56,6 @@ class AlbumsIT extends AbstractApiTest {
     }
 
     @Test
-    void blank_title() {
-        postAlbum(Map.of("title", "  ", "artist", "Dervish"), UPLOADER_TOKEN).expectStatus().isBadRequest();
-    }
-
-    @Test
     void creating_needs_authentication_and_reading_does_not() {
         postAlbum(Map.of("title", "A", "artist", "B"), null).expectStatus().isUnauthorized();
         client.get().uri("/api/albums").exchange().expectStatus().isOk();

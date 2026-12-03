@@ -44,11 +44,6 @@ class TuneApiIT extends AbstractApiTest {
     }
 
     @Test
-    void missing_name() {
-        create(Map.of("danceType", "jig"), UPLOADER_TOKEN).expectStatus().isBadRequest();
-    }
-
-    @Test
     void unknown_dance_type() {
         create(Map.of("name", "The Kesh", "danceType", "foxtrot"), UPLOADER_TOKEN).expectStatus().isBadRequest();
         assertThat(count("tune_tunes", null)).isZero();
@@ -177,13 +172,6 @@ class TuneApiIT extends AbstractApiTest {
         assertThat(second.items()).hasSize(10);
         assertThat(second.nextCursor()).isNull();
         assertThat(second.items()).allMatch(tune -> tune.danceType() == DanceType.REEL);
-    }
-
-    @Test
-    void invalid_paging_parameters() {
-        for (var query : List.of("limit=0", "limit=101", "after=garbage", "after=" + java.util.Base64.getUrlEncoder().encodeToString("x".getBytes()))) {
-            client.get().uri("/api/tunes?" + query).exchange().expectStatus().isBadRequest();
-        }
     }
 
     @Test

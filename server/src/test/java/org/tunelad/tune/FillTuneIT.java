@@ -29,70 +29,32 @@ class FillTuneIT extends AbstractApiTest {
     }
 
     @Test
-    void empty_composer_filled() {
+    void fills_missing_reference_fields() {
         var tune = create(Map.of("name", "The Kesh", "danceType", "jig"));
 
-        var filled = tunes.execute(new FillTune(tune.id(), "Trad.", ABC)).block();
+        var filled = tunes.execute(new FillTune(tune.id(), "Trad.", ABC, "Edorian")).block();
 
         assertThat(filled.author()).isEqualTo("Trad.");
         assertThat(filled.abc()).isEqualTo(ABC);
-        assertThat(get(tune.id()).author()).isEqualTo("Trad.");
-    }
-
-    @Test
-    void declared_author_kept() {
-        var tune = create(Map.of("name", "The Kesh", "danceType", "jig", "author", "Alice", "abc", "X:1\nK:D\nD|"));
-
-        var result = tunes.execute(new FillTune(tune.id(), "Someone Else", ABC)).block();
-
-        assertThat(result.author()).isEqualTo("Alice");
-        assertThat(result.abc()).isEqualTo("X:1\nK:D\nD|");
-        assertThat(get(tune.id()).author()).isEqualTo("Alice");
-    }
-
-    @Test
-    void only_the_empty_value_is_filled() {
-        var tune = create(Map.of("name", "The Kesh", "danceType", "jig", "author", "Alice"));
-
-        tunes.execute(new FillTune(tune.id(), "Someone Else", ABC)).block();
-
-        var stored = get(tune.id());
-        assertThat(stored.author()).isEqualTo("Alice");
-        assertThat(stored.abc()).isEqualTo(ABC);
-    }
-
-    @Test
-    void unknown_values_change_nothing() {
-        var tune = create(Map.of("name", "The Kesh", "danceType", "jig"));
-
-        assertThat(tunes.execute(new FillTune(tune.id(), " ", null)).block().author()).isNull();
-        assertThat(tunes.execute(new FillTune("nope", "Trad.", ABC)).blockOptional()).isEmpty();
-    }
-
-    @Test
-    void empty_usual_key_filled() {
-        var tune = create(Map.of("name", "The Kesh", "danceType", "jig"));
-
-        var filled = tunes.execute(new FillTune(tune.id(), null, null, "Edorian")).block();
-
         assertThat(filled.key()).isEqualTo("Edorian");
+        assertThat(get(tune.id()).author()).isEqualTo("Trad.");
         assertThat(get(tune.id()).key()).isEqualTo("Edorian");
     }
 
     @Test
-    void declared_usual_key_kept() {
-        var tune = create(Map.of("name", "The Kesh", "danceType", "jig", "key", "Gmajor"));
+    void keeps_declared_values_and_ignores_empty_or_unknown_findings() {
+        var originalAbc = "X:1\nK:D\nD|";
+        var tune = create(Map.of("name", "The Kesh", "danceType", "jig", "author", "Alice",
+                "abc", originalAbc, "key", "Gmajor"));
 
-        var result = tunes.execute(new FillTune(tune.id(), null, null, "Edorian")).block();
+        var result = tunes.execute(new FillTune(tune.id(), "Someone Else", ABC, "Edorian")).block();
 
         assertThat(result.key()).isEqualTo("Gmajor");
-        assertThat(get(tune.id()).key()).isEqualTo("Gmajor");
-    }
+        assertThat(result.author()).isEqualTo("Alice");
+        assertThat(result.abc()).isEqualTo(originalAbc);
 
-    @Test
-    void blank_usual_key_changes_nothing() {
-        var tune = create(Map.of("name", "The Kesh", "danceType", "jig"));
-
-        assertThat(tunes.execute(new FillTune(tune.id(), null, null, " ")).block().key()).isNull();
+        var unchanged = tunes.execute(new FillTune(tune.id(), " ", " ", " ")).block();
+        assertThat(unchanged).isEqualTo(result);
+        assertThat(tunes.execute(new FillTune("nope", "Trad.", ABC)).blockOptional()).isEmpty();
     }
 }

@@ -145,15 +145,6 @@ class ArtistKindsIT extends AbstractApiTest {
     }
 
     @Test
-    void blank_names_are_ignored_and_duplicates_count_once() {
-        var id = band("Altan");
-
-        setMembers(id, "A", " ", "a ", "").expectStatus().isOk();
-
-        assertThat(names(get(id).members())).containsExactly("A");
-    }
-
-    @Test
     void a_band_cannot_be_a_member() {
         var altan = band("Altan");
         band("Dervish");

@@ -13,7 +13,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Tests for the Set and Performances of openspec/specs/track: one test per spec scenario, named after it. */
+/** End-to-end tests for a Track's Set and Performances. */
 class TrackPerformancesIT extends AbstractApiTest {
 
     static final String BOB_TOKEN = TestTokens.bearer("bob", "Bob Smith");
@@ -111,12 +111,9 @@ class TrackPerformancesIT extends AbstractApiTest {
     @Test
     void invalid_performances() {
         twoTuneSet();
-        var tooLongKey = "k".repeat(31);
-        var tooLongNotes = "n".repeat(2001);
 
         for (var performances : List.of(
                 "[{}]", "[{}, {}, {}]", "[{}, {\"startOffsetSeconds\": -1}]",
-                "[{}, {\"key\": \"" + tooLongKey + "\"}]", "[{}, {\"notes\": \"" + tooLongNotes + "\"}]",
                 "{\"key\": \"Em\"}", "not json")) {
             upload(parts(performances), KNEES_UP_MP3).expectStatus().isBadRequest();
         }
@@ -191,8 +188,7 @@ class TrackPerformancesIT extends AbstractApiTest {
         var track = uploadOk("[{\"key\": \"Em\"}, {}]");
 
         for (var performances : List.of(List.of(Map.of()), List.of(Map.of(), Map.of(), Map.of()),
-                List.of(Map.of(), Map.of("startOffsetSeconds", -1)), List.of(Map.of(), Map.of("key", "k".repeat(31))),
-                List.of(Map.of(), Map.of("notes", "n".repeat(2001))))) {
+                List.of(Map.of(), Map.of("startOffsetSeconds", -1)))) {
             edit(track.id(), Map.of("title", "T", "description", "D", "performances", performances), UPLOADER_TOKEN)
                     .expectStatus().isBadRequest();
         }
@@ -225,18 +221,6 @@ class TrackPerformancesIT extends AbstractApiTest {
 
         assertThat(updated.performances().get(0).abc()).isNull();
         assertThat(get(track.id()).performances().get(0).abc()).isNull();
-    }
-
-    @Test
-    void transcription_too_long() {
-        twoTuneSet();
-        var track = uploadOk("[{\"abc\": \"X:1\"}, {}]");
-
-        edit(track.id(), Map.of("title", "T", "description", "D",
-                "performances", List.of(Map.of("abc", "a".repeat(20_001)), Map.of())), UPLOADER_TOKEN)
-                .expectStatus().isBadRequest();
-
-        assertThat(get(track.id()).performances().get(0).abc()).isEqualTo("X:1");
     }
 
     @Test

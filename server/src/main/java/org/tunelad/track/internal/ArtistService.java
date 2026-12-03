@@ -69,16 +69,11 @@ public class ArtistService {
             if (band.kind() != ArtistKind.BAND) {
                 return Mono.error(conflict("Only a band has members."));
             }
-            var distinct = new LinkedHashMap<String, String>();
-            for (var name : names == null ? List.<String>of() : names) {
-                if (name != null && !name.isBlank()) {
-                    distinct.putIfAbsent(name.trim().toLowerCase(Locale.ROOT), name.trim());
-                }
-            }
-            if (distinct.containsKey(band.name().trim().toLowerCase(Locale.ROOT))) {
+            var distinct = distinctMemberNames(names);
+            if (distinct.stream().anyMatch(name -> memberNameKey(name).equals(memberNameKey(band.name())))) {
                 return Mono.error(new BadRequestException("A band cannot be its own member."));
             }
-            return Flux.fromIterable(distinct.values())
+            return Flux.fromIterable(distinct)
                     .concatMap(artists::findOrCreate)
                     .collectList()
                     .flatMap(members -> members.stream().anyMatch(member -> member.kind() == ArtistKind.BAND)
@@ -124,19 +119,30 @@ public class ArtistService {
                 .filter(artist -> artist.kind() == ArtistKind.BAND && !command.members().isEmpty())
                 .filterWhen(artist -> artists.membersReplaceable(artist.id(), command.outranks()))
                 .flatMap(band -> {
-                    var distinct = new LinkedHashMap<String, String>();
-                    for (var name : command.members()) {
-                        if (name != null && !name.isBlank()) {
-                            distinct.putIfAbsent(name.trim().toLowerCase(Locale.ROOT), name.trim());
-                        }
-                    }
-                    distinct.remove(band.name().trim().toLowerCase(Locale.ROOT));
-                    return Flux.fromIterable(distinct.values()).concatMap(artists::findOrCreate)
+                    var distinct = distinctMemberNames(command.members()).stream()
+                            .filter(name -> !memberNameKey(name).equals(memberNameKey(band.name())))
+                            .toList();
+                    return Flux.fromIterable(distinct).concatMap(artists::findOrCreate)
                             .filter(member -> member.kind() != ArtistKind.BAND)
                             .map(Artist::id).collectList()
                             .filter(ids -> !ids.isEmpty())
                             .flatMap(ids -> artists.fillMembers(band.id(), ids, command.source()));
                 });
+    }
+
+    static List<String> distinctMemberNames(List<String> names) {
+        var distinct = new LinkedHashMap<String, String>();
+        for (var name : names == null ? List.<String>of() : names) {
+            if (name != null && !name.isBlank()) {
+                var trimmed = name.trim();
+                distinct.putIfAbsent(memberNameKey(trimmed), trimmed);
+            }
+        }
+        return List.copyOf(distinct.values());
+    }
+
+    private static String memberNameKey(String name) {
+        return name.trim().toLowerCase(Locale.ROOT);
     }
 
     private Mono<Artist> existing(String id) {

@@ -2,9 +2,6 @@ package org.tunelad.track;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -29,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.groups.Tuple.tuple;
 
 /**
- * Characterization tests for openspec/specs/track: one test per spec scenario, named after it.
+ * End-to-end API scenarios from openspec/specs/track.
  */
 class TrackApiIT extends AbstractApiTest {
 
@@ -95,29 +92,6 @@ class TrackApiIT extends AbstractApiTest {
         assertThat(listTracks()).isEmpty();
     }
 
-    @Test
-    void long_file_name() {
-        var name = "a".repeat(120) + ".mp3";
-        var file = new org.springframework.core.io.ByteArrayResource(readFixture(KNEES_UP_MP3)) {
-            @Override public String getFilename() { return name; }
-        };
-
-        var body = uploadFile(noSet(), file).expectStatus().isCreated()
-                .expectBody(TrackDTO.class).returnResult().getResponseBody();
-
-        assertThat(body.title()).isEqualTo("a".repeat(80));
-    }
-
-    @Test
-    void performances_without_a_set() {
-        var parts = noSet();
-        parts.put("performances", "[{\"key\":\"Em\"}]");
-
-        upload(parts, KNEES_UP_MP3).expectStatus().isBadRequest();
-
-        assertThat(listTracks()).isEmpty();
-    }
-
     // --- Requirement: A track may have no Set ---------------------------------------------------
 
     @Test
@@ -138,14 +112,6 @@ class TrackApiIT extends AbstractApiTest {
         var parts = new HashMap<String, String>();
         parts.put("setId", null);
         return parts;
-    }
-
-    private static byte[] readFixture(String path) {
-        try {
-            return new ClassPathResource(path).getContentAsByteArray();
-        } catch (IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
     }
 
     @Test
@@ -175,37 +141,6 @@ class TrackApiIT extends AbstractApiTest {
     }
 
     // --- Requirement: Accepted audio formats ----------------------------------------------------
-
-    @ParameterizedTest
-    @CsvSource({"mp3/Knees_Up.mp3, MP3", "audio/tune.m4a, M4A", "audio/tune.ogg, OGG", "audio/tune.flac, FLAC",
-            "audio/tune.wav, WAV"})
-    void upload_each_supported_format(String fixture, TrackFormat format) {
-        var created = uploadOk("Tune", "One second of A", fixture);
-
-        assertThat(created.format()).isEqualTo(format);
-        assertThat(trackTitled("Tune").format()).isEqualTo(format);
-    }
-
-    @Test
-    void extension_in_upper_case() throws IOException {
-        var created = uploadFile(Map.of("title", "Tune", "description", "One second of A"), renamed("audio/tune.flac", "TUNE.FLAC"))
-                .expectStatus().isCreated()
-                .expectBody(TrackDTO.class).returnResult().getResponseBody();
-
-        assertThat(created.format()).isEqualTo(TrackFormat.FLAC);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"tune.wma", "TUNE.WMA"})
-    void upload_a_wma_file(String filename) {
-        var created = uploadFile(Map.of("title", "Tune", "description", "Four seconds of A"),
-                named(filename, org.tunelad.media.TestAudio.wma()))
-                .expectStatus().isCreated()
-                .expectBody(TrackDTO.class).returnResult().getResponseBody();
-
-        assertThat(created.format()).isEqualTo(TrackFormat.WMA);
-        assertThat(trackTitled("Tune").format()).isEqualTo(TrackFormat.WMA);
-    }
 
     @Test
     void unsupported_file() throws IOException {

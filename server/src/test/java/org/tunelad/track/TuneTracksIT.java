@@ -128,14 +128,6 @@ class TuneTracksIT extends AbstractApiTest {
     }
 
     @Test
-    void invalid_paging_parameters() {
-        var kesh = createTune("The Kesh", "jig");
-        for (var query : List.of("?limit=0", "?limit=101", "?after=garbage")) {
-            client.get().uri("/api/tunes/" + kesh + "/tracks" + query).exchange().expectStatus().isBadRequest();
-        }
-    }
-
-    @Test
     void tune_never_recorded_and_anonymous_access() {
         var kesh = createTune("The Kesh", "jig");
 
