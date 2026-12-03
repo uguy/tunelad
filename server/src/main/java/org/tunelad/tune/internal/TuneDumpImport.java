@@ -9,6 +9,7 @@ import org.tunelad.infrastructure.ReactiveTransactional;
 import org.tunelad.infrastructure.TransactionalEvents;
 import org.tunelad.tune.DanceType;
 import org.tunelad.tune.TuneDTO;
+import org.tunelad.infrastructure.Origin;
 import org.tunelad.tune.event.TuneChanged;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -94,7 +95,7 @@ public class TuneDumpImport {
 	/** One event for the whole run, not one per Tune: a browser refetches its list once. None when nothing was created. */
 	private Mono<Void> announceCreated() {
 		return run.get().created() == 0 ? Mono.empty()
-				: transactionalOperator.transactional(events.publish(new TuneChanged(null)));
+				: transactionalOperator.transactional(events.publish(new TuneChanged(null, Origin.IMPORT)));
 	}
 
 	private void skip() {

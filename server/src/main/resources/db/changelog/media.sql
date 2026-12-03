@@ -51,3 +51,10 @@ CREATE TABLE media_covers
     PRIMARY KEY (cover_key)
 );
 --rollback DROP TABLE media_covers;
+
+--changeset tunelad:media-waveform-duration
+-- The length of the audio in whole seconds, measured while its waveform is decoded; null until then and for audio that
+-- cannot be decoded. The backfill computes again the READY waveforms that have none.
+ALTER TABLE media_waveforms
+    ADD COLUMN duration_seconds INT;
+--rollback ALTER TABLE media_waveforms DROP COLUMN duration_seconds;

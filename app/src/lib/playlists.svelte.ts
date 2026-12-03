@@ -159,6 +159,30 @@ export class PlaylistState {
 		}
 	}
 
+	/**
+	 * Appends the tracks, in the order given, to the playlist, skipping those it already holds. Says how many went in
+	 * and how many were there already; null, with the user told, when the server refuses.
+	 */
+	async addTracks(
+		playlist: PlaylistSummary,
+		tracks: { id: string; title: string }[]
+	): Promise<AddedTracks | null> {
+		try {
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a lookup, not state
+			const held = new Set((await this.service.get(playlist.id)).tracks.map((t) => t.id));
+			const missing = tracks.filter((track) => !held.has(track.id));
+			// One after the other, so that they land in the order of the list
+			for (const track of missing) await this.service.addTrack(playlist.id, track.id);
+			void this.load();
+			const result = { added: missing.length, already: tracks.length - missing.length };
+			toast.show(addedMessage(result, playlist.name));
+			return result;
+		} catch (e) {
+			toast.error(errorMessage(e, 'Could not add the tracks to the playlist. Try again.'));
+			return null;
+		}
+	}
+
 	/** Adds the track to the playlist and says so; returns whether it worked. */
 	async addTrack(
 		playlist: PlaylistSummary,
@@ -176,8 +200,32 @@ export class PlaylistState {
 	}
 }
 
+/** What adding a selection did: how many Tracks went in, and how many the playlist already held. */
+export interface AddedTracks {
+	added: number;
+	already: number;
+}
+
 function errorMessage(e: unknown, fallback: string): string {
 	return e instanceof PlaylistError ? e.message : fallback;
+}
+
+const tracksOf = (n: number) => `${n} ${n === 1 ? 'track' : 'tracks'}`;
+
+/** "2 tracks added to Session tunes, 1 was already there." */
+export function addedMessage({ added, already }: AddedTracks, playlistName: string): string {
+	if (added === 0) {
+		return already === 1
+			? `That track was already in ${playlistName}.`
+			: `All ${already} tracks were already in ${playlistName}.`;
+	}
+	const tail =
+		already === 0
+			? ''
+			: already === 1
+				? ', 1 was already there'
+				: `, ${already} were already there`;
+	return `${tracksOf(added)} added to ${playlistName}${tail}.`;
 }
 
 /** The browser's playlists. */

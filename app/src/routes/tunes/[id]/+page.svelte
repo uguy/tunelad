@@ -6,6 +6,10 @@
 	import Comments from '#lib/Comments.svelte';
 	import { AlbumService, type Album } from '#lib/albums.svelte.js';
 	import RecordedBy from '#lib/RecordedBy.svelte';
+	import { foundMessage } from '#lib/enrichment.js';
+	import { session } from '#lib/session.svelte.js';
+	import FoundBy from '#lib/ui/FoundBy.svelte';
+	import SearchTheNet from '#lib/ui/SearchTheNet.svelte';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
 	import HeardIn from './HeardIn.svelte';
@@ -23,6 +27,8 @@
 	let albums = $state.raw<Album[]>([]);
 	/** Only Performances with a Transcription draw a sheet. */
 	const sheets = $derived(performances.filter((p) => p.abc?.trim()));
+	/** Who found the author, transcription and key that "Search the net" filled, by detail; the server keeps no more. */
+	let foundSources = $state.raw<Record<string, string>>({});
 	let status = $state<'loading' | 'ready' | 'notfound' | 'error'>('loading');
 
 	async function load() {
@@ -39,6 +45,14 @@
 	}
 
 	onMount(load);
+
+	/** "Search the net": the answer holds the Tune as it now is, and who found what. */
+	async function searchTheNet(): Promise<string> {
+		const found = await service.enrich(id);
+		tune = found.tune;
+		foundSources = { ...foundSources, ...found.sources };
+		return foundMessage(found);
+	}
 
 	// Performances come from any Track, so any Track's change may concern this Tune; also what was missed offline
 	onMount(() =>
@@ -71,11 +85,11 @@
 				</div>
 				{#if tune.key}<div class="flex gap-1">
 						<dt>Key</dt>
-						<dd class="text-ink">{tune.key}</dd>
+						<dd class="text-ink">{tune.key} <FoundBy source={foundSources.key} /></dd>
 					</div>{/if}
 				{#if tune.author}<div class="flex gap-1">
 						<dt>Author</dt>
-						<dd class="text-ink">{tune.author}</dd>
+						<dd class="text-ink">{tune.author} <FoundBy source={foundSources.author} /></dd>
 					</div>{/if}
 				{#if tune.aliases.length > 0}
 					<div class="flex gap-1">
@@ -96,6 +110,11 @@
 					</div>
 				{/if}
 			</dl>
+			{#if session.account}
+				<div class="mt-3 flex flex-wrap items-center gap-3">
+					<SearchTheNet search={searchTheNet} />
+				</div>
+			{/if}
 		</div>
 		<RecordedBy {performances} />
 		{#if albums.length > 0}
@@ -149,6 +168,9 @@
 			{/each}
 		{:else}
 			<h2 class="sr-only">Reference transcription</h2>
+			{#if tune.abc && foundSources.abc}<p class="text-xs text-ink-muted">
+					Reference transcription <FoundBy source={foundSources.abc} />
+				</p>{/if}
 			<AbcViewer abc={tune.abc} title={tune.name} />
 		{/if}
 		<Comments subject="tunes" {id} />

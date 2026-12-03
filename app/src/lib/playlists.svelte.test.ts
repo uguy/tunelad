@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PlaylistError, PlaylistService, PlaylistState } from './playlists.svelte.js';
+import { addedMessage, PlaylistError, PlaylistService, PlaylistState } from './playlists.svelte.js';
 import { toast } from './ui/toast.svelte.js';
 
 const page = (items: unknown[], nextCursor: string | null = null) => ({ items, nextCursor });
@@ -173,5 +173,61 @@ describe('PlaylistState', () => {
 		expect(await state.addTrack(summary('p1'), { id: 't1', title: 'Knees Up' })).toBe(false);
 
 		expect(toast.messages.at(-1)).toMatchObject({ kind: 'error' });
+	});
+});
+
+describe('adding a selection to a playlist', () => {
+	const held = (...ids: string[]) => ({
+		...summary('p1', 'Session tunes'),
+		tracks: ids.map((id) => ({ id }))
+	});
+	const tracks = ['knees', 'reel', 'jig'].map((id) => ({ id, title: id }));
+
+	it('skips what the playlist holds, adds the rest in order, and says both counts', async () => {
+		const { fetchFunc, calls } = server((method) =>
+			method === 'GET' ? Response.json(held('reel')) : new Response(null, { status: 204 })
+		);
+		const state = new PlaylistState(fetchFunc);
+
+		const result = await state.addTracks(summary('p1', 'Session tunes'), tracks);
+
+		expect(result).toEqual({ added: 2, already: 1 });
+		expect(calls.filter((c) => c.startsWith('PUT'))).toEqual([
+			'PUT /api/playlists/p1/tracks/knees',
+			'PUT /api/playlists/p1/tracks/jig'
+		]);
+		expect(toast.messages.map((m) => m.text)).toEqual([
+			'2 tracks added to Session tunes, 1 was already there.'
+		]);
+	});
+
+	it('adds nothing when the playlist holds them all', async () => {
+		const { fetchFunc, calls } = server(() => Response.json(held('knees', 'reel', 'jig')));
+		const state = new PlaylistState(fetchFunc);
+
+		expect(await state.addTracks(summary('p1', 'Session tunes'), tracks)).toEqual({
+			added: 0,
+			already: 3
+		});
+
+		expect(calls.some((c) => c.startsWith('PUT'))).toBe(false);
+		expect(toast.messages[0].text).toBe('All 3 tracks were already in Session tunes.');
+	});
+
+	it('tells the user when the server refuses', async () => {
+		const { fetchFunc } = server(() => new Response(null, { status: 404 }));
+		const state = new PlaylistState(fetchFunc);
+
+		expect(await state.addTracks(summary('p1'), tracks)).toBeNull();
+
+		expect(toast.messages[0]).toMatchObject({ kind: 'error' });
+	});
+
+	it('words the counts', () => {
+		expect(addedMessage({ added: 1, already: 0 }, 'A')).toBe('1 track added to A.');
+		expect(addedMessage({ added: 3, already: 2 }, 'A')).toBe(
+			'3 tracks added to A, 2 were already there.'
+		);
+		expect(addedMessage({ added: 0, already: 1 }, 'A')).toBe('That track was already in A.');
 	});
 });

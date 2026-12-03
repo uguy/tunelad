@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.ReactiveTransactionManager;
 import org.springframework.transaction.reactive.TransactionalOperator;
 import org.tunelad.account.AccountRef;
+import org.tunelad.infrastructure.Origin;
 import org.tunelad.infrastructure.ReactiveTransactional;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.command.AddCatalogueTrack;
@@ -162,7 +163,7 @@ public class AlbumDumpImport {
 			return new AddCatalogueTrack.Listed(entry.name(), tune == null ? null : tune.id());
 		}).toList();
 		var title = String.join(", ", entries.stream().map(Entry::name).toList());
-		return new AddCatalogueTrack(album.getId(), title.length() > TITLE_MAX ? title.substring(0, TITLE_MAX).strip() : title, position, listed, by);
+		return new AddCatalogueTrack(album.getId(), title.length() > TITLE_MAX ? title.substring(0, TITLE_MAX).strip() : title, position, listed, by, Origin.IMPORT);
 	}
 
 	private void add(int albumsCreated, int tracksCreated, int skipped) {

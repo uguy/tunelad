@@ -4,6 +4,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.tunelad.AbstractApiTest;
+import org.tunelad.EventRecorder;
+import org.tunelad.infrastructure.Origin;
 import org.tunelad.TestTokens;
 import org.tunelad.track.internal.TestAlbumDumpConfiguration.TestAlbumDump;
 import org.tunelad.track.AlbumDTO;
@@ -26,12 +28,16 @@ class AlbumDumpImportApiIT extends AbstractApiTest {
 	@Autowired
 	TestAlbumDump dump;
 
+	@Autowired
+	EventRecorder events;
+
 	final String admin = TestTokens.admin();
 
 	@BeforeEach
 	void reset() {
 		await().atMost(Duration.ofSeconds(10)).until(() -> dumpImport.last().state() != AlbumDumpImport.State.running);
 		dump.set(Flux.empty());
+		events.clear();
 	}
 
 	private static RecordingRow row(int id, String artist, String recording, int track, int number, String tune, Integer tuneId) {
@@ -58,6 +64,17 @@ class AlbumDumpImportApiIT extends AbstractApiTest {
 		assertThat(list).hasSize(1);
 		return client.get().uri("/api/albums/{id}", list.get(0).id()).exchange().expectStatus().isOk()
 				.expectBody(AlbumDTO.class).returnResult().getResponseBody();
+	}
+
+	@Test
+	void albums_and_artists_the_import_creates_are_announced_as_an_import_or_not_at_all() {
+		dump(row(1, "Dervish", "At the End of the Day", 1, 1, "Cooley's", 27), row(2, "Altan", "Harvest Storm", 1, 1, "The Kesh", 28));
+
+		importDump();
+
+		assertThat(dumpImport.last().albumsCreated()).isEqualTo(2);
+		assertThat(events.albumChanges()).isNotEmpty().allSatisfy(event -> assertThat(event.origin()).isEqualTo(Origin.IMPORT));
+		assertThat(events.artistChanges()).isEmpty();
 	}
 
 	@Test

@@ -18,7 +18,8 @@ class IdentificationOnUpload {
 
     /**
      * Runs on a task executor thread, after the upload's transaction committed, so it may block until the analysis
-     * ends. A failure is logged, not raised: the Track is fine without proposals, and the owner can run it again.
+     * ends. A failure is logged, not raised, and not retried: the Track is fine without proposals, it is marked as failed
+     * by {@link IdentificationService#identify}, and the owner can run it again.
      */
     @SlowModuleListener
     void on(NewTrackSaved event) {

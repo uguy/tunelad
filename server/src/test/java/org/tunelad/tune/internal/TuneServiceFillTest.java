@@ -1,6 +1,7 @@
 package org.tunelad.tune.internal;
 
 import org.junit.jupiter.api.Test;
+import org.tunelad.infrastructure.Origin;
 import org.tunelad.infrastructure.TransactionalEvents;
 import org.tunelad.tune.DanceType;
 import org.tunelad.tune.TuneDTO;
@@ -42,14 +43,14 @@ class TuneServiceFillTest {
         var filled = new TuneDTO(tune.id(), tune.name(), tune.aliases(), "Trad.", tune.danceType(),
                 "Edorian", null, "X:1");
         when(tunes.fillGaps(tune.id(), "Trad.", "X:1", "Edorian")).thenReturn(Mono.just(filled));
-        when(events.publish(new TuneChanged(tune.id()))).thenReturn(Mono.empty());
+        when(events.publish(new TuneChanged(tune.id(), Origin.ENRICHMENT))).thenReturn(Mono.empty());
 
         StepVerifier.create(service.execute(new FillTune(tune.id(), " Trad. ", " X:1 ", " Edorian ")))
                 .expectNext(filled)
                 .verifyComplete();
 
         verify(tunes).fillGaps(tune.id(), "Trad.", "X:1", "Edorian");
-        verify(events).publish(new TuneChanged(tune.id()));
+        verify(events).publish(new TuneChanged(tune.id(), Origin.ENRICHMENT));
     }
 
     @Test

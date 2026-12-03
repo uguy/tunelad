@@ -1,17 +1,28 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { AlbumService, formatReleaseDate, type Album } from '#lib/albums.svelte.js';
+	import { AlbumService, isBy, playAlbum, type Album } from '#lib/albums.svelte.js';
+	import { albumMessage } from '#lib/enrichment.js';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
-	import { formatOffset } from '#lib/offset.js';
+	import TrackList from '../../tracks/component/TrackList.svelte';
+	import TrackService, { checkFile, TrackUploadError, type Track } from '../../tracks/Tracks.js';
+	import AlbumEditDialog from '../AlbumEditDialog.svelte';
+	import AlbumHeader from '../AlbumHeader.svelte';
 
 	const service = new AlbumService();
+	const trackService = new TrackService();
 	const id = $derived(page.params.id ?? '');
 
 	let album = $state.raw<Album | null>(null);
 	let status = $state<'loading' | 'ready' | 'notfound' | 'error'>('loading');
+	/** Which tab of the Album edit dialog is asked for ("Edit album" or "Add tracks"); null while it is closed. */
+	let editor = $state<'details' | 'tracks' | null>(null);
+	/** The Catalogue Track whose audio is being sent. */
+	let attaching = $state<string | null>(null);
+	let problem = $state('');
 
 	async function load() {
 		try {
@@ -24,15 +35,65 @@
 
 	onMount(load);
 
+	/** A cover keeps its URL when it changes, so the browser would show the old image: a query parameter makes it new. */
+	function withFreshCover(loaded: Album | null): Album | null {
+		if (!loaded?.coverUrl) return loaded;
+		const sep = loaded.coverUrl.includes('?') ? '&' : '?';
+		return { ...loaded, coverUrl: `${loaded.coverUrl}${sep}v=${Date.now()}` };
+	}
+
+	async function saved(coverChanged: boolean) {
+		await load();
+		if (coverChanged) album = withFreshCover(album);
+	}
+
+	/** "Search the net": what the sources know is stored by the server, so the page reads the Album again. */
+	async function searchTheNet(): Promise<string> {
+		const summary = await service.enrich(id);
+		await saved(summary.filled.includes('cover'));
+		return albumMessage(summary);
+	}
+
 	// Tracks come and go, and audio gets attached; also what was missed while the connection was down
 	onMount(() => refreshOnLive(live, ['album.changed'], () => void load()));
+
+	/** A Track by the Album's Artist links to it: the API gives the Artist's id on the Album only. */
+	const tracks = $derived(
+		(album?.tracks ?? []).map((track) =>
+			!track.artistId && album?.artistId && track.artist && isBy(album, track.artist)
+				? { ...track, artistId: album.artistId }
+				: track
+		)
+	);
+	const playable = $derived(tracks.some((track) => !track.catalogue));
+
+	function play() {
+		if (album) playAlbum(album);
+	}
+
+	async function attach(track: Track, file: File) {
+		problem = checkFile(file) ?? '';
+		if (problem) return;
+		attaching = track.id;
+		try {
+			await trackService.attachAudio(track.id, file);
+			await load();
+		} catch (e) {
+			problem =
+				e instanceof TrackUploadError
+					? e.message
+					: `The audio could not be attached to ${track.title}.`;
+		} finally {
+			attaching = null;
+		}
+	}
 </script>
 
 <svelte:head>
 	<title>Tune Lad - {album?.title ?? 'Album'}</title>
 </svelte:head>
 
-<section class="mx-auto flex w-full max-w-3xl flex-col gap-6">
+<section class="mx-auto flex w-full max-w-5xl flex-col gap-6" data-editing={editor ?? undefined}>
 	<a href={resolve('/albums')} class="text-sm font-medium text-ink-muted hover:text-ink">
 		← Albums
 	</a>
@@ -46,63 +107,41 @@
 			The album could not be loaded.
 		</p>
 	{:else}
-		<div>
-			<h1 class="text-3xl font-bold tracking-tight">{album.title}</h1>
-			<p class="mt-1 text-ink-muted">
-				{album.artist}{#if album.releaseDate}
-					· {formatReleaseDate(album.releaseDate)}{/if}
-			</p>
-		</div>
+		<AlbumHeader
+			{album}
+			{playable}
+			onplay={play}
+			onedit={() => (editor = 'details')}
+			onadd={() => (editor = 'tracks')}
+			onsearch={searchTheNet}
+		/>
 
-		{#if (album.tracks ?? []).length === 0}
+		{#if editor}
+			<AlbumEditDialog
+				{album}
+				tab={editor}
+				onsaved={saved}
+				ondeleted={() => void goto(resolve('/albums'))}
+				onclose={() => (editor = null)}
+			/>
+		{/if}
+
+		{#if problem}
+			<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{problem}</p>
+		{/if}
+
+		{#if tracks.length === 0}
 			<p class="card p-6 text-ink-muted">This album has no tracks yet.</p>
 		{:else}
-			<ol class="card divide-y divide-line" aria-label="tracks of {album.title}">
-				{#each album.tracks ?? [] as track (track.id)}
-					<li class="px-4 py-3" data-testid="album-track">
-						<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-							<h2 class="font-medium">
-								<span class="text-ink-muted tabular-nums">{track.albumPosition}.</span>
-								{track.title}
-							</h2>
-							{#if track.catalogue}
-								<p class="text-sm text-ink-muted">No audio yet</p>
-							{:else}
-								<a
-									class="text-sm font-medium text-accent-ink underline"
-									href={resolve(`/tracks?play=${encodeURIComponent(track.id)}`)}
-								>
-									Play<span class="sr-only"> {track.title}</span>
-								</a>
-							{/if}
-						</div>
-						{#if track.performances?.length}
-							<ol class="mt-1 space-y-0.5 text-sm" aria-label="tunes of {track.title}">
-								{#each track.performances as performance (performance.position)}
-									<li>
-										{#if performance.tuneId}
-											<a
-												class="underline hover:text-ink"
-												href={resolve('/tunes/[id]', { id: performance.tuneId })}
-											>
-												{performance.tuneName}
-											</a>
-											{#if !track.catalogue && performance.startOffsetSeconds > 0}
-												<span class="text-ink-muted tabular-nums">
-													· {formatOffset(performance.startOffsetSeconds)}
-												</span>
-											{/if}
-										{:else}
-											<span>{performance.listedName}</span>
-											<span class="text-ink-muted">(not in the tune catalogue)</span>
-										{/if}
-									</li>
-								{/each}
-							</ol>
-						{/if}
-					</li>
-				{/each}
-			</ol>
+			<h2 class="sr-only">Tracks</h2>
+			<TrackList
+				{tracks}
+				showAlbum={false}
+				onattach={attach}
+				{attaching}
+				onupdated={() => void load()}
+				ondeleted={() => void load()}
+			/>
 		{/if}
 	{/if}
 </section>

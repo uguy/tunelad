@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Artist detail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#121215;color:#f2f2f4;font-family:Inter,system-ui,sans-serif;font-size:14px}
+*{box-sizing:border-box}
+.top{height:56px;background:#17171b;display:flex;align-items:center;gap:24px;padding:0 24px}
+.logo{font-weight:800;font-size:18px;color:#fb923c}
+.nav{display:flex;gap:18px}.nav span{color:#a1a1ab;font-weight:500}.nav .on{color:#f2f2f4;border-bottom:2px solid #ea580c;padding-bottom:2px}
+.avatar{margin-left:auto;width:32px;height:32px;border-radius:16px;background:#c2410c;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.muted{color:#a1a1ab}.ink-acc{color:#fb923c}
+.hero{padding:28px 32px 22px;display:flex;gap:24px;align-items:flex-end;background:linear-gradient(180deg,#5a2a10 0%,#2a1a10 75%,#121215 100%)}
+.ph{width:180px;height:180px;border-radius:90px;background:linear-gradient(135deg,#ea580c,#7c2d12);display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:800;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.5);flex:none}
+.pbtn{width:52px;height:52px;border-radius:26px;background:#ea580c;display:flex;align-items:center;justify-content:center}
+.btnq{height:36px;border:1px solid #2f2f37;background:#1d1d22;border-radius:18px;padding:0 16px;display:inline-flex;align-items:center;font-weight:500}
+.body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;padding:8px 32px}
+h2{margin:18px 0 10px;font-size:18px;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.cv{aspect-ratio:1/1;border-radius:6px;margin-bottom:8px}
+.t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s{font-size:13px;color:#a1a1ab}
+.tr{display:grid;grid-template-columns:24px minmax(0,1fr) 220px 46px;gap:12px;align-items:center;height:42px;padding:0 8px;border-radius:6px}
+.tr.hv{background:#1d1d22}
+.tn{font-size:13px;color:#fb923c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side{background:#1d1d22;border:1px solid #2f2f37;border-radius:10px;padding:16px;margin-top:18px}
+.side h2{margin:0 0 10px;font-size:14px;display:flex}
+.kv{display:grid;grid-template-columns:90px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid #2f2f37;font-size:13px}
+.kv:last-child{border:0}
+.empty{color:#fb923c;font-weight:600}
+.mem{display:flex;gap:10px;align-items:center;padding:5px 0}
+.mi{width:30px;height:30px;border-radius:15px;background:#36363e;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none}
+.net{border:1px solid #c2410c;color:#fb923c;border-radius:18px;height:36px;padding:0 16px;display:inline-flex;align-items:center;font-weight:600}.found{font-size:12px;font-weight:600;color:#fb923c;background:#3a2415;border-radius:9px;padding:1px 8px;margin-left:8px}.banner{margin:0 32px 10px;padding:10px 14px;background:#3a2415;border:1px solid #c2410c;border-radius:8px;font-size:13px}.prompt{background:#3a2415;border:1px solid #c2410c;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.45}
+</style>
+</helmet>
+<div style="width:1200px;height:760px;background:#121215;overflow:hidden">
+  <div class="top"><span class="logo">Tune Lad</span><div class="nav"><span>Tracks</span><span>Tunes</span><span>Sets</span><span>Albums</span><span class="on">Artists</span></div><div class="avatar">U</div></div>
+  <div class="hero">
+    <div class="ph">MM</div>
+    <div><div style="font-size:13px">Musician</div><h1 style="margin:2px 0 8px;font-size:64px;font-weight:900;letter-spacing:-1px;line-height:1">Michael McGoldrick</h1><div style="color:#d4c4b8">48 tracks · 7 albums · 212 tunes · Flute, uilleann pipes · Manchester</div></div>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center;padding:14px 32px 0"><span class="pbtn"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span><span class="btnq">Shuffle</span><span class="btnq">Edit details</span><span class="net">Search the net</span></div>
+  <div class="body">
+    <div>
+      <h2>Albums</h2>
+      <div class="cards">
+        <div><div class="cv" style="background:linear-gradient(135deg,#65a30d,#ea580c 60%,#3a2415)"></div><div class="t">Arc</div><div class="s">2018 · Album</div></div>
+        <div><div class="cv" style="background:linear-gradient(135deg,#7f1d1d,#facc15 85%)"></div><div class="t">Wired</div><div class="s">2005 · Album</div></div>
+        <div><div class="cv" style="background:linear-gradient(135deg,#a8a29e,#292524)"></div><div class="t">Morning Rory</div><div class="s">1996 · Album</div></div>
+        <div><div class="cv" style="background:linear-gradient(135deg,#0f766e,#e0f2fe)"></div><div class="t">Aurora</div><div class="s">2010 · Album</div></div>
+      </div>
+      <h2>Popular tracks</h2>
+      <div class="tr hv"><span class="muted">1</span><span class="t">Morning Rory / The Sligo Maid</span><span class="tn">Morning Rory · The Sligo Maid</span><span class="muted">4:12</span></div>
+      <div class="tr"><span class="muted">2</span><span class="t">Five and Drive</span><span class="tn">Five and Drive</span><span class="muted">3:41</span></div>
+      <div class="tr"><span class="muted">3</span><span class="t">Trip to Nova Scotia</span><span class="tn">Trip to Nova Scotia · Red Haired Boy</span><span class="muted">4:50</span></div>
+      <div class="tr"><span class="muted">4</span><span class="t">Angel Meadow</span><span class="tn">Angel Meadow</span><span class="muted">3:55</span></div>
+      <h2>Tunes he plays most</h2>
+      <div class="muted">The Silver Spear · Dinky's · Morrison's · The Kesh · +24</div>
+    </div>
+    <div>
+      <div class="side">
+        <h2>About <span class="ink-acc" style="margin-left:auto;font-weight:600">Edit</span></h2>
+        <div class="kv"><span class="muted">Type</span><span>Musician</span></div>
+        <div class="kv"><span class="muted">Instruments</span><span>Flute, uilleann pipes<span class="found">wikipedia</span></span></div>
+        <div class="kv"><span class="muted">Origin</span><span>Manchester, England<span class="found">wikipedia</span></span></div>
+        <div class="kv"><span class="muted">Active</span><span>since 1990</span></div>
+        <div class="kv"><span class="muted">Website</span><span class="ink-acc">mcgoldrick.example</span></div>
+        <div class="kv"><span class="muted">Bio</span><span>Michael McGoldrick is a flute and uilleann pipes player from Manchester, England, active since 1990.<br><span class="found" style="margin-left:0;display:inline-block;margin-top:4px">Generated from the details</span></span></div>
+      </div>
+      <div class="side">
+        <h2>Member of</h2>
+        <div class="mem"><div class="mi">Ba</div><div><div style="font-weight:600">Lúnasa</div><div class="s">2003 – 2008</div></div></div>
+        <div class="mem"><div class="mi">Fu</div><div><div style="font-weight:600">Fusion Folk Trio</div><div class="s">+ Add a band</div></div></div>
+      </div>
+      <div class="prompt" style="margin-top:18px"><b>Help complete this profile.</b> The photo is missing and the bio is generated. Anyone with an account can add them.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

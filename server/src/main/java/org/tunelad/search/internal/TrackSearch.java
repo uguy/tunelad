@@ -50,7 +50,8 @@ public class TrackSearch {
 
     /** Search results do not carry the Set and the Performances: they are absent. */
     private static TrackDTO toDto(SearchTrack track) {
-        return new TrackDTO(track.id(), track.title(), track.artist(), track.album(), track.description(), track.format(),
-                track.owner(), null, null, track.catalogue(), track.albumId(), track.albumPosition());
+        return new TrackDTO(track.id(), track.title(), track.artist(), track.artistId(), track.album(), track.description(),
+                track.format(), track.owner(), null, null, track.catalogue(), track.albumId(), track.albumPosition(), false,
+                null, null);
     }
 }

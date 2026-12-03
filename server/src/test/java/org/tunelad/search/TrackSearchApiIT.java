@@ -320,7 +320,8 @@ class TrackSearchApiIT extends AbstractApiTest {
     }
 
     private static TrackDTO withoutSet(TrackDTO track) {
-        return new TrackDTO(track.id(), track.title(), track.artist(), track.album(), track.description(), track.format(),
-                track.owner(), null, null, track.catalogue(), track.albumId(), track.albumPosition(), track.sessionRecording());
+        return new TrackDTO(track.id(), track.title(), track.artist(), track.artistId(), track.album(), track.description(),
+                track.format(), track.owner(), null, null, track.catalogue(), track.albumId(), track.albumPosition(),
+                track.sessionRecording(), null, null);
     }
 }

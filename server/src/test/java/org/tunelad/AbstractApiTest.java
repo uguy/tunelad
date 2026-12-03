@@ -91,7 +91,7 @@ public abstract class AbstractApiTest {
         albumDump.set(reactor.core.publisher.Flux.empty());
         tuneChangedRecorder.clear();
         // Empties the tables of every module, whichever owns them; the schema stays, as Liquibase only creates it at startup.
-        db.sql("TRUNCATE event_publication, account_accounts, track_tracks, track_performances, track_artists, track_albums, search_tracks, search_albums, media_files, media_covers, favourite_favourites, comment_comments, playlist_playlists, tune_tunes, set_sets CASCADE")
+        db.sql("TRUNCATE event_publication, account_accounts, track_tracks, track_performances, track_artists, track_albums, search_tracks, search_albums, media_files, media_covers, favourite_favourites, comment_comments, playlist_playlists, tune_tunes, set_sets, enrichment_attempts CASCADE")
                 .then()
                 .block(Duration.ofSeconds(30));
     }

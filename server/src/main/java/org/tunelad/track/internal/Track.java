@@ -72,6 +72,18 @@ public class Track {
     @Transient
     private Integer albumPosition;
 
+    /** Not columns: when the Track was stored (a column, read by DbTracks), and the length of its audio, known once its
+     * waveform is built (kept by the media module); null for a Catalogue Track and before then. */
+    @Transient
+    private java.time.Instant createdAt;
+    @Transient
+    private Integer durationSeconds;
+
+    /** Whether the last Identification could not be done. Not mapped with the other columns, and never written by a
+     * save: only Identification sets or clears it ({@link Tracks#markIdentificationFailed}), so an edit keeps it. */
+    @Transient
+    private boolean identificationFailed;
+
     /** The Set this track records, of the set module, by id; null for tracks stored before Sets existed. Not mapped
      * with the other columns (Spring Data takes a property named setId for the setter of id): DbTracks stores it itself. */
     @Transient
@@ -98,5 +110,13 @@ public class Track {
     /** Only its owner, or an administrator, may edit or delete a track. */
     public boolean isChangeableBy(AccountRef account) {
         return account.admin() || (owner != null && owner.id().equals(account.id()));
+    }
+
+    /**
+     * Whether the account may put the track on an Album, take it off one, or give it an Artist: those who may change
+     * it, and anyone for a Catalogue Track, a place on an Album that has no owner and no audio.
+     */
+    public boolean isArrangeableBy(AccountRef account) {
+        return catalogue && owner == null || isChangeableBy(account);
     }
 }

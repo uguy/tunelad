@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.tunelad.account.AccountRef;
 import org.tunelad.account.CurrentAccount;
 import org.tunelad.track.TrackDTO;
+import org.tunelad.track.internal.TrackBatchService;
 import org.tunelad.track.TrackFormat;
 import org.tunelad.track.TrackOwner;
 import org.tunelad.track.TrackService;
@@ -33,7 +34,7 @@ class TrackControllerTest {
 
     private final TrackService service = mock(TrackService.class);
     private final CurrentAccount currentAccount = mock(CurrentAccount.class);
-    private final TrackController controller = new TrackController(service, currentAccount, mock(JsonMapper.class));
+    private final TrackController controller = new TrackController(service, mock(TrackBatchService.class), currentAccount, mock(JsonMapper.class));
 
     @ParameterizedTest
     @CsvSource({
@@ -55,7 +56,7 @@ class TrackControllerTest {
         when(currentAccount.get()).thenReturn(Mono.just(account));
         when(service.execute(any(AddTrackCommand.class))).thenReturn(Mono.just(saved));
 
-        StepVerifier.create(controller.create(null, null, null, null, null, null, null, null, null, null, file))
+        StepVerifier.create(controller.create(null, null, null, null, null, null, null, null, null, null, null, file))
                 .assertNext(response -> assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED))
                 .verifyComplete();
 
@@ -69,7 +70,7 @@ class TrackControllerTest {
         var file = mock(FilePart.class);
         when(file.filename()).thenReturn("notes.txt");
 
-        StepVerifier.create(controller.create(null, null, null, null, null, null, null, null, null, null, file))
+        StepVerifier.create(controller.create(null, null, null, null, null, null, null, null, null, null, null, file))
                 .expectErrorMatches(error -> error instanceof ResponseStatusException exception
                         && exception.getStatusCode().equals(HttpStatus.UNSUPPORTED_MEDIA_TYPE))
                 .verify();

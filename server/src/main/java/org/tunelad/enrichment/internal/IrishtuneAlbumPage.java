@@ -8,7 +8,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -22,9 +25,11 @@ import java.util.regex.Pattern;
  * @param year     the year of release, null when unknown
  * @param cover    the cover image, null when unknown
  * @param musicians the names of the musicians, without their instruments
+ * @param instruments the instruments printed beside each musician (in lower case), by the musician's name
  * @param tracks   the Tunes of each track that lists some, in order
  */
-record IrishtuneAlbumPage(String artist, String title, Integer year, URI cover, List<String> musicians, List<Track> tracks) {
+record IrishtuneAlbumPage(String artist, String title, Integer year, URI cover, List<String> musicians,
+                          Map<String, List<String>> instruments, List<Track> tracks) {
 
     /** The Tunes of a track, in order. The label is the site's: {@code 3}, or {@code 1.1} on a multi-disc album. */
     record Track(String label, List<Tune> tunes) {
@@ -68,7 +73,86 @@ record IrishtuneAlbumPage(String artist, String title, Integer year, URI cover, 
             var notes = basic.select("td.notes").first();
             year = notes == null ? null : year(notes.text());
         }
-        return Optional.of(new IrishtuneAlbumPage(artist, title, year, cover(json), musicians(value(basic, "Musicians")), tracks));
+        var listed = value(basic, "Musicians");
+        return Optional.of(new IrishtuneAlbumPage(artist, title, year, cover(json), musicians(listed), instruments(listed), tracks));
+    }
+
+    /**
+     * The place of each track on the album, in the order of {@link #tracks}: the track number when the labels are plain
+     * numbers, and on a multi-disc album ({@code 1.1}, {@code 2.1}) the number counted on from the last place of the
+     * discs before. Empty when the labels are of both kinds or do not strictly increase, which is no layout to trust.
+     */
+    Optional<List<Integer>> positions() {
+        var positions = new ArrayList<Integer>();
+        var multiDisc = tracks.get(0).label().contains(".");
+        var disc = 0;
+        var offset = 0;
+        for (var track : tracks) {
+            var parts = track.label().split("\\.");
+            if ((parts.length == 2) != multiDisc) {
+                return Optional.empty();
+            }
+            var number = Integer.parseInt(parts[parts.length - 1]);
+            if (multiDisc) {
+                var discNumber = Integer.parseInt(parts[0]);
+                if (discNumber < disc) {
+                    return Optional.empty();
+                }
+                if (discNumber != disc) {
+                    offset = positions.isEmpty() ? 0 : positions.get(positions.size() - 1);
+                    disc = discNumber;
+                }
+                number += offset;
+            }
+            if (number < 1 || (!positions.isEmpty() && number <= positions.get(positions.size() - 1))) {
+                return Optional.empty();
+            }
+            positions.add(number);
+        }
+        return Optional.of(List.copyOf(positions));
+    }
+
+    /**
+     * The instruments printed in parentheses beside each name of a {@code Name (instrument, instrument), Name (...)}
+     * list, in lower case; a musician with none listed has an empty list.
+     */
+    static Map<String, List<String>> instruments(String value) {
+        var result = new LinkedHashMap<String, List<String>>();
+        if (value == null) {
+            return result;
+        }
+        var depth = 0;
+        var name = new StringBuilder();
+        var inside = new StringBuilder();
+        for (var c : (value + ",").toCharArray()) {
+            if (c == '(') {
+                if (depth++ > 0) {
+                    inside.append(c);
+                }
+            } else if (c == ')' && depth > 0) {
+                if (--depth > 0) {
+                    inside.append(c);
+                }
+            } else if (c == ',' && depth == 0) {
+                var stripped = name.toString().replace('\u00a0', ' ').replaceAll("\\s+", " ").strip();
+                if (!stripped.isEmpty()) {
+                    var list = result.computeIfAbsent(stripped, key -> new ArrayList<>());
+                    for (var instrument : inside.toString().split(",")) {
+                        var lower = instrument.replace('\u00a0', ' ').replaceAll("\\s+", " ").strip().toLowerCase(Locale.ROOT);
+                        if (!lower.isEmpty() && !list.contains(lower)) {
+                            list.add(lower);
+                        }
+                    }
+                }
+                name.setLength(0);
+                inside.setLength(0);
+            } else if (depth == 0) {
+                name.append(c);
+            } else {
+                inside.append(c);
+            }
+        }
+        return result;
     }
 
     /** The names in a {@code Name (instrument, instrument), Name (...)} list: split at the commas outside parentheses. */

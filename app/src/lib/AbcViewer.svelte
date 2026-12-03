@@ -1,109 +1,45 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { player } from './player.svelte.js';
-
-	/** Where the flute samples are served from (static/soundfonts/flute-mp3, one file per note), as abcjs wants it: with a trailing slash. */
-	const SOUNDFONT_URL = '/soundfonts/';
-	/** General MIDI program 73, the flute, the instrument of the soundfont. */
-	const FLUTE = 73;
+	import { abcPlayer, loadAbcjs, type Abcjs } from './abcPlayer.svelte.js';
 
 	let { abc, title }: { abc: string | null | undefined; title: string } = $props();
 
-	type Abcjs = typeof import('abcjs');
-	type Synth = InstanceType<Abcjs['synth']['CreateSynth']>;
+	const uid = $props.id();
+	const key = `viewer:${uid}`;
 
 	let view = $state<'sheet' | 'abc'>('sheet');
 	let sheet = $state<HTMLElement>();
 	let abcjs = $state.raw<Abcjs | null>(null);
 	let loadFailed = $state(false);
-	let visualObj: ReturnType<Abcjs['renderAbc']>[number] | undefined;
-
-	let playing = $state(false);
-	let starting = $state(false);
 	let tempo = $state(100);
-	let error = $state('');
-	let synth: Synth | undefined;
-	let context: AudioContext | undefined;
 
-	/** abcjs is CommonJS: depending on the bundler, its API is the module, its default export, or the default's default. */
-	function resolveAbcjs(module: unknown): Abcjs {
-		let candidate = module as Record<string, unknown>;
-		for (let depth = 0; depth < 3 && typeof candidate.renderAbc !== 'function'; depth++) {
-			candidate = candidate.default as Record<string, unknown>;
-		}
-		return candidate as unknown as Abcjs;
-	}
+	const playing = $derived(abcPlayer.isPlaying(key));
+	const starting = $derived(abcPlayer.isStarting(key));
+	const error = $derived(abcPlayer.failure?.key === key ? abcPlayer.failure.message : '');
 
 	// abcjs is large: it is fetched once a tune with a transcription is opened, and by no other page
 	onMount(() => {
-		import('abcjs')
-			.then((module) => (abcjs = resolveAbcjs(module)))
+		loadAbcjs()
+			.then((module) => (abcjs = module))
 			.catch(() => (loadFailed = true));
-		return stop;
+		return () => abcPlayer.release(key);
 	});
 
 	// The sheet is drawn when the library is there and the sheet view is shown
 	$effect(() => {
 		if (!abcjs || !abc || view !== 'sheet' || !sheet) return;
-		visualObj = abcjs.renderAbc(sheet, abc, { responsive: 'resize', add_classes: true })[0];
+		abcjs.renderAbc(sheet, abc, { responsive: 'resize', add_classes: true });
 	});
 
-	// Playing needs the sheet's parsed tune, so it also parses when only the ABC text is shown
-	function parsed() {
-		if (visualObj) return visualObj;
-		const host = document.createElement('div');
-		return abcjs!.renderAbc(host, abc!)[0];
-	}
-
-	async function play() {
+	function play() {
 		if (!abcjs || !abc || starting) return;
-		error = '';
-		starting = true;
-		// The audio context is made inside the click, as browsers only start audio on a user gesture
-		context = new AudioContext();
-		try {
-			if (!abcjs.synth.supportsAudio()) throw new Error('unsupported');
-			player.paused = true;
-			const tune = parsed();
-			synth = new abcjs.synth.CreateSynth();
-			await synth.init({
-				visualObj: tune,
-				audioContext: context,
-				millisecondsPerMeasure: (tune.millisecondsPerMeasure() * 100) / tempo,
-				options: {
-					soundFontUrl: SOUNDFONT_URL,
-					program: FLUTE,
-					onEnded: () => stop()
-				}
-			});
-			await synth.prime();
-			synth.start();
-			playing = true;
-		} catch {
-			stop();
-			error = 'This tune could not be played here. Check that your browser allows audio.';
-		} finally {
-			starting = false;
-		}
-	}
-
-	function stop() {
-		synth?.stop();
-		synth = undefined;
-		void context?.close().catch(() => {});
-		context = undefined;
-		playing = false;
+		void abcPlayer.play(key, [abc], { tempo });
 	}
 
 	async function show(next: 'sheet' | 'abc') {
 		view = next;
 		await tick();
 	}
-
-	// Starting a track stops the tune: two sounds at once help nobody
-	$effect(() => {
-		if (!player.paused && playing) stop();
-	});
 
 	const tabClass = (current: boolean) =>
 		`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
@@ -154,7 +90,7 @@
 					<span class="w-10 tabular-nums" aria-hidden="true">{tempo}%</span>
 				</label>
 				{#if playing}
-					<button type="button" class="btn-accent" onclick={stop}>Stop</button>
+					<button type="button" class="btn-accent" onclick={() => abcPlayer.stop()}>Stop</button>
 				{:else}
 					<button type="button" class="btn-accent" onclick={play} disabled={!abcjs || starting}>
 						{starting ? 'Loading sound…' : 'Play'}

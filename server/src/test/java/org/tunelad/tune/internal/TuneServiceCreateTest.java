@@ -1,6 +1,7 @@
 package org.tunelad.tune.internal;
 
 import org.junit.jupiter.api.Test;
+import org.tunelad.infrastructure.Origin;
 import org.tunelad.account.AccountRef;
 import org.tunelad.infrastructure.BadRequestException;
 import org.tunelad.infrastructure.TransactionalEvents;
@@ -60,7 +61,7 @@ class TuneServiceCreateTest {
         var inserted = org.mockito.ArgumentCaptor.forClass(TuneDTO.class);
         verify(tunes).insert(inserted.capture(), eq(account.id()));
         assertThat(inserted.getValue()).isEqualTo(expectedToInsert);
-        verify(events).publish(new TuneChanged("tune-1"));
+        verify(events).publish(new TuneChanged("tune-1", Origin.ACCOUNT));
     }
 
     private void assertRejected(TuneDTO input) {

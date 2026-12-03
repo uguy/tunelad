@@ -9,6 +9,12 @@ export interface PlayerTrack {
 	id: string;
 	title: string;
 	owner?: { displayName: string } | null;
+	/** The Artist's name, when the track has one. */
+	artist?: string | null;
+	/** The Artist's id, when it is known: the name then links to the Artist page. */
+	artistId?: string | null;
+	/** The audio's length in seconds, known before the audio is loaded once the waveform has been built. */
+	durationSeconds?: number | null;
 }
 
 /** Previous restarts the current track rather than going back, once it has played this long (seconds). */
@@ -56,6 +62,11 @@ export class PlayerState {
 
 	get hasPrevious() {
 		return this.source !== null;
+	}
+
+	/** The loaded track's length: the audio's once its metadata is known, until then the one the API gave, or 0. */
+	get knownDuration() {
+		return this.duration > 0 ? this.duration : (this.track?.durationSeconds ?? 0);
 	}
 
 	/** Whether that track is the loaded one. */

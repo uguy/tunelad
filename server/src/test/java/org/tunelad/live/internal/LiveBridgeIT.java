@@ -93,7 +93,7 @@ class LiveBridgeIT extends AbstractLiveTest {
 
     @Test
     void a_tune_change_goes_out_to_everyone_under_the_id_of_its_tune() throws Exception {
-        var message = publishedAfter(new TuneChanged("12"));
+        var message = publishedAfter(new TuneChanged("12", org.tunelad.infrastructure.Origin.ACCOUNT));
 
         assertThat(message.subject()).isEqualTo("tunelad.library.tune.changed");
         assertThat(message.body()).isEqualTo("{\"type\":\"tune.changed\",\"id\":\"12\"}");
@@ -101,7 +101,7 @@ class LiveBridgeIT extends AbstractLiveTest {
 
     @Test
     void a_bulk_import_goes_out_without_an_id() throws Exception {
-        var message = publishedAfter(new TuneChanged(null));
+        var message = publishedAfter(new TuneChanged(null, org.tunelad.infrastructure.Origin.IMPORT));
 
         assertThat(message.subject()).isEqualTo("tunelad.library.tune.changed");
         assertThat(message.body()).isEqualTo("{\"type\":\"tune.changed\"}");

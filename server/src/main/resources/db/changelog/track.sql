@@ -226,3 +226,46 @@ ALTER TABLE track_band_members
 --rollback ALTER TABLE track_band_members DROP COLUMN source;
 --rollback ALTER TABLE track_artists DROP COLUMN kind_source;
 --rollback ALTER TABLE track_albums DROP COLUMN release_date_source, DROP COLUMN cover_source;
+
+--changeset tunelad:track-artist-details
+-- Optional details of an Artist, a description of an Album and the years of a Band member. detail_sources maps a detail
+-- (origin, activeSince, instruments, bio, website, photo) to its source: 'declared' for an Account, else the id of the
+-- source that found it; a photo exists exactly when the map has a 'photo' entry. An Album's description_source is null
+-- for a declared description, like the other Album sources. Instruments are unique per Artist ignoring case.
+ALTER TABLE track_artists
+    ADD COLUMN origin         TEXT,
+    ADD COLUMN active_since   INT,
+    ADD COLUMN bio            TEXT,
+    ADD COLUMN website        TEXT,
+    ADD COLUMN detail_sources JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE track_albums
+    ADD COLUMN description        TEXT,
+    ADD COLUMN description_source TEXT;
+ALTER TABLE track_band_members
+    ADD COLUMN member_from  INT,
+    ADD COLUMN member_until INT;
+CREATE TABLE track_artist_instruments
+(
+    artist_id TEXT NOT NULL REFERENCES track_artists (id) ON DELETE CASCADE,
+    name      TEXT NOT NULL,
+    PRIMARY KEY (artist_id, name)
+);
+CREATE UNIQUE INDEX track_artist_instruments_name_idx ON track_artist_instruments (artist_id, lower(name));
+--rollback DROP TABLE track_artist_instruments;
+--rollback ALTER TABLE track_band_members DROP COLUMN member_until, DROP COLUMN member_from;
+--rollback ALTER TABLE track_albums DROP COLUMN description_source, DROP COLUMN description;
+--rollback ALTER TABLE track_artists DROP COLUMN detail_sources, DROP COLUMN website, DROP COLUMN bio, DROP COLUMN active_since, DROP COLUMN origin;
+
+--changeset tunelad:track-artist-bio-url
+-- Where the short bio of an Artist comes from (the Wikipedia article it is an extract of); null for any other bio.
+ALTER TABLE track_artists
+    ADD COLUMN bio_url TEXT;
+--rollback ALTER TABLE track_artists DROP COLUMN bio_url;
+
+--changeset tunelad:track-identification-failed
+-- Whether the last Identification of a Track could not be done (the analysis service was unreachable, timed out or
+-- answered with an error). Set by Identification, cleared when a re-run starts; an analysis that heard nothing is not a
+-- failure. Its Performances keep their own states.
+ALTER TABLE track_tracks
+    ADD COLUMN identification_failed BOOLEAN NOT NULL DEFAULT FALSE;
+--rollback ALTER TABLE track_tracks DROP COLUMN identification_failed;

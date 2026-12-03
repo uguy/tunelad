@@ -10,11 +10,17 @@
 	import { onMount } from 'svelte';
 
 	import { PagedList } from '#lib/paging.svelte.js';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
+	import SelectionBar from '#lib/ui/SelectionBar.svelte';
+	import ViewSwitch from '#lib/ui/ViewSwitch.svelte';
+	import { trackSelection } from '#lib/selection.svelte.js';
+	import SelectionActions from './component/SelectionActions.svelte';
 
 	import TrackService, { type Track } from './Tracks.js';
 
 	const trackService = new TrackService();
+	const selection = trackSelection;
 	let query = $state('');
 	// The search text of the tracks shown, which is not the text typed since: live updates reload with this one
 	let shownQuery = $state('');
@@ -59,11 +65,13 @@
 	});
 
 	function toggleReview() {
+		selection.clear();
 		reviewing = !reviewing;
 		void list.reset();
 	}
 
 	function search() {
+		selection.clear();
 		reviewing = false;
 		shownQuery = query;
 		void list.reset();
@@ -85,6 +93,11 @@
 	function removeTrack(trackId: string) {
 		list.items = list.items.filter((t) => t.id !== trackId);
 		if (uploaded?.id === trackId) uploaded = undefined;
+	}
+
+	function clearSearch() {
+		query = '';
+		search();
 	}
 
 	function searchTag(tag: string) {
@@ -156,28 +169,56 @@
 		</div>
 	</form>
 
-	<div>
-		<button
-			id="review-toggle"
-			type="button"
-			aria-pressed={reviewing}
-			class="rounded-full px-4 py-1.5 text-sm font-medium ring-1 ring-line transition-colors {reviewing
-				? 'bg-accent text-on-accent'
-				: 'bg-surface text-ink hover:bg-accent-soft'}"
-			onclick={toggleReview}
-		>
-			To review
-		</button>
-	</div>
+	<!-- The action bar takes the toolbar's place while Tracks are selected -->
+	{#if selection.count > 0}
+		<SelectionBar {selection}>
+			{#snippet actions()}
+				<SelectionActions {selection} {tracks} onchanged={() => void list.reload()} />
+			{/snippet}
+		</SelectionBar>
+	{:else}
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<button
+				id="review-toggle"
+				type="button"
+				aria-pressed={reviewing}
+				class="hit rounded-full px-4 py-1.5 text-sm font-medium ring-1 ring-line transition-colors {reviewing
+					? 'bg-accent-strong text-on-accent'
+					: 'bg-surface text-ink hover:bg-accent-soft'}"
+				onclick={toggleReview}
+			>
+				To review
+			</button>
+			<ViewSwitch />
+		</div>
+	{/if}
 
 	{#if list.status === 'error' && tracks.length === 0}
 		<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
 			The tracks could not be loaded.
 		</p>
+	{:else if list.status === 'ready' && tracks.length === 0 && !reviewing && shownQuery.trim() !== ''}
+		<EmptyState title={`No results for "${shownQuery.trim()}"`}>
+			<button type="button" class="btn-quiet" onclick={clearSearch}>Clear filters</button>
+		</EmptyState>
+	{:else if list.status === 'ready' && tracks.length === 0 && !reviewing}
+		<EmptyState title="No tracks yet">
+			<p>Upload or import audio.</p>
+			<div class="mt-3 flex flex-wrap justify-center gap-2">
+				{#if session.account}
+					<a href={resolve('/tracks/upload')} class="btn-accent">Upload</a>
+					<a href={resolve('/tracks/upload#import-heading')} class="btn-quiet">Import</a>
+				{:else}
+					<!-- Served by the server, not the SPA router: it lists the login providers -->
+					<a href="/login" rel="external" class="btn-quiet">Log in</a>
+				{/if}
+			</div>
+		</EmptyState>
 	{:else if list.status !== 'loading' || tracks.length > 0}
 		<TrackList
 			{tracks}
 			review={reviewing}
+			{selection}
 			onupdated={replaceTrack}
 			ondeleted={removeTrack}
 			ontagclick={searchTag}

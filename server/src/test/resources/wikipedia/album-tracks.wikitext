@@ -1,0 +1,23 @@
+{{Short description|1999 album by Dervish}}
+{{Infobox album
+| name = With Tracks
+| type = studio
+| artist = [[Dervish (band)|Dervish]]
+| released = {{Start date|1999|5|1|df=y}}
+}}
+'''With Tracks''' is an album by Dervish.
+
+==Track listing==
+{{Track listing
+| headline = Side one<!-- not a title -->
+| title1 = [[Cooley's Reel|Cooley's]] / The Kesh
+| length1 = 3:20
+| title2 = Wassalou River<ref>Note</ref>
+| note2 = Instrumental
+| title3 = Five and Drive
+| length3 = 4:01
+| total_length = 10:21
+}}
+
+==Personnel==
+* Somebody

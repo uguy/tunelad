@@ -9,7 +9,10 @@
 	let title = $state('');
 	let artist = $state('');
 	let releaseDate = $state('');
+	/** "Search the net" for the tracks, tunes, cover and release date once the album exists. */
+	let search = $state(true);
 	let busy = $state(false);
+	let searching = $state(false);
 	let message = $state('');
 	let refusedWith = $state<number | null>(null);
 
@@ -19,12 +22,18 @@
 		message = '';
 		try {
 			const album = await service.create({ title, artist, releaseDate });
+			if (search) {
+				searching = true;
+				// the album exists: a search that fails is for the album's page to offer again
+				await service.enrich(album.id).catch(() => undefined);
+			}
 			await goto(resolve('/albums/[id]', { id: album.id }));
 		} catch (e) {
 			refusedWith = e instanceof AlbumError ? e.status : 0;
 			message = e instanceof AlbumError ? e.message : 'The server could not be reached.';
 		} finally {
 			busy = false;
+			searching = false;
 		}
 	}
 
@@ -57,6 +66,15 @@
 				Release date (optional)
 				<input class={inputClass} type="date" name="releaseDate" bind:value={releaseDate} />
 			</label>
+			<label class="flex items-center gap-2 text-sm font-medium">
+				<input
+					type="checkbox"
+					name="search"
+					class="rounded border-line text-accent-strong focus:ring-accent"
+					bind:checked={search}
+				/>
+				Search the net for its tracks, tunes, cover and release date
+			</label>
 			{#if message}
 				<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
 					{message}
@@ -65,7 +83,12 @@
 						</a>{/if}
 				</p>
 			{/if}
-			<button type="submit" class="btn-accent" disabled={busy}>Create</button>
+			<button type="submit" class="btn-accent" aria-busy={busy} disabled={busy}>
+				{searching ? 'Searching the net…' : 'Create'}
+			</button>
+			<p class="text-sm text-ink-muted empty:hidden" role="status" aria-live="polite">
+				{searching ? 'The album is created. Searching the net for its tracks…' : ''}
+			</p>
 		</form>
 	{:else if session.loaded}
 		<p class="card p-6">

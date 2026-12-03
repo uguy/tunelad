@@ -27,6 +27,9 @@ class IdentificationApiIT extends AbstractApiTest {
     @Autowired
     TrackService trackService;
 
+    @Autowired
+    org.tunelad.EventRecorder events;
+
     static final String ANY = IdentificationSidecar.ANY;
     static final IdentificationSidecar SIDECAR = TestStubHttpServer.instance().sidecar();
 
@@ -140,6 +143,8 @@ class IdentificationApiIT extends AbstractApiTest {
         var track = uploadSet();
         await().atMost(Duration.ofSeconds(20)).untilAsserted(() ->
                 assertThat(states(get(track.id()))).containsOnly(IdentificationState.NOTHING_FOUND));
+        // Hearing nothing is an answer, not a failure
+        assertThat(get(track.id()).identificationFailed()).isFalse();
     }
 
     @Test
@@ -211,13 +216,27 @@ class IdentificationApiIT extends AbstractApiTest {
 
         assertThat(get(track.id()).title()).isEqualTo("Knees Up");
         assertThat(states(get(track.id()))).containsOnly(IdentificationState.PENDING);
+        // The failure is kept on the Track and announced, so open pages show it
+        await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> assertThat(get(track.id()).identificationFailed()).isTrue());
+        assertThat(events.tracksUpdated()).anySatisfy(event -> {
+            assertThat(event.trackId()).isEqualTo(track.id());
+            assertThat(event.track().identificationFailed()).isTrue();
+        });
+        // Not tried again on its own
+        var calls = SIDECAR.calls.get();
+        assertThat(calls).isEqualTo(1);
+        await().during(Duration.ofSeconds(2)).atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+                assertThat(SIDECAR.calls.get()).isEqualTo(1));
 
-        // The sidecar is back: a re-run works
+        // The sidecar is back: a re-run clears the failure before it answers, then works
         SIDECAR.status = 200;
         SIDECAR.hears("[" + detection(COOLEYS_SOURCE, 3) + "," + detection(KESH_SOURCE, 95.5) + "]");
         rerun(track.id(), UPLOADER_TOKEN).expectStatus().isAccepted();
+        assertThat(get(track.id()).identificationFailed()).isFalse();
         await().atMost(Duration.ofSeconds(20)).untilAsserted(() ->
                 assertThat(states(get(track.id()))).containsOnly(IdentificationState.IDENTIFIED));
+        assertThat(get(track.id()).identificationFailed()).isFalse();
+        assertThat(SIDECAR.calls.get()).isEqualTo(calls + 1);
     }
 
     @Test

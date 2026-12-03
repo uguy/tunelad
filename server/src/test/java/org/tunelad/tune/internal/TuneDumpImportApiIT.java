@@ -54,7 +54,7 @@ class TuneDumpImportApiIT extends AbstractApiTest {
 	@Test
 	void the_dump_publishes_one_tune_changed_without_id_when_it_created_tunes() {
 		importDump();
-		assertThat(changedRecorder.events()).containsExactly(new org.tunelad.tune.event.TuneChanged(null));
+		assertThat(changedRecorder.events()).containsExactly(new org.tunelad.tune.event.TuneChanged(null, org.tunelad.infrastructure.Origin.IMPORT));
 
 		changedRecorder.clear();
 		importDump();

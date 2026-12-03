@@ -42,7 +42,7 @@ class EnrichmentCoverTest {
     }
 
     private static AlbumDTO album(String coverUrl, String coverSource) {
-        return new AlbumDTO("a1", "Live in Palma", "Dervish", "d1", coverUrl, null, coverSource, null, List.of());
+        return new AlbumDTO("a1", "Live in Palma", "Dervish", "d1", coverUrl, null, coverSource, null, null, java.util.Map.of(), List.of());
     }
 
     private void albumIs(AlbumDTO album) {

@@ -1,4 +1,5 @@
 import * as api from '#lib/api.js';
+import { enrich } from '#lib/enrichment.js';
 import type { Page } from '#lib/paging.svelte.js';
 import type { TuneSet } from '../sets/Sets.js';
 import type { PerformanceInput } from './Performances.js';
@@ -31,6 +32,8 @@ export interface Track {
 	/** Absent when the track has none. */
 	description?: string | null;
 	artist?: string | null;
+	/** The Artist's id: the API does not send it yet, so a name links to the Artist page only when it is there. */
+	artistId?: string | null;
 	album?: string | null;
 	/** Null for a Catalogue Track, which has no audio yet. */
 	format: string;
@@ -39,11 +42,20 @@ export interface Track {
 	albumId?: string | null;
 	albumPosition?: number | null;
 	owner?: { id: string; displayName: string } | null;
+	/** When the track was added (ISO 8601). The API does not send it yet: a row shows the column when it is there. */
+	createdAt?: string | null;
+	/** The audio's length in seconds. The API does not send it yet: a row shows the column when it is there. */
+	durationSeconds?: number | null;
 	tags?: string[];
 	/** The set the track records: absent from search results and from tracks stored before sets existed. */
 	set?: TuneSet | null;
 	/** One performance per tune of the set, in order: absent from search results. */
 	performances?: Performance[];
+	/**
+	 * The analysis of the audio could not be done (cleared by a retry). The API sends it on every Track resource and
+	 * search results carry false: the row reads it from the Track whole.
+	 */
+	identificationFailed?: boolean;
 }
 
 /** One tune as played in a track. */
@@ -186,6 +198,20 @@ export default class TrackService {
 		const res = await api.request(this.#fetchFunc, 'PUT', `tracks/${encodeURIComponent(id)}`, edit);
 		if (!res.ok) throw new TrackChangeError(res.status);
 		return await res.json();
+	}
+
+	/** Gives the Artist of that name to every track, in one change: all of them or none. Throws a {@link TrackChangeError}. */
+	async setArtist(trackIds: string[], artist: string): Promise<void> {
+		const res = await api.request(this.#fetchFunc, 'PATCH', 'tracks', { trackIds, artist });
+		if (!res.ok) throw new TrackChangeError(res.status);
+	}
+
+	/**
+	 * "Search the net": runs the enrichment of the track again in the background (202); what it finds arrives through
+	 * the live events. Throws an EnrichmentError when refused.
+	 */
+	async enrich(id: string): Promise<void> {
+		await enrich<void>(this.#fetchFunc, 'tracks', id);
 	}
 
 	/** Asks the server to hear the track's audio again; throws a {@link TrackChangeError} if refused. */

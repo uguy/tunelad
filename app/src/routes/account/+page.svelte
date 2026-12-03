@@ -31,7 +31,7 @@
 	{:else}
 		<div class="card flex flex-wrap items-center gap-4 p-6">
 			<span
-				class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent text-2xl font-bold text-on-accent"
+				class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent-strong text-2xl font-bold text-on-accent"
 				aria-hidden="true"
 			>
 				{initial}

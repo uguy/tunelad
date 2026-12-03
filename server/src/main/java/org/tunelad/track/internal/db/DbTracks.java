@@ -2,6 +2,7 @@ package org.tunelad.track.internal.db;
 
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Component;
+import org.tunelad.media.AudioDurations;
 import org.tunelad.set.SetCatalog;
 import org.tunelad.set.SetDTO;
 import org.tunelad.track.TunePerformanceDTO;
@@ -33,7 +34,11 @@ class DbTracks implements Tracks {
 
     private final DatabaseClient client;
 
-    DbTracks(R2dbcTrackRepository trackRepository, Artists artists, SetCatalog sets, DatabaseClient client) {
+    private final AudioDurations durations;
+
+    DbTracks(R2dbcTrackRepository trackRepository, Artists artists, SetCatalog sets, DatabaseClient client,
+             AudioDurations durations) {
+        this.durations = durations;
         this.trackRepository = trackRepository;
         this.artists = artists;
         this.sets = sets;
@@ -48,9 +53,21 @@ class DbTracks implements Tracks {
 
     @Override
     public Flux<Positioned> findPage(java.time.Instant afterCreatedAt, String afterId, int limit, boolean reviewOnly) {
+        return page(null, afterCreatedAt, afterId, limit, reviewOnly);
+    }
+
+    @Override
+    public Flux<Positioned> findPageByArtist(String artistId, java.time.Instant afterCreatedAt, String afterId, int limit) {
+        return page(artistId, afterCreatedAt, afterId, limit, false);
+    }
+
+    private Flux<Positioned> page(String artistId, java.time.Instant afterCreatedAt, String afterId, int limit, boolean reviewOnly) {
         var conditions = new java.util.ArrayList<String>();
         if (afterId != null) {
             conditions.add("(created_at, id) < (:createdAt, :id)");
+        }
+        if (artistId != null) {
+            conditions.add("artist_id = :artist");
         }
         if (reviewOnly) {
             conditions.add("NOT session_recording AND NOT catalogue AND (album_id IS NULL OR set_id IS NULL)");
@@ -61,6 +78,9 @@ class DbTracks implements Tracks {
                 .bind("limit", limit);
         if (afterId != null) {
             spec = spec.bind("createdAt", afterCreatedAt).bind("id", afterId);
+        }
+        if (artistId != null) {
+            spec = spec.bind("artist", artistId);
         }
         return spec.map(row -> Map.entry(row.get("id", String.class), row.get("created_at", java.time.Instant.class)))
                 .all().collectList()
@@ -124,6 +144,26 @@ class DbTracks implements Tracks {
     }
 
     @Override
+    public Mono<Map<String, Long>> countTracksByTune(java.util.Collection<String> tuneIds) {
+        return counts("SELECT tune_id AS id, COUNT(DISTINCT track_id) AS n FROM track_performances WHERE tune_id IN (:ids) GROUP BY tune_id",
+                tuneIds);
+    }
+
+    @Override
+    public Mono<Map<String, Long>> countTracksBySet(java.util.Collection<String> setIds) {
+        return counts("SELECT set_id AS id, COUNT(*) AS n FROM track_tracks WHERE set_id IN (:ids) GROUP BY set_id", setIds);
+    }
+
+    private Mono<Map<String, Long>> counts(String sql, java.util.Collection<String> ids) {
+        if (ids.isEmpty()) {
+            return Mono.just(Map.of());
+        }
+        return client.sql(sql).bind("ids", ids)
+                .map(row -> Map.entry(row.get("id", String.class), row.get("n", Long.class)))
+                .all().collectMap(Map.Entry::getKey, Map.Entry::getValue);
+    }
+
+    @Override
     public Mono<Track> save(Track track) {
         if (track.getId() == null || track.getId().isBlank()) {
             track.setId(UUID.randomUUID().toString());
@@ -139,6 +179,7 @@ class DbTracks implements Tracks {
         var contentHash = track.getContentHash();
         var sessionRecording = track.isSessionRecording();
         var albumHint = track.getAlbumHint();
+        var identificationFailed = track.isIdentificationFailed();
         track.setArtistId(artist == null ? null : artist.id());
         return trackRepository.save(track)
                 .flatMap(saved -> storeSetId(saved.getId(), setId)
@@ -146,7 +187,8 @@ class DbTracks implements Tracks {
                         .then(storeContentHash(saved.getId(), contentHash))
                         .then(storeDeclared(saved.getId(), sessionRecording, albumHint))
                         .then(storeProvidedFields(saved.getId(), provided))
-                        .then(replacePerformances(saved.getId(), performances)).thenReturn(saved))
+                        .then(replacePerformances(saved.getId(), performances))
+                        .then(createdAt(saved.getId())).doOnNext(saved::setCreatedAt).thenReturn(saved))
                 .doOnNext(saved -> {
                     saved.setSetId(setId);
                     saved.setCatalogue(catalogue);
@@ -155,6 +197,8 @@ class DbTracks implements Tracks {
                     saved.setContentHash(contentHash);
                     saved.setSessionRecording(sessionRecording);
                     saved.setAlbumHint(albumHint);
+                    // Not stored by a save: the track keeps the value it was loaded with
+                    saved.setIdentificationFailed(identificationFailed);
                     saved.setArtist(artist);
                     saved.setTuneSet(set);
                     saved.setPerformances(performances);
@@ -164,7 +208,7 @@ class DbTracks implements Tracks {
 
     @Override
     public Flux<Track> findByAlbumId(String albumId) {
-        return client.sql("SELECT id FROM track_tracks WHERE album_id = :album ORDER BY album_position")
+        return client.sql("SELECT id FROM track_tracks WHERE album_id = :album ORDER BY album_position NULLS LAST, created_at, id")
                 .bind("album", albumId).map(row -> row.get("id", String.class)).all().collectList()
                 .flatMapMany(ids -> hydrate(trackRepository.findAllById(ids)).collectMap(Track::getId)
                         .flatMapMany(byId -> Flux.fromIterable(ids).map(byId::get)));
@@ -198,8 +242,63 @@ class DbTracks implements Tracks {
     }
 
     @Override
+    public Mono<Void> lock(java.util.Collection<String> ids) {
+        return ids.isEmpty() ? Mono.empty()
+                : client.sql("SELECT id FROM track_tracks WHERE id IN (:ids) ORDER BY id FOR UPDATE").bind("ids", ids).fetch().all().then();
+    }
+
+    /** Positions are unique per Album at every statement, so they go through a range nobody holds, then come back. */
+    private static final int PARKING = 1_000_000;
+
+    @Override
+    public Mono<Void> place(String albumId, List<String> trackIds) {
+        if (trackIds.isEmpty()) {
+            return Mono.empty();
+        }
+        // The Tracks of the Album that are listed move out of the way of one another, then to their place
+        return Flux.fromIterable(java.util.stream.IntStream.range(0, trackIds.size()).boxed().toList())
+                .concatMap(i -> client.sql("""
+                                UPDATE track_tracks SET album_id = :album, album_position = :position,
+                                    album = CASE WHEN catalogue THEN album ELSE (SELECT title FROM track_albums WHERE id = :album) END
+                                WHERE id = :id""")
+                        .bind("album", albumId).bind("position", PARKING + i + 1).bind("id", trackIds.get(i)).then())
+                .then(client.sql("UPDATE track_tracks SET album_position = album_position - :parking WHERE album_id = :album AND album_position > :parking")
+                        .bind("parking", PARKING).bind("album", albumId).then());
+    }
+
+    @Override
+    public Mono<Void> release(java.util.Collection<String> trackIds) {
+        return trackIds.isEmpty() ? Mono.empty()
+                : client.sql("UPDATE track_tracks SET album_id = NULL, album_position = NULL, album = NULL WHERE id IN (:ids)")
+                .bind("ids", trackIds).then();
+    }
+
+    @Override
+    public Mono<Void> renumber(String albumId) {
+        return client.sql("""
+                        UPDATE track_tracks t SET album_position = o.rn + :parking
+                        FROM (SELECT id, row_number() OVER (ORDER BY album_position NULLS LAST, created_at, id) AS rn
+                              FROM track_tracks WHERE album_id = :album) o WHERE t.id = o.id""")
+                .bind("parking", PARKING).bind("album", albumId).then()
+                .then(client.sql("UPDATE track_tracks SET album_position = album_position - :parking WHERE album_id = :album")
+                        .bind("parking", PARKING).bind("album", albumId).then());
+    }
+
+    @Override
+    public Mono<Void> renameAlbum(String albumId, String title) {
+        return client.sql("UPDATE track_tracks SET album = :title WHERE album_id = :album AND NOT catalogue")
+                .bind("title", title).bind("album", albumId).then();
+    }
+
+    @Override
     public Mono<Void> savePerformances(Track track) {
         return replacePerformances(track.getId(), track.getPerformances());
+    }
+
+    @Override
+    public Mono<Boolean> markIdentificationFailed(String trackId, boolean failed) {
+        return client.sql("UPDATE track_tracks SET identification_failed = :failed WHERE id = :id AND identification_failed <> :failed")
+                .bind("failed", failed).bind("id", trackId).fetch().rowsUpdated().map(updated -> updated > 0);
     }
 
     @Override
@@ -234,14 +333,16 @@ class DbTracks implements Tracks {
         return spec.then();
     }
 
-    private record Place(boolean catalogue, String albumId, Integer albumPosition, boolean sessionRecording, String albumHint) {}
+    private record Place(boolean catalogue, String albumId, Integer albumPosition, boolean sessionRecording, String albumHint,
+                         java.time.Instant createdAt, boolean identificationFailed) {}
 
     private Mono<Map<String, Place>> placesOf(List<String> trackIds) {
-        return client.sql("SELECT id, catalogue, album_id, album_position, session_recording, album_hint FROM track_tracks WHERE id IN (:ids)")
+        return client.sql("SELECT id, catalogue, album_id, album_position, session_recording, album_hint, created_at, identification_failed FROM track_tracks WHERE id IN (:ids)")
                 .bind("ids", trackIds)
                 .map(row -> Map.entry(row.get("id", String.class), new Place(Boolean.TRUE.equals(row.get("catalogue", Boolean.class)),
                         row.get("album_id", String.class), row.get("album_position", Integer.class),
-                        Boolean.TRUE.equals(row.get("session_recording", Boolean.class)), row.get("album_hint", String.class))))
+                        Boolean.TRUE.equals(row.get("session_recording", Boolean.class)), row.get("album_hint", String.class), row.get("created_at", java.time.Instant.class),
+                        Boolean.TRUE.equals(row.get("identification_failed", Boolean.class)))))
                 .all().collectMap(Map.Entry::getKey, Map.Entry::getValue);
     }
 
@@ -296,7 +397,8 @@ class DbTracks implements Tracks {
                             artists.findAllById(artistIds).collectMap(Artist::id, Function.identity()),
                             sets.findAllById(setIdByTrack.values().stream().distinct().toList())
                                     .collectMap(SetDTO::id, Function.identity()),
-                            performancesOf(trackIds), providedFieldsOf(trackIds), placesOf(trackIds))
+                            performancesOf(trackIds), providedFieldsOf(trackIds), placesOf(trackIds),
+                            durations.durationsOf(trackIds))
                     .map(loaded -> {
                         list.forEach(track -> {
                             track.setArtist(track.getArtistId() == null ? null : loaded.getT1().get(track.getArtistId()));
@@ -309,6 +411,10 @@ class DbTracks implements Tracks {
                             track.setAlbumPosition(place.albumPosition());
                             track.setSessionRecording(place.sessionRecording());
                             track.setAlbumHint(place.albumHint());
+                            track.setCreatedAt(place.createdAt());
+                            track.setIdentificationFailed(place.identificationFailed());
+                            // Only audio has a duration: a Catalogue Track has none
+                            track.setDurationSeconds(place.catalogue() ? null : loaded.getT6().get(track.getId()));
                             track.setProvidedTextFields(loaded.getT4().getOrDefault(track.getId(), new ArrayList<>()));
                         });
                         return list;

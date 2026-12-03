@@ -17,6 +17,14 @@ public class PostgresContainerDefinition {
 
     private static final SharedPostgreSQLContainer POSTGRES = new SharedPostgreSQLContainer();
 
+    /** A connection of its own to the shared database, outside every pool: for tests that change session state or schemas. */
+    public static java.sql.Connection newJdbcConnection() throws java.sql.SQLException {
+        if (!POSTGRES.isRunning()) {
+            POSTGRES.start();
+        }
+        return java.sql.DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+    }
+
     @Bean(destroyMethod = "keepAlive")
     @ServiceConnection
     public PostgreSQLContainer postgresContainer() {

@@ -13,6 +13,7 @@ public record SearchTrack(
         String title,
         String description,
         String artist,
+        String artistId,
         String album,
         TrackFormat format,
         TrackOwner owner,
@@ -23,11 +24,11 @@ public record SearchTrack(
     /** An ordinary track, with audio and on no album. */
     SearchTrack(String id, String title, String description, String artist, String album, TrackFormat format,
                 TrackOwner owner) {
-        this(id, title, description, artist, album, format, owner, false, null, null);
+        this(id, title, description, artist, null, album, format, owner, false, null, null);
     }
 
     static SearchTrack of(TrackDTO track) {
-        return new SearchTrack(track.id(), track.title(), track.description(), track.artist(), track.album(),
+        return new SearchTrack(track.id(), track.title(), track.description(), track.artist(), track.artistId(), track.album(),
                 track.format(), track.owner(), Boolean.TRUE.equals(track.catalogue()), track.albumId(), track.albumPosition());
     }
 }

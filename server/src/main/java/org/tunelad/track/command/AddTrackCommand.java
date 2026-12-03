@@ -30,18 +30,30 @@ public record AddTrackCommand(
         /** Declared by the Account, never inferred. A Session recording is on no Album: the hint is ignored. */
         boolean sessionRecording,
         /** The title suggested by the folder of the file: it fills only an Album that the tags lack. Null or blank: none. */
-        String albumHint) implements TrackCommand {
+        String albumHint,
+        /**
+         * True: when {@code artist} and {@code album} name an Album of the system and exactly one of its Catalogue Tracks
+         * has this title (ignoring case, punctuation, whitespace and a leading track number), the audio is attached to that
+         * Catalogue Track and no Track is created.
+         */
+        boolean matchCatalogue) implements TrackCommand {
+
+    public AddTrackCommand(String title, String fileName, String artist, String album, String description, String setId,
+                           List<PerformanceInput> performances, Publisher<DataBuffer> data, TrackFormat format,
+                           TrackOwner owner, boolean allowDuplicate, boolean sessionRecording, String albumHint) {
+        this(title, fileName, artist, album, description, setId, performances, data, format, owner, allowDuplicate, sessionRecording, albumHint, false);
+    }
 
     public AddTrackCommand(String title, String fileName, String artist, String album, String description, String setId,
                            List<PerformanceInput> performances, Publisher<DataBuffer> data, TrackFormat format,
                            TrackOwner owner, boolean allowDuplicate) {
-        this(title, fileName, artist, album, description, setId, performances, data, format, owner, allowDuplicate, false, null);
+        this(title, fileName, artist, album, description, setId, performances, data, format, owner, allowDuplicate, false, null, false);
     }
 
     /** A command that refuses audio already stored. */
     public AddTrackCommand(String title, String fileName, String artist, String album, String description, String setId,
                            List<PerformanceInput> performances, Publisher<DataBuffer> data, TrackFormat format,
                            TrackOwner owner) {
-        this(title, fileName, artist, album, description, setId, performances, data, format, owner, false, false, null);
+        this(title, fileName, artist, album, description, setId, performances, data, format, owner, false, false, null, false);
     }
 }

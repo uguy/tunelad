@@ -21,3 +21,5 @@ databaseChangeLog:
       file: db/changelog/set.sql
   - include:
       file: db/changelog/comment.sql
+  - include:
+      file: db/changelog/enrichment.sql

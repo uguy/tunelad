@@ -32,26 +32,39 @@ class WikipediaSourceTest {
     final List<String> userAgents = new CopyOnWriteArrayList<>();
 
     /** The titles a search for these words finds, and the lead wikitext of each page. */
-    static final Map<String, List<String>> SEARCHES = Map.of(
-            "dervish band musician", List.of("Dervish (band)", "Dervish Tours"),
-            "martin hayes band musician", List.of("Martin Hayes (disambiguation)", "Martin Hayes"),
-            "whirling band musician", List.of("Whirling"),
-            "dervish village band musician", List.of("Dervish Village"),
-            "nobody known band musician", List.of(),
-            "live in palma dervish album", List.of("Live in Palma (album)"),
-            "date only dervish album", List.of("Date Only"),
-            "rock palma dervish album", List.of("Rock Palma"),
-            "whirling dervish album", List.of("Whirling"),
-            "nothing dervish album", List.of());
-    static final Map<String, String> PAGES = Map.of(
-            "Dervish (band)", "dervish-lead.wikitext",
-            "Martin Hayes", "solo-lead.wikitext",
-            "Whirling", "disambiguation.wikitext",
-            "Dervish Village", "other-infobox.wikitext",
-            "Live in Palma (album)", "album-palma.wikitext",
-            "Date Only", "album-date-only.wikitext",
-            "Rock Palma", "album-other-artist.wikitext");
+    static final Map<String, List<String>> SEARCHES = Map.ofEntries(
+            Map.entry("with tracks dervish album", List.of("With Tracks")),
+            Map.entry("gap dervish album", List.of("Gap")),
+            Map.entry("two listings dervish album", List.of("Two Listings")),
+            Map.entry("templated dervish album", List.of("Templated")),
+            Map.entry("with tracks planxty album", List.of("With Tracks")),
+            Map.entry("dervish band musician", List.of("Dervish (band)", "Dervish Tours")),
+            Map.entry("martin hayes band musician", List.of("Martin Hayes (disambiguation)", "Martin Hayes")),
+            Map.entry("whirling band musician", List.of("Whirling")),
+            Map.entry("dervish village band musician", List.of("Dervish Village")),
+            Map.entry("nobody known band musician", List.of()),
+            Map.entry("live in palma dervish album", List.of("Live in Palma (album)")),
+            Map.entry("date only dervish album", List.of("Date Only")),
+            Map.entry("rock palma dervish album", List.of("Rock Palma")),
+            Map.entry("whirling dervish album", List.of("Whirling")),
+            Map.entry("nothing dervish album", List.of()));
+    static final Map<String, String> PAGES = Map.ofEntries(
+            Map.entry("Dervish (band)", "dervish-lead.wikitext"),
+            Map.entry("Martin Hayes", "solo-lead.wikitext"),
+            Map.entry("Whirling", "disambiguation.wikitext"),
+            Map.entry("Dervish Village", "other-infobox.wikitext"),
+            Map.entry("Live in Palma (album)", "album-palma.wikitext"),
+            Map.entry("Date Only", "album-date-only.wikitext"),
+            Map.entry("Rock Palma", "album-other-artist.wikitext"),
+            Map.entry("With Tracks", "album-tracks.wikitext"),
+            Map.entry("Gap", "album-tracks-gap.wikitext"),
+            Map.entry("Two Listings", "album-tracks-two.wikitext"),
+            Map.entry("Templated", "album-tracks-template.wikitext"));
 
+    static final String PHOTO_URL = "https://upload.wikimedia.org/wikipedia/commons/d/dd/Dervish_band.jpg";
+    static final Map<String, String> PHOTOS = Map.of(
+            "File:Dervish - Live in Palma.jpg", "https://upload.wikimedia.org/wikipedia/en/a/ab/Dervish_-_Live_in_Palma.jpg",
+            "File:Dervish band.jpg", PHOTO_URL);
     static final String COVER_URL = "https://upload.wikimedia.org/wikipedia/en/a/ab/Dervish_-_Live_in_Palma.jpg";
 
     @BeforeEach
@@ -90,10 +103,10 @@ class WikipediaSourceTest {
                     ? "{\"error\":{\"code\":\"missingtitle\",\"info\":\"The page you specified doesn't exist.\"}}"
                     : "{\"parse\":{\"title\":\"" + params.get("page") + "\",\"pageid\":1,\"wikitext\":" + json(fixture(fixture)) + "}}");
         } else {
-            var known = "File:Dervish - Live in Palma.jpg".equals(params.get("titles"));
+            var known = PHOTOS.containsKey(params.get("titles"));
             reply(exchange, 200, known
-                    ? "{\"batchcomplete\":true,\"query\":{\"pages\":[{\"pageid\":2,\"ns\":6,\"title\":\"File:Dervish - Live in Palma.jpg\","
-                    + "\"imageinfo\":[{\"url\":\"" + COVER_URL + "\"}]}]}}"
+                    ? "{\"batchcomplete\":true,\"query\":{\"pages\":[{\"pageid\":2,\"ns\":6,\"title\":\"" + params.get("titles") + "\","
+                    + "\"imageinfo\":[{\"url\":\"" + PHOTOS.get(params.get("titles")) + "\"}]}]}}"
                     : "{\"batchcomplete\":true,\"query\":{\"pages\":[{\"ns\":6,\"title\":\"" + params.get("titles") + "\",\"missing\":true}]}}");
         }
     }
@@ -241,5 +254,58 @@ class WikipediaSourceTest {
     void a_tune_is_never_asked() {
         assertThat(source.findTunes("Dervish", "Live in Palma", 1).collectList().block()).isEmpty();
         assertThat(requests).isEmpty();
+    }
+
+    @Test
+    void a_band_has_its_origin_active_since_year_instruments_website_photo_and_article_title() {
+        var finding = source.findArtist("Dervish").block();
+
+        assertThat(finding.origin()).isEqualTo("Sligo, Ireland");
+        assertThat(finding.activeSince()).isEqualTo(1989);
+        assertThat(finding.instruments()).containsExactly("fiddle", "flute", "bodhrán", "uilleann pipes");
+        assertThat(finding.website()).isEqualTo(java.net.URI.create("https://dervish.ie"));
+        assertThat(finding.photo()).isEqualTo(java.net.URI.create(PHOTO_URL));
+        assertThat(finding.wikipediaTitle()).isEqualTo("Dervish (band)");
+    }
+
+    @Test
+    void an_artist_without_an_image_file_or_a_known_one_has_no_photo() {
+        var finding = source.findArtist("Martin Hayes").block();
+
+        assertThat(finding.photo()).isNull();
+        assertThat(finding.wikipediaTitle()).isEqualTo("Martin Hayes");
+    }
+
+    @Test
+    void the_track_list_has_the_titles_of_the_article_in_order_and_no_tunes() {
+        var tracks = source.findTrackList("Dervish", "With Tracks").collectList().block();
+
+        assertThat(tracks).containsExactly(TrackFinding.titled(1, "Cooley's / The Kesh"), TrackFinding.titled(2, "Wassalou River"),
+                TrackFinding.titled(3, "Five and Drive"));
+        // The whole article is read for the listing, not only its lead
+        assertThat(requests).anyMatch(request -> request.contains("action=parse") && !request.contains("section=0"));
+    }
+
+    @Test
+    void an_unrecognised_track_listing_is_unknown() {
+        // A skipped number, two listings, a title built with a template, and an article with no listing at all
+        assertThat(source.findTrackList("Dervish", "Gap").collectList().block()).isEmpty();
+        assertThat(source.findTrackList("Dervish", "Two Listings").collectList().block()).isEmpty();
+        assertThat(source.findTrackList("Dervish", "Templated").collectList().block()).isEmpty();
+        assertThat(source.findTrackList("Dervish", "Live in Palma").collectList().block()).isEmpty();
+    }
+
+    @Test
+    void a_track_list_of_another_artist_or_with_no_article_is_unknown() {
+        assertThat(source.findTrackList("Planxty", "With Tracks").collectList().block()).isEmpty();
+        assertThat(source.findTrackList("Dervish", "Rock Palma").collectList().block()).isEmpty();
+        assertThat(source.findTrackList("Dervish", "Whirling").collectList().block()).isEmpty();
+        assertThat(source.findTrackList("Dervish", "Nothing").collectList().block()).isEmpty();
+        assertThat(source.findTrackList("Dervish", " ").collectList().block()).isEmpty();
+    }
+
+    @Test
+    void a_track_list_lookup_that_fails_fails_so_that_the_source_is_skipped() {
+        assertThatThrownBy(() -> source.findTrackList("Dervish", "Broken").collectList().block()).isNotNull();
     }
 }

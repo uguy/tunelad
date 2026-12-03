@@ -5,6 +5,8 @@ import org.tunelad.comment.event.CommentChanged;
 import org.tunelad.favourite.event.FavouriteChanged;
 import org.tunelad.playlist.event.PlaylistChanged;
 import org.tunelad.set.event.SetChanged;
+import org.tunelad.track.event.AlbumChanged;
+import org.tunelad.track.event.ArtistChanged;
 import org.tunelad.track.event.NewTrackSaved;
 import org.tunelad.track.event.TrackDeleted;
 import org.tunelad.track.event.TrackUpdated;
@@ -23,6 +25,8 @@ public class EventRecorder {
     private final List<TrackUpdated> tracksUpdated = new CopyOnWriteArrayList<>();
     private final List<TrackDeleted> tracksDeleted = new CopyOnWriteArrayList<>();
     private final List<TuneChanged> tuneChanges = new CopyOnWriteArrayList<>();
+    private final List<AlbumChanged> albumChanges = new CopyOnWriteArrayList<>();
+    private final List<ArtistChanged> artistChanges = new CopyOnWriteArrayList<>();
 
     @EventListener
     void on(CommentChanged event) {
@@ -62,6 +66,24 @@ public class EventRecorder {
     @EventListener
     void on(TuneChanged event) {
         tuneChanges.add(event);
+    }
+
+    @EventListener
+    void on(AlbumChanged event) {
+        albumChanges.add(event);
+    }
+
+    @EventListener
+    void on(ArtistChanged event) {
+        artistChanges.add(event);
+    }
+
+    public List<AlbumChanged> albumChanges() {
+        return List.copyOf(albumChanges);
+    }
+
+    public List<ArtistChanged> artistChanges() {
+        return List.copyOf(artistChanges);
     }
 
     public List<CommentChanged> commentChanges() {
@@ -105,5 +127,7 @@ public class EventRecorder {
         tracksUpdated.clear();
         tracksDeleted.clear();
         tuneChanges.clear();
+        albumChanges.clear();
+        artistChanges.clear();
     }
 }

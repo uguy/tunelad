@@ -98,6 +98,12 @@ class Tunes {
 				.bind("ids", sourceIds.toArray(Integer[]::new)).map(Tunes::map).all();
 	}
 
+	/** Up to two Tunes of this name, ignoring case, and Dance type: enough to tell one from several. */
+	Flux<TuneDTO> findAllByNameAndType(String name, DanceType type) {
+		return client.sql("SELECT " + COLUMNS + " FROM tune_tunes WHERE lower(btrim(name)) = lower(:name) AND dance_type = :type ORDER BY id LIMIT 2")
+				.bind("name", name).bind("type", type.value()).map(Tunes::map).all();
+	}
+
 	Mono<TuneDTO> findBySourceId(int sourceId) {
 		return client.sql("SELECT " + COLUMNS + " FROM tune_tunes WHERE source_id = :source").bind("source", sourceId).map(Tunes::map).one();
 	}

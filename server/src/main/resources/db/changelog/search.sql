@@ -61,3 +61,29 @@ CREATE INDEX search_tracks_created_idx ON search_tracks (created_at DESC, id DES
 -- The list of every album (blank query) pages by (lower(title), id).
 CREATE INDEX search_albums_title_idx ON search_albums (lower(title), id);
 --rollback DROP INDEX search_albums_title_idx;
+
+--changeset tunelad:search-tracks-artist-id
+-- The Artist's id, so a search result links to the Artist page. Rows that exist already take it from their track (a
+-- one-off read of a value, no link between the tables).
+ALTER TABLE search_tracks
+    ADD COLUMN artist_id TEXT;
+UPDATE search_tracks s
+SET artist_id = t.artist_id
+FROM track_tracks t
+WHERE t.id = s.id;
+--rollback ALTER TABLE search_tracks DROP COLUMN artist_id;
+
+--changeset tunelad:search-albums-artist-id
+-- The Artist's id, so that a renamed Artist's copies of its name can be found and replaced. Rows that exist already take
+-- it from their Album (a one-off read of a value, no link between the tables).
+ALTER TABLE search_albums
+    ADD COLUMN artist_id TEXT;
+UPDATE search_albums s
+SET artist_id = a.artist_id
+FROM track_albums a
+WHERE a.id = s.id;
+CREATE INDEX search_albums_artist_idx ON search_albums (artist_id);
+CREATE INDEX search_tracks_artist_idx ON search_tracks (artist_id);
+--rollback DROP INDEX search_tracks_artist_idx;
+--rollback DROP INDEX search_albums_artist_idx;
+--rollback ALTER TABLE search_albums DROP COLUMN artist_id;

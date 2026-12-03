@@ -77,7 +77,7 @@ test('edit and delete are offered on own comments only', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'actions for comment by Bob' })).toHaveCount(0);
 });
 
-// --- Track cards: the thread stays closed until asked for -------------------------------------
+// --- Track rows: the thread stays closed until asked for -------------------------------------
 
 const KNEES_UP = {
 	id: 'track-1',
@@ -108,13 +108,15 @@ async function openTracks(page, { account = ALICE, existing = [] } = {}) {
 	await expect(page.getByText('Knees Up')).toBeVisible();
 }
 
-test('a collapsed track card shows the comment count and neither thread nor form', async ({
+test('a collapsed track row shows the comment count and neither thread nor form', async ({
 	page
 }) => {
 	await openTracks(page, {
 		existing: [comment('c1', 'x', 'Bob', 'Hi'), comment('c2', 'x', 'Bob', 'Yo')]
 	});
 
+	// The comments are behind their own toggle, in the row's expander
+	await page.getByRole('button', { name: 'show track Knees Up detail button' }).click();
 	const toggle = page.getByRole('button', { name: 'Comments (2)' });
 	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await expect(page.getByTestId('comment')).toHaveCount(0);
@@ -128,6 +130,7 @@ test('the comments of a track open with the keyboard and the form is reachable',
 		existing: [comment('c1', 'x', 'Bob', 'Hi'), comment('c2', 'x', 'Bob', 'Yo')]
 	});
 
+	await page.getByRole('button', { name: 'show track Knees Up detail button' }).click();
 	const toggle = page.getByRole('button', { name: 'Comments (2)' });
 	await toggle.focus();
 	await page.keyboard.press('Enter');

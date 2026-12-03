@@ -70,3 +70,19 @@ describe('TuneService.tracks', () => {
 		await expect(new TuneService(fetch).tracks('x')).rejects.toBeInstanceOf(TuneError);
 	});
 });
+
+describe('TuneService.trackCounts', () => {
+	it('gets the counts of the ids from the endpoint, null when it fails', async () => {
+		const urls: string[] = [];
+		const fetch = (async (url: string) => {
+			urls.push(url);
+			return Response.json({ a: 3, b: 0 });
+		}) as unknown as typeof globalThis.fetch;
+		expect(await new TuneService(fetch).trackCounts(['a', 'b'])).toEqual({ a: 3, b: 0 });
+		expect(urls).toEqual(['/api/tunes/track-counts?id=a&id=b']);
+
+		const refused = (async () =>
+			new Response('', { status: 500 })) as unknown as typeof globalThis.fetch;
+		expect(await new TuneService(refused).trackCounts(['a', 'b'])).toBeNull();
+	});
+});

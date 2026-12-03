@@ -1,3 +1,4 @@
+import { SvelteMap } from 'svelte/reactivity';
 import {
 	checkFile,
 	sendTrack,
@@ -27,6 +28,67 @@ export function isAudio(file: Pick<File, 'name'>): boolean {
 	return (SUPPORTED_EXTENSIONS as readonly string[]).includes(extension);
 }
 
+/** An Artist and an Album as typed; empty inherits from the broader level. */
+export interface Names {
+	artist: string;
+	album: string;
+}
+
+/** What one file is sent with: the Artist and Album it resolves to, else the folder name as a weak Album hint. */
+export interface Resolved {
+	artist?: string;
+	album?: string;
+	albumHint?: string;
+}
+
+/**
+ * The Artist and Album a file is sent with: its own value, else its folder group's, else the batch's; a field nobody
+ * filled in is left out, and with no Album the folder name is sent as the hint instead.
+ */
+export function resolve(
+	item: Names,
+	group: Names | undefined,
+	batch: Names,
+	folderHint: string
+): Resolved {
+	const pick = (field: keyof Names) =>
+		[item, group, batch].map((names) => names?.[field].trim()).find(Boolean) || undefined;
+	const artist = pick('artist');
+	const album = pick('album');
+	return { artist, album, albumHint: album ? undefined : folderHint || undefined };
+}
+
+/**
+ * What a folder name suggests: "Artist – Album (2018)" gives both, "Album (2018)" only the Album. The year is
+ * dropped; nothing is suggested for an empty name.
+ */
+export function suggestFromFolder(name: string): Names | null {
+	const trimmed = name.trim();
+	if (!trimmed) return null;
+	const parts = trimmed.split(/\s+[\u2013\u2014-]\s+/);
+	const year = (text: string) => text.replace(/\s*\((?:19|20)\d\d\)\s*$/, '').trim();
+	if (parts.length >= 2)
+		return { artist: parts[0].trim(), album: year(parts.slice(1).join(' - ')) };
+	return { artist: '', album: year(trimmed) };
+}
+
+/** The files of one folder: its own Artist and Album, which its files inherit. */
+export class ImportGroup implements Names {
+	artist = $state('');
+	album = $state('');
+
+	constructor(
+		/** The folder's path relative to the chosen directory. */
+		readonly key: string,
+		/** The name of the folder. */
+		readonly name: string
+	) {}
+
+	get suggestion(): Names | null {
+		return suggestFromFolder(this.name);
+	}
+}
+
 /** One file of the queue, with where it stands. */
 export class ImportItem {
 	status = $state<ImportStatus>('waiting');
@@ -38,13 +100,24 @@ export class ImportItem {
 	existingTrackId = $state<string | null>(null);
 	/** The item's own Session recording choice; null follows the batch. */
 	override = $state<boolean | null>(null);
+	/** The item's own Artist and Album; empty inherits the folder's, then the batch's. */
+	artist = $state('');
+	album = $state('');
+	/** When the audio took the place of a Catalogue Track: its position on the Album. */
+	albumPosition = $state<number | null>(null);
 	allowDuplicate = false;
 	controller: AbortController | null = null;
 
 	constructor(
 		readonly id: number,
-		readonly file: File
+		readonly file: File,
+		readonly group: ImportGroup
 	) {}
+
+	/** Whether Artist and Album can still be edited: not once the file is uploading or uploaded or refused. */
+	get locked(): boolean {
+		return this.status === 'uploading' || this.status === 'done' || this.status === 'rejected';
+	}
 
 	/** The path shown for the file: relative to the chosen directory when there is one. */
 	get label(): string {
@@ -65,10 +138,18 @@ export class ImportQueue {
 	items = $state.raw<ImportItem[]>([]);
 	/** The batch setting: the files are recordings of a session. Each item may override it. */
 	sessionRecording = $state(false);
+	/** The Artist and Album of the whole batch. */
+	artist = $state('');
+	album = $state('');
+	/** The name of the directory that was chosen, to suggest an Artist and Album from. */
+	directory = $state('');
+	/** Whether Import was pressed: until then the items wait to be told. */
+	started = $state(false);
 	/** How many files of the last directory were not audio. */
 	ignored = $state(0);
 
 	#send: Sender;
+	#groups = new SvelteMap<string, ImportGroup>();
 	#next = 1;
 	#running = false;
 
@@ -79,6 +160,39 @@ export class ImportQueue {
 	/** Whether an item is waiting or uploading. */
 	get busy(): boolean {
 		return this.items.some((item) => item.status === 'waiting' || item.status === 'uploading');
+	}
+
+	/** The items under their folder groups, in queue order; a file picked alone has a group with no name. */
+	get sections(): { group: ImportGroup; items: ImportItem[] }[] {
+		const sections: { group: ImportGroup; items: ImportItem[] }[] = [];
+		for (const item of this.items) {
+			const last = sections[sections.length - 1];
+			if (last?.group === item.group) last.items.push(item);
+			else sections.push({ group: item.group, items: [item] });
+		}
+		return sections;
+	}
+
+	/** What the batch suggests from the name of the chosen directory. */
+	get suggestion(): Names | null {
+		return suggestFromFolder(this.directory);
+	}
+
+	/** Takes the suggestion of the directory name for the batch, filling only what it names. */
+	useSuggestion() {
+		const suggestion = this.suggestion;
+		if (suggestion?.artist) this.artist = suggestion.artist;
+		if (suggestion?.album) this.album = suggestion.album;
+	}
+
+	/** What the item inherits for the field when it has no value of its own. */
+	inherited(item: ImportItem, field: keyof Names): string {
+		return item.group[field].trim() || this[field].trim();
+	}
+
+	/** What the item is sent with, resolved from its own values, its group, the batch and its folder name. */
+	resolve(item: ImportItem): Resolved {
+		return resolve(item, item.group, this, item.hint);
 	}
 
 	/** The status line read out to screen readers. */
@@ -107,15 +221,26 @@ export class ImportQueue {
 	add(files: Iterable<File>) {
 		const audio: ImportItem[] = [];
 		let ignored = 0;
+		const groupOf = (file: File) => {
+			const path = file.webkitRelativePath.split('/').filter(Boolean);
+			const key = path.slice(0, -1).join('/');
+			let group = this.#groups.get(key);
+			if (!group) this.#groups.set(key, (group = new ImportGroup(key, folderOf(file))));
+			return group;
+		};
 		const byPath = (a: File, b: File) =>
 			(a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, {
 				numeric: true
 			});
 		for (const file of [...files].sort(byPath)) {
-			if (isAudio(file)) audio.push(new ImportItem(this.#next++, file));
+			if (isAudio(file)) audio.push(new ImportItem(this.#next++, file, groupOf(file)));
 			else ignored++;
 		}
 		this.ignored = ignored;
+		const root = [...files]
+			.find((file) => file.webkitRelativePath)
+			?.webkitRelativePath.split('/')[0];
+		if (root) this.directory = root;
 		for (const item of audio) {
 			const refusal = checkFile(item.file);
 			if (refusal) {
@@ -127,12 +252,23 @@ export class ImportQueue {
 		void this.#pump();
 	}
 
+	/** Starts uploading the waiting items, one after the other. Nothing needs filling in first. */
+	start() {
+		this.started = true;
+		void this.#pump();
+	}
+
 	/** Takes the finished and refused items off the list, keeping those still to do. */
 	clear() {
 		this.items = this.items.filter(
 			(item) => item.status === 'waiting' || item.status === 'uploading'
 		);
 		this.ignored = 0;
+		if (this.items.length === 0) {
+			this.#groups.clear();
+			this.directory = '';
+			this.started = false;
+		}
 	}
 
 	/** Cancels an item: aborts its request when it is uploading, takes it off the line when it is waiting. */
@@ -159,17 +295,20 @@ export class ImportQueue {
 		item.progress = 0;
 		item.message = '';
 		item.existingTrackId = null;
+		this.started = true;
 		void this.#pump();
 	}
 
 	async #pump() {
-		if (this.#running) return;
+		if (this.#running || !this.started) return;
 		this.#running = true;
 		try {
 			for (let item = this.#nextWaiting(); item; item = this.#nextWaiting())
 				await this.#upload(item);
 		} finally {
 			this.#running = false;
+			// Once everything is done, the next directory waits for Import again
+			if (!this.#nextWaiting()) this.started = false;
 		}
 	}
 
@@ -182,10 +321,11 @@ export class ImportQueue {
 		item.progress = 0;
 		item.controller = new AbortController();
 		try {
-			await this.#send(
+			const stored = await this.#send(
 				{
 					file: item.file,
-					albumHint: item.hint,
+					...this.resolve(item),
+					matchCatalogue: true,
 					sessionRecording: this.isSession(item),
 					allowDuplicate: item.allowDuplicate
 				},
@@ -194,6 +334,11 @@ export class ImportQueue {
 					signal: item.controller.signal
 				}
 			);
+			const { albumId, albumPosition } = (stored ?? {}) as {
+				albumId?: string | null;
+				albumPosition?: number | null;
+			};
+			if (albumId && albumPosition) item.albumPosition = albumPosition;
 			item.progress = 1;
 			item.status = 'done';
 		} catch (e) {

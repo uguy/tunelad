@@ -78,7 +78,7 @@ async function recordChanges(page, respond) {
 }
 
 const actionsButton = (page, title) =>
-	page.getByRole('button', { name: `actions for track ${title}` });
+	page.getByRole('button', { name: `More actions for ${title}` });
 const editButton = (page, title) => page.getByRole('menuitem', { name: `edit track ${title}` });
 const deleteButton = (page, title) => page.getByRole('menuitem', { name: `delete track ${title}` });
 const choose = async (page, title, item) => {
@@ -112,7 +112,7 @@ test('administrator sees controls on every track', async ({ page, context }) => 
 test('no controls for anonymous visitors', async ({ page, context }) => {
 	await openTracks(page, context, null);
 
-	await expect(page.getByRole('button', { name: /^actions for track/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /^More actions for/i })).toHaveCount(0);
 });
 
 // --- Requirement: Edit a track from the UI ---------------------------------------------------
@@ -210,20 +210,23 @@ test('deletion rejected', async ({ page, context }) => {
 	await expect(trackTitles(page)).toHaveText(['Knees Up', 'Mossy Banks']);
 });
 
-test('a card gives the title first, then the owner and a preview of the tunes', async ({
+test('a row gives the title first, then the Artist and a preview of the tunes', async ({
 	page,
 	context
 }) => {
 	await openTracks(page, context, ALICE);
 	const card = page.getByTestId(`track-${KNEES_UP.id}`);
 
-	await expect(card.getByTestId('track-meta')).toContainText('2 tunes');
 	await expect(card.getByTestId('track-tunes')).toHaveText("Cooley's, Mystery Jig");
-	const [title, owner] = await Promise.all([
+	const [title, meta] = await Promise.all([
 		card.getByTestId('track-title').boundingBox(),
-		card.getByTestId('track-owner').boundingBox()
+		card.getByTestId('track-tunes').boundingBox()
 	]);
-	expect(title.y).toBeLessThan(owner.y);
+	expect(title.y).toBeLessThan(meta.y);
+	// The Owner is in the expander
+	await expect(card.getByTestId('track-owner')).toHaveCount(0);
+	await card.getByRole('button', { name: /detail button/ }).click();
+	await expect(card.getByTestId('track-owner')).toBeVisible();
 	await expect(page.getByTestId(`track-${MOSSY_BANKS.id}`).getByTestId('track-tunes')).toHaveCount(
 		0
 	);

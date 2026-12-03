@@ -37,8 +37,9 @@ test('the collection links are bounded segments and Log in to upload sits on the
 	await expect(nav).toHaveCSS('border-top-width', '1px');
 });
 
-test('the albums page is gone', async ({ page }) => {
+// /tracks/<id> is the Track page now: the old Albums path reads as the id of a Track that does not exist
+test('the old albums page under tracks is gone', async ({ page }) => {
 	await page.goto('/tracks/albums');
 
-	await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Track not found' })).toBeVisible();
 });

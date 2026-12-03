@@ -78,6 +78,34 @@ class WaveformIT {
         assertThat(waveform.peaks().subList(0, 90)).allMatch(peak -> peak < 0.05);
         assertThat(waveform.peaks().subList(110, 200)).allMatch(peak -> peak > 0.5);
         assertThat(waveform.computedAt()).isNotNull();
+        // 4 seconds of audio
+        assertThat(waveform.durationSeconds()).isEqualTo(4);
+    }
+
+    @Test
+    void the_durations_of_stored_audio_are_known_once_its_waveform_is_ready() {
+        var key = UUID.randomUUID().toString();
+        var failed = UUID.randomUUID().toString();
+        store.store(key, bytes(TestAudio.silenceThenTone()), "audio/wav").block();
+        store.store(failed, bytes(TestAudio.noise()), "audio/mpeg").block();
+        awaitStatus(key, WaveformStatus.READY);
+        awaitStatus(failed, WaveformStatus.FAILED);
+
+        assertThat(waveforms.durationsOf(List.of(key, failed, "nothing")).block()).containsOnly(java.util.Map.entry(key, 4));
+        assertThat(waveforms.durationsOf(List.of()).block()).isEmpty();
+    }
+
+    @Test
+    void backfill_computes_again_a_ready_waveform_that_has_no_duration() {
+        var key = UUID.randomUUID().toString();
+        store.store(key, bytes(TestAudio.silenceThenTone()), "audio/wav").block();
+        awaitStatus(key, WaveformStatus.READY);
+        // As a waveform computed before durations were kept
+        db.sql("UPDATE media_waveforms SET duration_seconds = NULL WHERE file_key = :key").bind("key", key).then().block();
+
+        backfill.run().block();
+
+        assertThat(waveforms.findById(key).block().durationSeconds()).isEqualTo(4);
     }
 
     @Test

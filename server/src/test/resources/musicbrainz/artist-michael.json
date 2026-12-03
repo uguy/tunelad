@@ -1,0 +1,6 @@
+{"id":"p1","name":"Michael McGoldrick","type":"Person","area":{"name":"Manchester"},"life-span":{"begin":"1971-08-04","end":null,"ended":false},
+ "relations":[
+  {"type":"member of band","target-type":"artist","direction":"forward","begin":"1998","end":null,"ended":false,"artist":{"id":"b1","name":"Lúnasa"},"attributes":["flute","uilleann pipes","original","guest"]},
+  {"type":"member of band","target-type":"artist","direction":"forward","begin":"2003","end":"2005","ended":true,"artist":{"id":"b2","name":"Another"},"attributes":["flute","whistle"]},
+  {"type":"member of band","target-type":"artist","direction":"backward","begin":null,"end":null,"ended":false,"artist":{"id":"b3","name":"Not A Member Of Him"},"attributes":["drums"]}
+ ]}

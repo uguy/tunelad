@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit artist details</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#121215;color:#f2f2f4;font-family:Inter,system-ui,sans-serif;font-size:14px}
+*{box-sizing:border-box}
+.muted{color:#a1a1ab}.ink-acc{color:#fb923c}
+.wrap{width:1200px;height:760px;position:relative;overflow:hidden;background:#121215}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.dlg{position:absolute;left:260px;top:30px;width:680px;height:700px;background:#1d1d22;border:1px solid #2f2f37;border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+h2{margin:0;font-size:22px;font-weight:800}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.inp{height:38px;border:1px solid #2f2f37;background:#121215;border-radius:6px;padding:0 12px;display:flex;align-items:center}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg{display:inline-flex;border:1px solid #2f2f37;border-radius:19px;overflow:hidden}.seg span{padding:8px 18px;color:#a1a1ab;font-weight:500}.seg .on{background:#3a2415;color:#fb923c;font-weight:600}
+.ph{width:96px;height:96px;border-radius:48px;background:linear-gradient(135deg,#c2410c,#7c2d12);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;overflow:hidden;flex:none}
+.ph span{text-align:center;padding:0 8px}
+.pill{display:inline-flex;gap:6px;align-items:center;background:#36363e;border-radius:14px;padding:3px 10px;font-size:13px;margin-right:6px}
+.btn{height:38px;border-radius:19px;padding:0 20px;display:inline-flex;align-items:center;font-weight:600}
+.pri{background:#c2410c;color:#fff}.qt{border:1px solid #2f2f37;background:#1d1d22}
+.mem{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid #2f2f37;border-radius:8px;margin-bottom:6px;background:#121215}
+.net{border:1px solid #c2410c;color:#fb923c;border-radius:18px;height:36px;padding:0 16px;display:inline-flex;align-items:center;font-weight:600}.found{font-size:11px;font-weight:600;color:#fb923c;background:#3a2415;border-radius:9px;padding:1px 8px;margin-left:8px}.banner{margin:0 32px 10px;padding:10px 14px;background:#3a2415;border:1px solid #c2410c;border-radius:8px;font-size:13px}.lk{color:#fb923c;font-weight:600}
+</style>
+</helmet>
+<div class="wrap">
+  <div style="padding:24px 32px" class="muted">Artist page · Michael McGoldrick (behind)</div>
+  <div class="dim"></div>
+  <div class="dlg">
+    <div style="display:flex;align-items:center"><h2>Edit details</h2><span class="net" style="margin-left:auto;margin-right:16px">Search the net</span><span class="muted">Close ✕</span></div>
+    <div class="body" style="flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:14px;padding-right:6px">
+    <div style="display:flex;gap:18px;align-items:center">
+      <div class="ph"><span>Change photo</span></div>
+      <div style="flex:1"><label>Name</label><div class="inp">Michael McGoldrick</div>
+        <div style="margin-top:10px"><label>Type</label><div class="seg"><span>Unclassified</span><span class="on">Musician</span><span>Band</span></div></div></div>
+    </div>
+    <div class="g2"><div><label>Origin <span class="found">found · wikipedia</span></label><div class="inp">Manchester, England</div></div><div><label>Active since</label><div class="inp">1990</div></div></div>
+    <div><label>Instruments</label><div><span class="pill">Flute ✕</span><span class="pill">Uilleann pipes ✕</span><span class="lk">+ add</span></div></div>
+    <div><label>Bio <span class="muted" style="font-weight:400">(optional)</span></label><div class="inp" style="height:84px;align-items:flex-start;padding-top:10px;color:#a1a1ab">A few lines: style, region, notable recordings…</div></div>
+    <div><label>Website</label><div class="inp">https://mcgoldrick.example</div></div>
+    <div>
+      <label>Member of bands</label>
+      <div class="mem"><b>Lúnasa</b><span class="muted">2003 – 2008</span><span class="muted" style="margin-left:auto">✕</span></div>
+      <span class="lk">+ Add a band</span>
+    </div>
+    <div class="muted" style="font-size:13px">For a Band the section reads “Members” instead, and a Band cannot belong to another Band. Name changes merge with an existing Artist of the same name, so Tracks follow.</div>
+    </div>
+    <div style="display:flex;gap:10px;border-top:1px solid #2f2f37;padding-top:14px"><span class="btn pri">Save</span><span class="btn qt">Cancel</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

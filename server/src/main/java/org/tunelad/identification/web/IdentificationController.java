@@ -49,10 +49,13 @@ public class IdentificationController {
             description = "Hears the track's audio again and proposes the start of each performance. Performances "
                     + "an account corrected are never changed. A track without a set is listened to for any tune "
                     + "and given the set of those recognised. Runs in the background: the response does not wait "
-                    + "for it. Only the track's owner or an administrator may ask.",
+                    + "for it. Before answering, the track's `identificationFailed` is cleared (announced like any change "
+                    + "of the track); if this run cannot be done either (the analysis service is unreachable, times out or "
+                    + "answers with an error), it becomes true again, with the performances unchanged. A failed run is "
+                    + "never retried automatically. Only the track's owner or an administrator may ask.",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "202", description = "Identification started", content = @Content),
+            @ApiResponse(responseCode = "202", description = "Identification started; the track's `identificationFailed` is false", content = @Content),
             @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content),
             @ApiResponse(responseCode = "403", description = "Not the track's owner or an administrator, or a browser session request without a valid CSRF token", content = @Content),
             @ApiResponse(responseCode = "404", description = "Track not found", content = @Content)
@@ -67,6 +70,8 @@ public class IdentificationController {
                                 throw new ForbiddenException("Account " + account.id() + " may not change track " + id);
                             }
                         }))
+                // Awaited, so that the answer and the live update say the failure is gone before the run starts
+                .flatMap(track -> identification.clearFailure(id).thenReturn(track))
                 // Not awaited: the analysis takes a while and the answer is only that it started. It keeps the request's
                 // context, so that its spans (the sidecar's, the database's) stay in the request's trace
                 .flatMap(track -> Mono.deferContextual(context -> {

@@ -1,6 +1,8 @@
 package org.tunelad.track;
 
 import org.tunelad.track.command.AddCatalogueTrack;
+import org.tunelad.track.command.AddCatalogueTracks;
+import org.tunelad.track.command.FillArtistPhoto;
 import org.tunelad.track.command.AttachAudio;
 import org.tunelad.track.command.AddTrackCommand;
 import org.tunelad.track.command.ApplyTags;
@@ -8,6 +10,7 @@ import org.tunelad.track.command.ClassifyArtist;
 import org.tunelad.track.command.FillAlbum;
 import org.tunelad.track.command.AttachSet;
 import org.tunelad.track.command.DeleteTrackCommand;
+import org.tunelad.track.command.MarkIdentificationFailed;
 import org.tunelad.track.command.ProposePerformances;
 import org.tunelad.track.command.UpdateTrackCommand;
 import reactor.core.publisher.Flux;
@@ -69,6 +72,12 @@ public interface TrackService {
     Mono<TrackDTO> execute(AttachSet command);
 
     /**
+     * Marks the Track's last Identification as failed or not, and returns the track when that changed, announced like
+     * any change of the track. Completes empty, announcing nothing, when the track was already so or no longer exists.
+     */
+    Mono<TrackDTO> execute(MarkIdentificationFailed command);
+
+    /**
      * Puts a Catalogue Track, a Track with no audio yet, at a position of an Album, with one Performance per listed
      * tune. It gets a Set only when one to twenty tunes are listed and all of them resolve. Fails with
      * {@code NotFoundException} when the Album does not exist, {@code BadRequestException} for a blank title, a
@@ -76,6 +85,28 @@ public interface TrackService {
      * the change with an {@code AlbumChanged} event.
      */
     Mono<TrackDTO> execute(AddCatalogueTrack command);
+
+    /**
+     * Puts the listed Catalogue Tracks on the Album and gives Tunes to its Catalogue Tracks that have none, adding only
+     * what is still missing (see {@link AddCatalogueTracks}); each Track is stored on its own, so a place taken
+     * meanwhile skips that Track alone. Announces one {@code AlbumChanged} after the run when something changed. Fails
+     * with {@code NotFoundException} when the Album does not exist and {@code BadRequestException} for a blank title, a
+     * position under 1 or a listed tune with a blank name.
+     */
+    Mono<AddCatalogueTracks.Result> execute(AddCatalogueTracks command);
+
+    /**
+     * Stores a photo a source found for the Artist of the command's name, when the image passes the checks of an upload
+     * and the Artist has no photo or one found by a lower-priority source. Emits the Artist, and completes empty when
+     * nothing was stored (no such Artist, a rejected image, or a photo that stays). Announces {@code ArtistChanged}.
+     */
+    Mono<ArtistDTO> execute(FillArtistPhoto command);
+
+    /** The Album with its Tracks in order, Catalogue Tracks included; empty when there is none. */
+    Mono<AlbumDTO> findAlbum(String id);
+
+    /** The Artist with this id, with its members; empty when there is none. */
+    Mono<ArtistDTO> findArtistById(String id);
 
     /**
      * Stores the audio of a Catalogue Track like an upload does (nothing is left behind when it fails), makes the
@@ -109,6 +140,19 @@ public interface TrackService {
      * {@code after} is not a cursor issued here; empty when the Tune was never recorded.
      */
     Mono<TuneTrackPage> findTracksByTune(String tuneId, String after, int limit);
+
+    /**
+     * For each of these Tune ids, the number of Tracks, catalogue Tracks included, that contain the Tune in a resolved
+     * Performance (as {@link #findTracksByTune} lists them); 0 for a Tune never recorded or unknown. Fails with
+     * {@code BadRequestException} for more than {@link #MAX_COUNTED_IDS} distinct ids.
+     */
+    Mono<java.util.Map<String, Long>> countTracksByTunes(java.util.Collection<String> tuneIds);
+
+    /** Like {@link #countTracksByTunes} for the Tracks that record each Set. */
+    Mono<java.util.Map<String, Long>> countTracksBySets(java.util.Collection<String> setIds);
+
+    /** The most ids {@link #countTracksByTunes} and {@link #countTracksBySets} accept in one call. */
+    int MAX_COUNTED_IDS = 100;
 
     Mono<TrackDTO> findById(String id);
 

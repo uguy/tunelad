@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Select tracks and add to album</title>
+
+</head>
+<body>
+
+
+<style>
+body{margin:0;background:#121215;color:#f2f2f4;font-family:Inter,system-ui,sans-serif;font-size:14px}
+*{box-sizing:border-box}
+.top{height:56px;background:#17171b;display:flex;align-items:center;gap:24px;padding:0 24px}
+.logo{font-weight:800;font-size:18px;color:#fb923c}
+.nav{display:flex;gap:18px}.nav span{color:#a1a1ab;font-weight:500}.nav .on{color:#f2f2f4;border-bottom:2px solid #ea580c;padding-bottom:2px}
+.avatar{margin-left:auto;width:32px;height:32px;border-radius:16px;background:#c2410c;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.muted{color:#a1a1ab}.ink-acc{color:#fb923c}
+.main{padding:20px 32px;position:relative;height:704px;overflow:hidden}
+.selbar{height:56px;border-radius:10px;background:#3a2415;border:1px solid #c2410c;display:flex;align-items:center;gap:14px;padding:0 16px;margin-bottom:12px}
+.btn{height:36px;border-radius:18px;padding:0 18px;display:inline-flex;align-items:center;font-weight:600}
+.pri{background:#c2410c;color:#fff}.qt{border:1px solid #2f2f37;background:#1d1d22;color:#f2f2f4;font-weight:500}
+.hd,.tr{display:grid;grid-template-columns:28px 28px minmax(0,1fr) 200px 180px 56px;gap:14px;align-items:center;padding:0 12px}
+.hd{height:30px;color:#a1a1ab;border-bottom:1px solid #2f2f37;font-size:13px;margin-bottom:4px}
+.tr{height:46px;border-radius:6px}
+.tr.sel{background:#241c16}
+.cb{width:18px;height:18px;border-radius:4px;border:2px solid #a1a1ab}
+.cb.on{background:#ea580c;border-color:#ea580c;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:800}
+.num{color:#a1a1ab;text-align:center}
+.ttl{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:13px;color:#a1a1ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pop{position:absolute;left:300px;top:96px;width:360px;background:#1d1d22;border:1px solid #2f2f37;border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.6);padding:14px}
+.pop h3{margin:0 0 10px;font-size:15px}
+.fld{height:36px;border:1px solid #2f2f37;background:#121215;border-radius:6px;padding:0 12px;display:flex;align-items:center;color:#a1a1ab;margin-bottom:8px}
+.opt{display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:6px}
+.opt.hv{background:#2a2a31}
+.mini{width:32px;height:32px;border-radius:4px;flex:none}
+.note{position:absolute;right:32px;bottom:22px;width:520px;color:#a1a1ab;line-height:1.55}
+.note b{color:#f2f2f4}
+</style>
+
+<div style="width:1200px;height:760px;background:#121215">
+  <div class="top"><span class="logo">Tune Lad</span><div class="nav"><span class="on">Tracks</span><span>Tunes</span><span>Sets</span><span>Albums</span></div><div class="avatar">U</div></div>
+  <div class="main">
+    <div class="selbar"><b>3 selected</b><span class="muted">·</span><span class="btn pri">Add to album ▾</span><span class="btn qt">Add to playlist</span><span class="btn qt">Set artist</span><span class="muted" style="margin-left:auto">Clear selection ✕</span></div>
+    <div class="hd"><span></span><span class="num">#</span><span>Title</span><span>Artist</span><span>Album</span><span style="text-align:right">Time</span></div>
+    <div class="tr sel"><div class="cb on">✓</div><span class="num">1</span><div style="min-width:0"><div class="ttl">Five and Drive</div></div><span class="sub">Michael McGoldrick</span><span class="sub">—</span><span class="num">3:41</span></div>
+    <div class="tr sel"><div class="cb on">✓</div><span class="num">2</span><div style="min-width:0"><div class="ttl">Wassalou River</div></div><span class="sub">Michael McGoldrick</span><span class="sub">—</span><span class="num">4:12</span></div>
+    <div class="tr"><div class="cb"></div><span class="num">3</span><div style="min-width:0"><div class="ttl">The Kesh / Morrison's</div></div><span class="sub">Matt Molloy</span><span class="sub">Heathery Heights</span><span class="num">5:31</span></div>
+    <div class="tr sel"><div class="cb on">✓</div><span class="num">4</span><div style="min-width:0"><div class="ttl">Trip to Nova Scotia</div></div><span class="sub">Michael McGoldrick</span><span class="sub">—</span><span class="num">4:50</span></div>
+    <div class="tr"><div class="cb"></div><span class="num">5</span><div style="min-width:0"><div class="ttl">Cooley's / The Wind that Shakes the Barley</div></div><span class="sub">Altan</span><span class="sub">Island Angel</span><span class="num">3:58</span></div>
+    <div class="tr"><div class="cb"></div><span class="num">6</span><div style="min-width:0"><div class="ttl">The Mason's Apron</div></div><span class="sub">Frankie Gavin</span><span class="sub">—</span><span class="num">3:12</span></div>
+    <div class="pop">
+      <h3>Add 3 tracks to an album</h3>
+      <div class="fld">Search albums or type a new title…</div>
+      <div class="opt hv"><div class="mini" style="background:linear-gradient(135deg,#65a30d,#ea580c)"></div><div><div style="font-weight:600">Arc</div><div class="sub">Michael McGoldrick · 2018 · 11 tracks</div></div></div>
+      <div class="opt"><div class="mini" style="background:linear-gradient(135deg,#2563eb,#1d1d22)"></div><div><div style="font-weight:600">Wired</div><div class="sub">Michael McGoldrick · 2005</div></div></div>
+      <div class="opt"><div class="mini" style="background:#2a2a31;display:flex;align-items:center;justify-content:center;color:#fb923c;font-weight:800">+</div><div><div style="font-weight:600" class="ink-acc">Create “Arc (live)” by Michael McGoldrick</div><div class="sub">Artist taken from the selection</div></div></div>
+      <div style="margin-top:8px;padding-top:10px;border-top:1px solid #2f2f37" class="sub">Tracks keep their order in the list; you can reorder them on the album.</div>
+    </div>
+    <div class="note"><b>Selection is the way in.</b> A checkbox appears on hover (or always on touch); selecting one turns the toolbar into this action bar. The same bar serves albums and playlists, so “selection” is one pattern rather than one per list. Shift-click selects a range.</div>
+  </div>
+</div>
+
+
+</body>
+</html>

@@ -19,6 +19,8 @@ import reactor.core.publisher.Mono;
 import org.tunelad.track.internal.AlbumService;
 import org.tunelad.track.TunePerformanceDTO;
 import reactor.core.publisher.Flux;
+import java.util.List;
+import java.util.Map;
 
 /** Served by the track module, which knows the Performances: the tune module cannot depend on it. */
 @RequiredArgsConstructor
@@ -30,6 +32,18 @@ public class TunePerformanceController {
     private final TrackService service;
 
     private final AlbumService albums;
+
+    @GetMapping("track-counts")
+    @Operation(summary = "Count the tracks of several tunes",
+            description = "For each requested Tune id, the number of tracks, catalogue tracks included, that contain the tune in a "
+                    + "resolved performance (the size of its `tracks` list). A tune never recorded, or unknown, counts 0; no id gives "
+                    + "an empty object.")
+    @ApiResponse(responseCode = "200", description = "A JSON object mapping each requested id to its count")
+    @ApiResponse(responseCode = "400", description = "More than 100 distinct ids", content = @Content)
+    public Mono<Map<String, Long>> trackCounts(
+            @Parameter(description = "Tune ID, repeated: `id=a&id=b`; at most 100") @RequestParam(name = "id", required = false) List<String> ids) {
+        return service.countTracksByTunes(ids == null ? List.of() : ids);
+    }
 
     @GetMapping("{id}/performances")
     @Operation(summary = "Find the performances of a tune",

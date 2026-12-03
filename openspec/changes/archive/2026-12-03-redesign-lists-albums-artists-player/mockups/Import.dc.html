@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bulk import</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#121215;color:#f2f2f4;font-family:Inter,system-ui,sans-serif;font-size:14px}
+*{box-sizing:border-box}
+.top{height:56px;background:#17171b;display:flex;align-items:center;gap:24px;padding:0 24px}
+.logo{font-weight:800;font-size:18px;color:#fb923c}
+.nav{display:flex;gap:18px}.nav span{color:#a1a1ab;font-weight:500}.nav .on{color:#f2f2f4;border-bottom:2px solid #ea580c;padding-bottom:2px}
+.avatar{margin-left:auto;width:32px;height:32px;border-radius:16px;background:#c2410c;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.muted{color:#a1a1ab}.ink-acc{color:#fb923c}
+.main{padding:24px 32px;display:grid;grid-template-columns:360px 1fr;gap:28px}
+.card{background:#1d1d22;border:1px solid #2f2f37;border-radius:10px;padding:18px}
+h1{margin:0 0 4px;font-size:28px;font-weight:800}
+h2{margin:0 0 12px;font-size:15px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.inp{height:38px;border:1px solid #2f2f37;background:#121215;border-radius:6px;padding:0 12px;display:flex;align-items:center;margin-bottom:12px}
+.drop{border:2px dashed #2f2f37;border-radius:10px;padding:20px;text-align:center;color:#a1a1ab;margin-bottom:14px}
+.btn{height:38px;border-radius:19px;padding:0 20px;display:inline-flex;align-items:center;font-weight:600}
+.pri{background:#c2410c;color:#fff}.qt{border:1px solid #2f2f37;background:#1d1d22}
+.cb{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.cbx{width:16px;height:16px;border-radius:4px;border:2px solid #a1a1ab}.cbx.on{background:#ea580c;border-color:#ea580c}
+.grp{display:grid;grid-template-columns:minmax(0,1fr) 170px 170px 110px;gap:12px;align-items:center;padding:10px 12px;background:#17171b;border-radius:8px 8px 0 0;border:1px solid #2f2f37;margin-top:12px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 170px 170px 110px;gap:12px;align-items:center;padding:8px 12px;border:1px solid #2f2f37;border-top:0}
+.f:last-child{border-radius:0 0 8px 8px}
+.mini{height:30px;border:1px solid #2f2f37;background:#121215;border-radius:6px;padding:0 10px;display:flex;align-items:center;font-size:13px}
+.mini.inh{color:#a1a1ab;border-style:dashed}
+.ok{color:#4ade80}.up{color:#fb923c}
+.bar{height:4px;background:#36363e;border-radius:2px;margin-top:4px}.bar i{display:block;height:4px;background:#ea580c;border-radius:2px;width:62%}
+.fn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th{display:grid;grid-template-columns:minmax(0,1fr) 170px 170px 110px;gap:12px;padding:0 12px;color:#a1a1ab;font-size:12px;margin-top:14px}
+</style>
+</helmet>
+<div style="width:1200px;height:760px;background:#121215;overflow:hidden">
+  <div class="top"><span class="logo">Tune Lad</span><div class="nav"><span class="on">Tracks</span><span>Tunes</span><span>Sets</span><span>Albums</span></div><div class="avatar">U</div></div>
+  <div class="main">
+    <div>
+      <h1>Import</h1><div class="muted" style="margin-bottom:16px">Upload one file or a whole folder.</div>
+      <div class="card">
+        <div class="drop"><b style="color:#f2f2f4">Drop a folder or files</b><br>mp3, m4a, ogg, flac, wav, wma · up to 100 MB each<div style="margin-top:12px"><span class="btn qt">Choose folder</span> <span class="btn qt">Choose files</span></div></div>
+        <h2>Apply to every file</h2>
+        <label>Artist</label><div class="inp">Michael McGoldrick</div>
+        <label>Album</label><div class="inp" style="justify-content:space-between">Arc <span class="muted">▾ pick or create</span></div>
+        <div class="cb"><span class="cbx on"></span><span>Fill from tags first, my values only where tags are empty</span></div>
+        <div class="cb"><span class="cbx"></span><span>These are Session recordings</span></div>
+        <div style="margin:14px 0 4px;font-size:13px" class="muted">Guessed from the folder name <span class="ink-acc">“Michael McGoldrick – Arc (2018)”</span>. <span class="ink-acc" style="font-weight:600">Use it</span></div>
+        <div style="margin-top:16px;display:flex;gap:10px"><span class="btn pri">Import 11 files</span><span class="btn qt">Clear</span></div>
+      </div>
+    </div>
+    <div>
+      <div style="display:flex;align-items:baseline;gap:12px"><h2 style="margin:0">Queue</h2><span class="muted">11 files · 4 done, 1 uploading, 5 waiting, 1 duplicate</span></div>
+      <div class="th"><span>File</span><span>Artist</span><span>Album</span><span>Status</span></div>
+      <div class="grp"><b>Arc/</b><span class="muted" style="grid-column:2/4">Set for the whole group ▾</span><span></span></div>
+      <div class="f"><span class="fn">01 Five and Drive.flac</span><div class="mini inh">Michael McGoldrick</div><div class="mini inh">Arc</div><span class="ok">Done</span></div>
+      <div class="f"><span class="fn">02 Wassalou River.flac</span><div class="mini inh">Michael McGoldrick</div><div class="mini inh">Arc</div><span class="ok">Done</span></div>
+      <div class="f"><span class="fn">03 Trip to Nova Scotia.flac<div class="bar"><i></i></div></span><div class="mini inh">Michael McGoldrick</div><div class="mini inh">Arc</div><span class="up">62%</span></div>
+      <div class="f"><span class="fn">04 Miss Catherine McGoldrick's Jigs.flac</span><div class="mini inh">Michael McGoldrick</div><div class="mini inh">Arc</div><span class="muted">Waiting</span></div>
+      <div class="f"><span class="fn">07 The Soaring Eagle.flac</span><div class="mini">Michael McGoldrick</div><div class="mini" style="border-color:#c2410c">Arc (live)</div><span class="muted">Waiting</span></div>
+      <div class="f"><span class="fn">08 Angel Meadow.flac</span><div class="mini inh">Michael McGoldrick</div><div class="mini inh">Arc</div><span class="muted" style="color:#fb923c">Duplicate · Upload anyway</span></div>
+      <div style="margin-top:14px" class="muted">Grey dashed fields inherit from the group or batch; edit one to override just that file. Albums are matched by artist + title and created when new, so the whole folder lands on a single album record with tracks in file order.<br><br>Editable until a file starts uploading. Artist and album are in the queue row, not in a form per file.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

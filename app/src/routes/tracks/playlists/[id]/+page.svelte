@@ -9,6 +9,9 @@
 	import PlaylistTracks from '#lib/PlaylistTracks.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import SelectionBar from '#lib/ui/SelectionBar.svelte';
+	import { Selection } from '#lib/selection.svelte.js';
+	import SelectionActions from '../../component/SelectionActions.svelte';
 	import { toast } from '#lib/ui/toast.svelte.js';
 	import { player } from '#lib/player.svelte.js';
 	import { PlaylistError, playlists, type Playlist } from '#lib/playlists.svelte.js';
@@ -16,7 +19,14 @@
 	import type { Track } from '../../Tracks.js';
 
 	const id = $derived(page.params.id ?? '');
+	// Another playlist starts with nothing selected, and what the playlist no longer holds is dropped
+	$effect(() => {
+		void id;
+		selection.clear();
+	});
+	$effect(() => selection.prune(playlist?.tracks.map((t) => t.id) ?? []));
 	const service = playlists.service;
+	const selection = new Selection();
 
 	let playlist = $state.raw<Playlist | null>(null);
 	let status = $state<'loading' | 'ready' | 'notfound' | 'error'>('loading');
@@ -227,7 +237,15 @@
 				with the “Add to playlist” button.
 			</EmptyState>
 		{:else}
+			{#if selection.count > 0}
+				<SelectionBar {selection}>
+					{#snippet actions()}
+						<SelectionActions {selection} tracks={playlist?.tracks ?? []} onchanged={load} />
+					{/snippet}
+				</SelectionBar>
+			{/if}
 			<PlaylistTracks
+				{selection}
 				tracks={playlist.tracks}
 				onreorder={reorder}
 				onremove={removeTrack}

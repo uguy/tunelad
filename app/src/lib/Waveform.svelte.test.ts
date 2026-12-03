@@ -52,4 +52,108 @@ describe('Waveform', () => {
 
 		expect(onseek).toHaveBeenCalledWith(0.55);
 	});
+
+	const press = (element: Element, key: string) =>
+		element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+
+	it('moves five seconds with the arrows once the duration is known', async () => {
+		const onseek = vi.fn();
+		const screen = await render(Waveform, {
+			peaks: PEAKS,
+			label: 'Reel',
+			progress: 0.5,
+			duration: 200,
+			onseek
+		});
+
+		press(screen.getByRole('slider').element(), 'ArrowRight');
+
+		expect(onseek).toHaveBeenCalledWith(105 / 200);
+	});
+
+	it('jumps to the next and previous Performance with PageDown and PageUp', async () => {
+		const onseek = vi.fn();
+		const screen = await render(Waveform, {
+			peaks: PEAKS,
+			label: 'Reel',
+			progress: 84 / 252,
+			duration: 252,
+			starts: [0, 124],
+			onseek
+		});
+		const slider = screen.getByRole('slider').element();
+
+		press(slider, 'PageDown');
+		expect(onseek).toHaveBeenLastCalledWith(124 / 252);
+
+		press(slider, 'PageUp');
+		expect(onseek).toHaveBeenLastCalledWith(0);
+	});
+
+	it('is named and spoken as given, with its value in seconds', async () => {
+		const screen = await render(Waveform, {
+			peaks: PEAKS,
+			label: 'Reel',
+			name: 'Seek',
+			valuetext: '1:24 of 4:12, tune 1 Drowsy Maggie',
+			progress: 84 / 252,
+			duration: 252
+		});
+
+		const slider = screen.getByRole('slider', { name: 'Seek' });
+		await expect
+			.element(slider)
+			.toHaveAttribute('aria-valuetext', '1:24 of 4:12, tune 1 Drowsy Maggie');
+		await expect.element(slider).toHaveAttribute('aria-valuemax', '252');
+		await expect.element(slider).toHaveAttribute('aria-valuenow', '84');
+	});
+
+	it('marks the start of each Performance with a tick', async () => {
+		const screen = await render(Waveform, {
+			peaks: PEAKS,
+			label: 'Reel',
+			duration: 200,
+			starts: [0, 100]
+		});
+
+		const ticks = screen.container.querySelectorAll('[data-testid="tick"]');
+		expect(ticks).toHaveLength(2);
+		expect((ticks[1] as HTMLElement).style.left).toBe('50%');
+	});
+
+	it('draws the compact variant without reflections, as a thin line without peaks', async () => {
+		const withPeaks = await render(Waveform, { peaks: PEAKS, label: 'Reel', compact: true });
+		// One bar per peak, drawn unplayed and played, and no reflection
+		expect(withPeaks.container.querySelectorAll('rect:not([data-testid])')).toHaveLength(400);
+
+		const without = await render(Waveform, { peaks: null, label: 'Reel', compact: true });
+		await expect.element(without.getByTestId('waveform-placeholder')).toBeVisible();
+	});
+
+	it('seeks while the pointer is dragged', async () => {
+		const onseek = vi.fn();
+		const screen = await render(Waveform, { peaks: PEAKS, label: 'Reel', onseek });
+		const slider = screen.getByRole('slider').element();
+		// A synthetic pointer is not an active one, which the browser would refuse to capture
+		slider.setPointerCapture = () => {};
+		const box = slider.getBoundingClientRect();
+		const at = (x: number, type: string) =>
+			slider.dispatchEvent(
+				new PointerEvent(type, {
+					clientX: box.left + x,
+					clientY: box.top + 5,
+					bubbles: true,
+					pointerId: 1,
+					button: 0
+				})
+			);
+
+		at(box.width * 0.25, 'pointerdown');
+		at(box.width * 0.5, 'pointermove');
+		at(box.width * 0.75, 'pointerup');
+		at(box.width * 0.9, 'pointermove');
+
+		expect(onseek).toHaveBeenCalledTimes(2);
+		expect(onseek.mock.calls[1][0]).toBeCloseTo(0.5, 1);
+	});
 });

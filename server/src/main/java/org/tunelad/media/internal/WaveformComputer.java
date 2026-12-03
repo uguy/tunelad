@@ -58,11 +58,12 @@ public class WaveformComputer {
      */
     public Mono<Void> compute(String key) {
         return store.find(key)
-                .flatMap(media -> extractor.peaks(media.content(0, media.length() - 1))
-                        .flatMap(peaks -> save(key, WaveformStatus.READY, Arrays.stream(peaks).boxed().toList()))
+                .flatMap(media -> extractor.analyse(media.content(0, media.length() - 1))
+                        .flatMap(analysis -> save(key, WaveformStatus.READY, Arrays.stream(analysis.peaks()).boxed().toList(),
+                                (int) Math.round(analysis.durationSeconds())))
                         .onErrorResume(UndecodableAudioException.class, error -> {
                             log.info("No waveform for audio {}: {}", key, error.getMessage());
-                            return save(key, WaveformStatus.FAILED, List.of());
+                            return save(key, WaveformStatus.FAILED, List.of(), null);
                         })
                         .onErrorResume(FfmpegUnavailableException.class, error -> {
                             if (ffmpegMissingReported.compareAndSet(false, true)) {
@@ -79,8 +80,8 @@ public class WaveformComputer {
      * transaction, and module listeners only hear about events published within one. Nothing is announced when no
      * waveform was updated, such as after the audio was deleted.
      */
-    private Mono<Void> save(String key, WaveformStatus status, List<Double> peaks) {
-        return waveforms.complete(key, status, peaks)
+    private Mono<Void> save(String key, WaveformStatus status, List<Double> peaks, Integer durationSeconds) {
+        return waveforms.complete(key, status, peaks, durationSeconds)
                 .filter(updated -> updated > 0)
                 .flatMap(updated -> events.publish(new WaveformComputed(key)))
                 .as(transactionalOperator::transactional);

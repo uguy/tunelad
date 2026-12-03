@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Album page</title>
+
+</head>
+<body>
+
+
+<style>
+body{margin:0;background:#121215;color:#f2f2f4;font-family:Inter,system-ui,sans-serif;font-size:14px}
+*{box-sizing:border-box}
+.top{height:56px;background:#17171b;display:flex;align-items:center;gap:24px;padding:0 24px;flex:none}
+.logo{font-weight:800;font-size:18px;color:#fb923c}
+.nav{display:flex;gap:18px}.nav span{color:#a1a1ab;font-weight:500}.nav .on{color:#f2f2f4;border-bottom:2px solid #ea580c;padding-bottom:2px}
+.srch{flex:1;max-width:420px;height:36px;border-radius:18px;background:#2a2a31;color:#a1a1ab;padding:0 16px;display:flex;align-items:center}
+.avatar{margin-left:auto;width:32px;height:32px;border-radius:16px;background:#c2410c;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.main{flex:1;overflow:hidden}
+.hero{padding:28px 32px 24px;display:flex;gap:24px;align-items:flex-end;background:linear-gradient(180deg,#5a2a10 0%,#2a1a10 70%,#121215 100%)}
+.cover{width:200px;height:200px;border-radius:6px;background:linear-gradient(135deg,#65a30d,#ea580c 60%,#3a2415);box-shadow:0 8px 28px rgba(0,0,0,.5);flex:none}
+.muted{color:#a1a1ab}.ink-acc{color:#fb923c}
+.hero .muted{color:#d4c4b8}
+.pbtn{width:52px;height:52px;border-radius:26px;background:#ea580c;display:flex;align-items:center;justify-content:center}
+.btnq{height:36px;border:1px solid #2f2f37;background:#1d1d22;border-radius:18px;padding:0 16px;display:inline-flex;align-items:center;color:#f2f2f4;font-weight:500}
+.tool{display:flex;gap:12px;align-items:center;padding:16px 32px 8px}
+.list{padding:0 32px}
+.hd,.tr{display:grid;grid-template-columns:32px minmax(0,1fr) 230px 56px 110px;gap:16px;align-items:center;padding:0 12px}
+.hd{height:30px;color:#a1a1ab;border-bottom:1px solid #2f2f37;font-size:13px;margin-bottom:4px}
+.tr{height:52px;border-radius:6px}
+.tr.hover{background:#1d1d22}
+.num{color:#a1a1ab;text-align:center;font-variant-numeric:tabular-nums}
+.ttl{font-size:15px;font-weight:500}
+.sub{font-size:13px;color:#a1a1ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tn{font-size:13px;color:#fb923c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tn b{color:#a1a1ab;font-weight:400}
+.act{display:flex;gap:12px;justify-content:flex-end;color:#a1a1ab;font-size:15px;align-items:center}
+.net{border:1px solid #c2410c;color:#fb923c;border-radius:18px;height:36px;padding:0 16px;display:inline-flex;align-items:center;font-weight:600}.found{font-size:11px;font-weight:600;color:#fb923c;background:#3a2415;border-radius:9px;padding:1px 8px;margin-left:8px}.banner{margin:0 32px 10px;padding:10px 14px;background:#3a2415;border:1px solid #c2410c;border-radius:8px;font-size:13px}.ghost{border:1px dashed #2f2f37;background:transparent}
+.attach{border:1px solid #c2410c;color:#fb923c;border-radius:14px;padding:3px 12px;font-size:12px;font-weight:600}
+.pl{height:72px;background:#17171b;border-top:1px solid #2f2f37;display:flex;align-items:center;padding:0 24px;gap:16px;flex:none}
+.bar{flex:1;height:4px;background:#36363e;border-radius:2px;max-width:520px}.bar i{display:block;width:0;height:4px;background:#ea580c}
+</style>
+
+<div style="width:1200px;height:760px;display:flex;flex-direction:column;background:#121215">
+  <div class="top"><span class="logo">Tune Lad</span><div class="nav"><span>Tracks</span><span>Tunes</span><span>Sets</span><span class="on">Albums</span></div><div class="srch">Search tracks, tunes, artists…</div><div class="avatar">U</div></div>
+  <div class="main">
+    <div class="hero">
+      <div class="cover"></div>
+      <div style="padding-bottom:4px"><div style="font-size:13px">Album</div><h1 style="margin:2px 0 10px;font-size:64px;font-weight:900;letter-spacing:-1px;line-height:1">Arc</h1>
+      <div style="font-size:14px"><b>Michael McGoldrick</b> <span class="muted">· 2018 · 11 tracks, 47 min · 2 without audio</span></div></div>
+    </div>
+    <div class="tool">
+      <div class="pbtn"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></div>
+      <span class="btnq">Shuffle</span><span class="btnq">Edit album</span><span class="btnq">Add tracks</span><span class="net">Search the net</span>
+      <span class="muted" style="margin-left:auto">Tunes shown on rows  ·  <span class="ink-acc">On</span></span>
+    </div>
+    <div class="banner"><b>Found 8 tracks, 6 with tunes.</b> Tracks from <b>thesession</b>, tunes from <b>irishtune</b>. thesession.org could not be reached for the cover.</div>
+    <div class="list">
+      <div class="hd"><span class="num">#</span><span>Title</span><span>Tunes</span><span style="text-align:right">Time</span><span></span></div>
+      <div class="tr hover"><span class="num">1</span><div><div class="ttl">Five and Drive</div><div class="sub">Michael McGoldrick</div></div><span class="tn">Five and Drive <b>jig</b></span><span class="num">3:41</span><span class="act"><span>♡</span><span>•••</span></span></div>
+      <div class="tr"><span class="num">2</span><div><div class="ttl">Wassalou River</div><div class="sub">Michael McGoldrick</div></div><span class="tn">Wassalou River <b>reel</b></span><span class="num">4:12</span><span class="act"><span>♡</span><span>•••</span></span></div>
+      <div class="tr"><span class="num">3</span><div><div class="ttl">Trip to Nova Scotia</div><div class="sub">Michael McGoldrick</div></div><span class="tn">Trip to Nova Scotia <b>jig</b> · Red Haired Boy <b>reel</b></span><span class="num">4:50</span><span class="act"><span>♡</span><span>•••</span></span></div>
+      <div class="tr"><span class="num">4</span><div><div class="ttl">Miss Catherine McGoldrick's Jigs</div><div class="sub">Michael McGoldrick</div></div><span class="tn">Miss Catherine McGoldrick's <b>jig</b></span><span class="num">4:09</span><span class="act"><span>♡</span><span>•••</span></span></div>
+      <div class="tr ghost"><span class="num">5</span><div><div class="ttl" style="color:#a1a1ab">The Soaring Eagle</div><div class="sub">No audio yet</div></div><span class="tn">The Soaring Eagle <b>reel</b></span><span class="num">—</span><span class="act"><span class="attach">Attach audio</span></span></div>
+      <div class="tr"><span class="num">6</span><div><div class="ttl">Angel Meadow</div><div class="sub">Michael McGoldrick</div></div><span class="tn">Angel Meadow <b>slide</b></span><span class="num">3:55</span><span class="act"><span>♡</span><span>•••</span></span></div>
+      <div class="tr ghost"><span class="num">7</span><div><div class="ttl" style="color:#a1a1ab">Tir na nÓg</div><div class="sub">No audio yet</div></div><span class="tn">—</span><span class="num">—</span><span class="act"><span class="attach">Attach audio</span></span></div>
+    </div>
+  </div>
+  <div class="pl"><div style="width:48px;height:48px;border-radius:4px;background:linear-gradient(135deg,#65a30d,#ea580c)"></div><div style="width:240px"><div class="ttl" style="font-size:14px">Five and Drive</div><div class="sub">Michael McGoldrick · Arc</div></div><div class="pbtn" style="width:40px;height:40px"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></div><div class="bar"><i></i></div></div>
+</div>
+
+
+</body>
+</html>

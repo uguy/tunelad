@@ -14,7 +14,7 @@ import java.util.List;
 @Component
 class SearchTracks {
 
-    private static final String COLUMNS = "id, title, description, artist, album, format, owner_id, owner_display_name, catalogue, album_id, album_position";
+    private static final String COLUMNS = "id, title, description, artist, artist_id, album, format, owner_id, owner_display_name, catalogue, album_id, album_position";
 
     private final DatabaseClient client;
 
@@ -34,18 +34,19 @@ class SearchTracks {
     Mono<Void> save(SearchTrack track, Instant createdAt) {
         var owner = track.owner();
         var spec = client.sql("""
-                INSERT INTO search_tracks (id, title, description, artist, album, format, owner_id, owner_display_name,
+                INSERT INTO search_tracks (id, title, description, artist, artist_id, album, format, owner_id, owner_display_name,
                     catalogue, album_id, album_position, created_at)
-                VALUES (:id, :title, :description, :artist, :album, :format, :ownerId, :ownerDisplayName,
+                VALUES (:id, :title, :description, :artist, :artistId, :album, :format, :ownerId, :ownerDisplayName,
                     :catalogue, :albumId, :albumPosition, coalesce(:createdAt, clock_timestamp()))
                 ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description,
-                    artist = EXCLUDED.artist, album = EXCLUDED.album, format = EXCLUDED.format,
+                    artist = EXCLUDED.artist, artist_id = EXCLUDED.artist_id, album = EXCLUDED.album, format = EXCLUDED.format,
                     owner_id = EXCLUDED.owner_id, owner_display_name = EXCLUDED.owner_display_name, catalogue = EXCLUDED.catalogue,
                     album_id = EXCLUDED.album_id, album_position = EXCLUDED.album_position""")
                 .bind("id", track.id()).bind("catalogue", track.catalogue());
         spec = bind(spec, "title", track.title());
         spec = bind(spec, "description", track.description());
         spec = bind(spec, "artist", track.artist());
+        spec = bind(spec, "artistId", track.artistId());
         spec = bind(spec, "album", track.album());
         spec = bind(spec, "format", track.format() == null ? null : track.format().name());
         spec = bind(spec, "ownerId", owner == null ? null : owner.id());
@@ -55,6 +56,14 @@ class SearchTracks {
         spec = track.albumPosition() == null ? spec.bindNull("albumPosition", Integer.class)
                 : spec.bind("albumPosition", track.albumPosition());
         return spec.then();
+    }
+
+    /** Gives the Artist's Tracks its new name; emits the ids of the copies that changed. */
+    Flux<String> renameArtist(String artistId, String name) {
+        return client.sql("UPDATE search_tracks SET artist = :name WHERE artist_id = :artistId AND artist IS DISTINCT FROM :name RETURNING id")
+                .bind("name", name).bind("artistId", artistId)
+                .map(row -> row.get("id", String.class))
+                .all();
     }
 
     Mono<Void> saveAll(List<SearchTrack> tracks) {
@@ -126,7 +135,7 @@ class SearchTracks {
         var ownerId = row.get("owner_id", String.class);
         var ownerName = row.get("owner_display_name", String.class);
         return new SearchTrack(row.get("id", String.class), row.get("title", String.class),
-                row.get("description", String.class), row.get("artist", String.class),
+                row.get("description", String.class), row.get("artist", String.class), row.get("artist_id", String.class),
                 row.get("album", String.class), format == null ? null : TrackFormat.valueOf(format),
                 ownerId == null && ownerName == null ? null : new TrackOwner(ownerId, ownerName),
                 Boolean.TRUE.equals(row.get("catalogue", Boolean.class)), row.get("album_id", String.class),

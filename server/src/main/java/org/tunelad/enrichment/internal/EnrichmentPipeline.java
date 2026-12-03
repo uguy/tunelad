@@ -68,7 +68,7 @@ class EnrichmentPipeline {
     }
 
     /** The sources whose id is configured, in the configured order; an unknown id is logged and ignored. */
-    private static List<EnrichmentSource> ordered(List<EnrichmentSource> available, List<String> ids) {
+    static List<EnrichmentSource> ordered(List<EnrichmentSource> available, List<String> ids) {
         Map<String, EnrichmentSource> byId = available.stream()
                 .collect(Collectors.toMap(EnrichmentSource::id, Function.identity(), (first, second) -> first));
         return new LinkedHashSet<>(ids).stream().map(String::strip).filter(id -> {
@@ -98,11 +98,19 @@ class EnrichmentPipeline {
         if (track.sessionRecording() || track.albumId() == null || title == null || title.isBlank()) {
             return Mono.empty();
         }
-        return firstAnswer(source -> source.findAlbum(track.artist(), title), finding -> !finding.isEmpty())
+        return fillAlbum(track.albumId(), track.artist(), title, true, new Run());
+    }
+
+    /**
+     * Asks the sources for the Album's release date and cover and stores what the first to answer found, under the rules
+     * of {@code FillAlbum}; with {@code announce} false the caller announces the Album once itself.
+     */
+    Mono<Void> fillAlbum(String albumId, String artist, String title, boolean announce, Run run) {
+        return firstAnswer(source -> source.findAlbum(artist, title), finding -> !finding.isEmpty(), run)
                 // The date is stored first: the Album it answers with says whether its cover may be replaced
-                .flatMap(answer -> tracks.execute(new FillAlbum(track.albumId(), null, null, null, answer.finding().releaseDate(),
-                                answer.source().id(), outranked(answer.source())))
-                        .flatMap(album -> cover(album, answer)))
+                .flatMap(answer -> tracks.execute(new FillAlbum(albumId, null, null, null, answer.finding().releaseDate(),
+                                answer.source().id(), outranked(answer.source())).announced(announce))
+                        .flatMap(album -> cover(album, answer, announce)))
                 .then();
     }
 
@@ -112,7 +120,7 @@ class EnrichmentPipeline {
      * found, is neither downloaded nor overwritten. A cover that cannot be copied is left out, the Album keeps what
      * it has.
      */
-    private Mono<Void> cover(AlbumDTO album, Answer<AlbumFinding> answer) {
+    private Mono<Void> cover(AlbumDTO album, Answer<AlbumFinding> answer, boolean announce) {
         var cover = answer.finding().cover();
         var outranked = outranked(answer.source());
         var replaceable = album.coverUrl() == null || (album.coverSource() != null && outranked.contains(album.coverSource()));
@@ -122,7 +130,7 @@ class EnrichmentPipeline {
         return covers.fetch(cover)
                 .flatMap(image -> coverStore.store(album.id(), image.bytes(), image.contentType())
                         .then(Mono.defer(() -> tracks.execute(new FillAlbum(album.id(), null, null, APP_COVER.formatted(album.id()), null,
-                                answer.source().id(), outranked)))))
+                                answer.source().id(), outranked).announced(announce)))))
                 .then();
     }
 
@@ -181,25 +189,41 @@ class EnrichmentPipeline {
         return tune.author() == null || tune.author().isBlank() || tune.abc() == null || tune.abc().isBlank();
     }
 
-    private record Answer<T>(EnrichmentSource source, T finding) {
+    record Answer<T>(EnrichmentSource source, T finding) {
     }
 
     /** The first non-empty answer, asking the sources one after the other and only until one answers. */
     private <T> Mono<Answer<T>> firstAnswer(Function<EnrichmentSource, Mono<T>> lookup, Predicate<T> nonEmpty) {
+        return firstAnswer(lookup, nonEmpty, new Run());
+    }
+
+    /** Like {@link #firstAnswer(Function, Predicate)}, telling the run which sources are asked and which failed. */
+    <T> Mono<Answer<T>> firstAnswer(Function<EnrichmentSource, Mono<T>> lookup, Predicate<T> nonEmpty, Run run) {
         return Flux.fromIterable(sources)
-                .concatMap(source -> Mono.defer(() -> lookup.apply(source))
-                        .timeout(timeout)
-                        .filter(nonEmpty)
-                        .map(finding -> new Answer<>(source, finding))
-                        .onErrorResume(error -> {
-                            log.warn("Enrichment source '{}' skipped: {}", source.id(), error.toString());
-                            return Mono.empty();
-                        }))
+                .concatMap(source -> ask(source, lookup, run).filter(nonEmpty).map(finding -> new Answer<>(source, finding)))
                 .next();
     }
 
+    /** One lookup of one source, within the timeout; a source that fails is skipped (logged, reported to the run). */
+    <T> Mono<T> ask(EnrichmentSource source, Function<EnrichmentSource, Mono<T>> lookup, Run run) {
+        return Mono.defer(() -> lookup.apply(source))
+                .doOnSubscribe(subscription -> run.started(source.id()))
+                .timeout(timeout)
+                .doOnSuccess(finding -> run.finished(source.id()))
+                .onErrorResume(error -> {
+                    log.warn("Enrichment source '{}' skipped: {}", source.id(), error.toString());
+                    run.failed(source.id());
+                    return Mono.empty();
+                });
+    }
+
+    /** The configured sources, in order. */
+    List<EnrichmentSource> sources() {
+        return sources;
+    }
+
     /** The ids of the sources after this one: what this one finds may replace what they found. */
-    private java.util.Set<String> outranked(EnrichmentSource source) {
+    java.util.Set<String> outranked(EnrichmentSource source) {
         return sources.subList(sources.indexOf(source) + 1, sources.size()).stream()
                 .map(EnrichmentSource::id).collect(Collectors.toSet());
     }
