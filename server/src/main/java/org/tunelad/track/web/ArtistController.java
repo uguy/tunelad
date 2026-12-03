@@ -86,6 +86,20 @@ public class ArtistController {
         }
     }
 
+    @Schema(description = "The new bands of a musician")
+    public record BandsEdit(
+            @ArraySchema(arraySchema = @Schema(description = "The bands, each with the years of the membership; a name is matched like an artist name "
+                    + "and created on first use", example = "[{\"name\": \"Lúnasa\", \"from\": 2003, \"until\": 2008}, {\"name\": \"Capercaillie\"}]"))
+            List<BandEdit> bands) {
+    }
+
+    @Schema(description = "A band a musician belongs to, with the years of the membership")
+    public record BandEdit(
+            @Schema(description = "The band's name", requiredMode = Schema.RequiredMode.REQUIRED, example = "Lúnasa") String name,
+            @Schema(description = "The year the membership started", nullable = true, example = "2003") Integer from,
+            @Schema(description = "The year it ended; not before `from`", nullable = true, example = "2008") Integer until) {
+    }
+
     @Schema(description = "The details of an artist; every field that is absent or blank is cleared")
     public record ProfileEdit(
             @Schema(description = "Where the artist is from", nullable = true, example = "Manchester") String origin,
@@ -201,7 +215,7 @@ public class ArtistController {
     @PutMapping(value = "{id}/members", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Replace the members of a band",
             description = "Each member is a name or an object `{name, from, until}` with optional years; a name is matched ignoring case and surrounding whitespace and created on first use; every member becomes a musician. "
-                    + "Blank names are ignored and duplicates count once. Any account may do it.",
+                    + "Blank names are ignored and duplicates count once. Any account may do it; a musician's bands are set from its side by `PUT /api/artists/{id}/bands`.",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Members replaced", content = @Content(schema = @Schema(implementation = ArtistDTO.class))),
@@ -216,6 +230,29 @@ public class ArtistController {
         return authenticated().then(Mono.defer(() -> service.replaceMembers(id, edit.members() == null ? List.of()
                 : edit.members().stream().map(member -> member == null ? null
                         : new ArtistService.MemberInput(member.name(), member.from(), member.until())).toList())));
+    }
+
+    @PutMapping(value = "{id}/bands", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Replace the bands of a musician",
+            description = "The musician's side of `PUT /api/artists/{id}/members`: the list replaces every band the artist belongs to (an empty list leaves none), "
+                    + "each `{name, from, until}` with optional years. A name is matched ignoring case and surrounding whitespace and created on first use; "
+                    + "every band named becomes a band, and an unclassified artist becomes a musician once it has a band. "
+                    + "The other members of those bands stay, and the years of a membership kept are replaced. Blank names are ignored and duplicates count once. "
+                    + "The artist and each band it joins, leaves or whose years change are announced to live clients. Any account may do it.",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Bands replaced; the artist lists them", content = @Content(schema = @Schema(implementation = ArtistDTO.class))),
+            @ApiResponse(responseCode = "400", description = "The artist is named among its own bands, or a year is invalid or an `until` is before its `from`", content = @Content),
+            @ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Browser session request without a valid CSRF token", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Artist not found", content = @Content),
+            @ApiResponse(responseCode = "409", description = "The artist is a band, or a name is that of a musician", content = @Content)
+    })
+    public Mono<ArtistDTO> setBands(@Parameter(description = "Artist ID of the musician", required = true) @PathVariable String id,
+                                    @RequestBody BandsEdit edit) {
+        return authenticated().then(Mono.defer(() -> service.replaceBands(id, edit.bands() == null ? List.of()
+                : edit.bands().stream().map(band -> band == null ? null
+                        : new ArtistService.BandInput(band.name(), band.from(), band.until())).toList())));
     }
 
     @PutMapping(value = "{id}/profile", consumes = MediaType.APPLICATION_JSON_VALUE)

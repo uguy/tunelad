@@ -630,7 +630,7 @@ The Artist page at `/artists/{id}` SHALL show the photo (initials when there is 
 - **THEN** the page shows "Members" listing them, each linking to its page
 
 ### Requirement: Edit an Artist's details in a dialog
-"Edit details" SHALL open a dialog with photo (change and remove), name, kind (unclassified, Musician, Band), origin, active since, instruments (added and removed one at a time), bio, website and the bands (or members, each with optional from and until years). Saving SHALL send the name when it changed (`PUT /api/artists/{id}/name`), the kind, details and members and show the result. A refusal (409 on the name or the kind, 400 on a field) SHALL be shown at the field with the dialog kept open.
+"Edit details" SHALL open a dialog with photo (change and remove), name, kind (unclassified, Musician, Band), origin, active since, instruments (added and removed one at a time), bio, website and the bands or members (each with optional years). Saving SHALL send the changed name (`/name`), the kind, the details, and a Musician's bands (`PUT /api/artists/{id}/bands`) or a Band's members (`/members`). A refusal (409 or 400) SHALL be shown at its field with the dialog kept open.
 
 #### Scenario: Save
 - **GIVEN** alice opens the dialog on an Artist
@@ -644,6 +644,12 @@ The Artist page at `/artists/{id}` SHALL show the photo (initials when there is 
 #### Scenario: Photo and years
 - **WHEN** alice chooses a photo, sets a Band member's years 2003 and 2008, and saves
 - **THEN** the photo is sent with `PUT /api/artists/{id}/photo`, the years with the members call, and the page shows both
+
+#### Scenario: A Musician's bands
+- **GIVEN** alice opens the dialog on the Musician "Michael McGoldrick"
+- **WHEN** she adds the band "Lúnasa" with the years 2003 and 2008, removes "Flook", and saves
+- **THEN** `PUT /api/artists/{id}/bands` is sent with `{"bands": [{"name": "Lúnasa", "from": 2003, "until": 2008}]}` and the page shows "Member of" "Lúnasa"
+- **AND** a 409 or 400 answer is shown at the bands field with the dialog kept open
 
 #### Scenario: Kind refused
 - **GIVEN** a Band with members
@@ -686,6 +692,51 @@ Any Account SHALL be able to rename an Artist with `PUT /api/artists/{id}/name` 
 - **WHEN** alice sends `PUT /api/artists/{id}` with `{"kind": null}`
 - **THEN** the Artist is unclassified and keeps its name
 - **AND** a rename leaves the kind as it is
+
+### Requirement: Set a Musician's Bands
+Any Account SHALL be able to replace the Bands an Artist belongs to with `PUT /api/artists/{id}/bands` and `{bands: [{name, from, until}]}`, mirroring `/members`: an empty list leaves none, a Band left keeps its other members, names are matched, created and validated like members and become Bands, and an unclassified Artist becomes a Musician. Memberships SHALL be declared. The Artist and each Band whose members changed SHALL be announced once as `ArtistChanged` with origin `ACCOUNT`.
+
+#### Scenario: Set bands with years
+- **GIVEN** alice is logged in, the Musician "Michael McGoldrick" is a member of "Flook", and the Band "Lúnasa" has the member "Kevin Crawford"
+- **WHEN** she sends `PUT /api/artists/{id}/bands` with `[{"name": " lúnasa ", "from": 2003, "until": 2008}, {"name": "Capercaillie"}]`
+- **THEN** the answer is 200 and `GET /api/artists/{id}` lists the bands "Capercaillie" and "Lúnasa" 2003 to 2008
+- **AND** `GET` of "Lúnasa" lists the members "Kevin Crawford" and "Michael McGoldrick" 2003 to 2008, and "Flook" no longer lists him
+
+#### Scenario: A new band is created
+- **GIVEN** no Artist is named "Capercaillie"
+- **WHEN** alice names "Capercaillie" among a Musician's bands
+- **THEN** the Artist "Capercaillie" exists as a Band whose kind is declared, with the Musician as member
+
+#### Scenario: The Musician and its Bands are announced
+- **WHEN** alice sets the bands of "Michael McGoldrick" from "Flook" and "Lúnasa" 2003 to 2008 to "Lúnasa" 2003 to 2008 and "Capercaillie"
+- **THEN** `ArtistChanged` with origin `ACCOUNT` is published once for "Michael McGoldrick", "Flook" and "Capercaillie"
+- **AND** not for "Lúnasa", whose members did not change
+
+#### Scenario: An empty list leaves no band
+- **WHEN** alice sends an empty list for a Musician in "Lúnasa"
+- **THEN** the Musician has no band and "Lúnasa" keeps its other members
+
+#### Scenario: A Band has no bands
+- **GIVEN** the Band "Lúnasa"
+- **WHEN** alice sends `PUT /api/artists/{id}/bands` for it
+- **THEN** the answer is 409
+
+#### Scenario: A Musician is not a band
+- **GIVEN** the Musician "Kevin Crawford"
+- **WHEN** alice names "Kevin Crawford" among another Musician's bands
+- **THEN** the answer is 409 and nothing is stored
+
+#### Scenario: Its own name
+- **WHEN** alice names "michael mcgoldrick" among the bands of "Michael McGoldrick"
+- **THEN** the answer is 400
+
+#### Scenario: Bad years
+- **WHEN** alice sends a band with the years 2008 to 2003, or a year that is not one
+- **THEN** the answer is 400 with the message a Band's members get, and the bands are unchanged
+
+#### Scenario: Unknown Artist or no Account
+- **WHEN** the request names no Artist, or is sent without an Account
+- **THEN** the answer is 404, or 401
 
 ## MODIFIED Requirements
 

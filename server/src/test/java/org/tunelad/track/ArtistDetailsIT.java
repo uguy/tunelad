@@ -312,6 +312,56 @@ class ArtistDetailsIT extends AbstractApiTest {
                         org.assertj.core.groups.Tuple.tuple("Trevor Hutchinson", null, null));
     }
 
+    // --- Set a Musician's Bands -----------------------------------------------------------------
+
+    private WebTestClient.ResponseSpec setBands(String id, String token, Object... bands) {
+        return put("/api/artists/{id}/bands", Map.of("bands", List.of(bands)), token, id);
+    }
+
+    @Test
+    void set_a_musicians_bands_from_its_side() {
+        var mcgoldrick = artist("Michael McGoldrick");
+        var lunasa = band("Lúnasa");
+        setMembers(lunasa, "Kevin Crawford").expectStatus().isOk();
+        var flook = band("Flook");
+        setMembers(flook, "Michael McGoldrick").expectStatus().isOk();
+        recorded.clear();
+
+        var body = setBands(mcgoldrick, UPLOADER_TOKEN, Map.of("name", " lúnasa ", "from", 2003, "until", 2008), Map.of("name", "Capercaillie"))
+                .expectStatus().isOk().expectBody(ArtistDTO.class).returnResult().getResponseBody();
+
+        assertThat(body.kind()).isEqualTo(ArtistKind.MUSICIAN);
+        assertThat(get(mcgoldrick).bands()).extracting(ArtistDTO.Ref::name, ArtistDTO.Ref::from, ArtistDTO.Ref::until)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Capercaillie", null, null),
+                        org.assertj.core.groups.Tuple.tuple("Lúnasa", 2003, 2008));
+        // The Band keeps its other members and lists the Musician with the years
+        assertThat(get(lunasa).members()).extracting(ArtistDTO.Ref::name, ArtistDTO.Ref::from, ArtistDTO.Ref::until)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Kevin Crawford", null, null),
+                        org.assertj.core.groups.Tuple.tuple("Michael McGoldrick", 2003, 2008));
+        assertThat(get(flook).members()).isEmpty();
+        var capercaillie = get(body.bands().getFirst().id());
+        assertThat(capercaillie.kind()).isEqualTo(ArtistKind.BAND);
+        assertThat(capercaillie.kindSource()).isEqualTo("declared");
+        assertThat(recorded.artistChanges()).allSatisfy(changed -> assertThat(changed.origin()).isEqualTo(org.tunelad.infrastructure.Origin.ACCOUNT))
+                .extracting(changed -> changed.artistId())
+                .containsExactlyInAnyOrder(mcgoldrick, lunasa, capercaillie.id(), flook);
+
+        // Refusals change nothing
+        setBands(lunasa, UPLOADER_TOKEN, Map.of("name", "Altan")).expectStatus().isEqualTo(409);
+        setBands(mcgoldrick, UPLOADER_TOKEN, Map.of("name", "Kevin Crawford")).expectStatus().isEqualTo(409);
+        setBands(mcgoldrick, UPLOADER_TOKEN, Map.of("name", "michael mcgoldrick")).expectStatus().isBadRequest();
+        setBands(mcgoldrick, UPLOADER_TOKEN, Map.of("name", "Flook", "from", 2008, "until", 2003)).expectStatus().isBadRequest();
+        setBands(mcgoldrick, null, Map.of("name", "Flook")).expectStatus().isUnauthorized();
+        setBands("no-such-artist", UPLOADER_TOKEN, Map.of("name", "Flook")).expectStatus().isNotFound();
+        assertThat(get(mcgoldrick).bands()).extracting(ArtistDTO.Ref::name).containsExactly("Capercaillie", "Lúnasa");
+        assertThat(db.sql("SELECT count(*) AS n FROM track_artists WHERE lower(name) = 'altan'").map(row -> row.get("n", Long.class)).one().block()).isZero();
+
+        // An empty list leaves no Band
+        setBands(mcgoldrick, UPLOADER_TOKEN).expectStatus().isOk();
+        assertThat(get(mcgoldrick).bands()).isEmpty();
+        assertThat(get(lunasa).members()).extracting(ArtistDTO.Ref::name).containsExactly("Kevin Crawford");
+    }
+
     // --- The Artist shows its details and counts -------------------------------------------------
 
     @Test

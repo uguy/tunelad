@@ -67,6 +67,13 @@ public interface Artists {
 	/** Replaces the members of a Band, declared by an Account with their years, and makes each of them a Musician. */
 	Mono<Void> replaceMembers(String bandId, List<Member> members);
 
+	/**
+	 * Replaces the Bands a Musician belongs to, each declared by an Account with the years of the membership (a
+	 * {@link Member} whose id is the Band's), and leaves the other members of those Bands as they are. When there is at
+	 * least one Band, each of them becomes a Band and the Artist a Musician, declared unless already classified.
+	 */
+	Mono<Void> replaceBands(String musicianId, List<Member> bands);
+
 	/** The members of a Band, ordered by name, with their years. */
 	Flux<Membership> memberships(String bandId);
 

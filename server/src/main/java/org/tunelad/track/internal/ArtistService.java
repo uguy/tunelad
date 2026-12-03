@@ -28,11 +28,13 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Year;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * The rules of Artist kinds: only a Band has members, its members are Musicians, a Band is nobody's member, and
@@ -268,6 +270,64 @@ public class ArtistService {
     }
 
     /**
+     * Replaces the Bands a Musician belongs to by the Artists of these names, with the years of each membership, as an
+     * Account declares them: a name is matched like an Artist's and created on first use, and becomes a Band; an
+     * unclassified Artist becomes a Musician once it has a Band. The other members of those Bands stay. Fails with 409
+     * when the Artist is a Band or a name is a Musician's, and with 400 for the Artist's own name, an invalid year or one
+     * whose end is before its start. Announces the Artist, then each Band it joined, left or whose years changed, once.
+     */
+    @ReactiveTransactional
+    public Mono<ArtistDTO> replaceBands(String id, List<BandInput> inputs) {
+        return existing(id).flatMap(musician -> {
+            if (musician.kind() == ArtistKind.BAND) {
+                return Mono.error(conflict("A band belongs to no band."));
+            }
+            var distinct = new LinkedHashMap<String, BandInput>();
+            for (var input : inputs == null ? List.<BandInput>of() : inputs) {
+                if (input != null && input.name() != null && !input.name().isBlank()) {
+                    var years = years(input.from(), input.until());
+                    if (years != null) {
+                        return Mono.error(new BadRequestException(years));
+                    }
+                    distinct.putIfAbsent(memberNameKey(input.name()), input);
+                }
+            }
+            if (distinct.containsKey(memberNameKey(musician.name()))) {
+                return Mono.error(new BadRequestException("An artist cannot be its own band."));
+            }
+            // Each Band is announced below, once, with its members: no announcement on creation
+            var bands = Flux.fromIterable(distinct.values())
+                    .concatMap(input -> artists.findOrCreate(input.name())
+                            .map(band -> new Artists.Member(band.id(), input.from(), input.until())))
+                    .collectList();
+            return artists.bandMemberships(id).collectList()
+                    .flatMap(before -> bands
+                            // Only a Band has members: check the kinds as stored
+                            .flatMap(after -> artists.findAllById(after.stream().map(Artists.Member::id).toList())
+                                    .any(band -> band.kind() == ArtistKind.MUSICIAN)
+                                    .flatMap(hasMusician -> hasMusician
+                                            ? Mono.<List<String>>error(conflict("A musician cannot be a band."))
+                                            : artists.replaceBands(id, after).thenReturn(changedBands(before, after)))))
+                    .flatMap(changed -> toDto(musician).flatMap(dto -> announce(dto, Origin.ACCOUNT))
+                            .flatMap(dto -> Flux.fromIterable(changed)
+                                    .concatMap(bandId -> artists.find(bandId).flatMap(this::toDto).flatMap(band -> announce(band, Origin.ACCOUNT)))
+                                    .then(Mono.just(dto))));
+        });
+    }
+
+    /** The ids of the Bands joined, left or whose years changed, from the memberships before to the Bands after, each once. */
+    private static List<String> changedBands(List<Membership> before, List<Artists.Member> after) {
+        var was = new LinkedHashMap<String, Artists.Member>();
+        before.forEach(membership -> was.put(membership.artist().id(),
+                new Artists.Member(membership.artist().id(), membership.from(), membership.until())));
+        var changed = new LinkedHashSet<String>();
+        after.stream().filter(band -> !band.equals(was.get(band.id()))).forEach(band -> changed.add(band.id()));
+        var kept = after.stream().map(Artists.Member::id).collect(Collectors.toSet());
+        was.keySet().stream().filter(bandId -> !kept.contains(bandId)).forEach(changed::add);
+        return List.copyOf(changed);
+    }
+
+    /**
      * Replaces the details of the Artist by these, all declared by an Account; a blank or absent one clears it. Fails
      * with 400 for a year out of range or a website that is not an http or https URL.
      */
@@ -311,6 +371,10 @@ public class ArtistService {
 
     /** A Band member by name, with the years of the membership when known. */
     public record MemberInput(String name, Integer from, Integer until) {
+    }
+
+    /** A Band a Musician belongs to, by name, with the years of the membership when known. */
+    public record BandInput(String name, Integer from, Integer until) {
     }
 
     /**

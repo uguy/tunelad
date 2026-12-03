@@ -207,6 +207,30 @@ class DbArtists implements Artists {
     }
 
     @Override
+    public Mono<Void> replaceBands(String musicianId, List<Member> bands) {
+        var delete = client.sql("DELETE FROM track_band_members WHERE musician_id = :id").bind("id", musicianId).then();
+        if (bands.isEmpty()) {
+            return delete;
+        }
+        // A NULL source: the membership is declared, so a Source's members do not replace the Band's any more
+        var insert = Flux.fromIterable(bands)
+                .concatMap(band -> {
+                    var spec = client.sql("INSERT INTO track_band_members (band_id, musician_id, member_from, member_until) VALUES (:band, :member, :from, :until)")
+                            .bind("band", band.id()).bind("member", musicianId);
+                    spec = band.from() == null ? spec.bindNull("from", Integer.class) : spec.bind("from", band.from());
+                    spec = band.until() == null ? spec.bindNull("until", Integer.class) : spec.bind("until", band.until());
+                    return spec.then();
+                })
+                .then();
+        // Each Band named becomes one and the Artist a Musician, declared unless already classified (as replaceMembers does)
+        var classifyBands = client.sql("UPDATE track_artists SET kind = 'band', kind_source = CASE WHEN kind IS NULL THEN NULL ELSE kind_source END WHERE id IN (:ids)")
+                .bind("ids", bands.stream().map(Member::id).toList()).then();
+        var classifyMusician = client.sql("UPDATE track_artists SET kind = 'musician', kind_source = CASE WHEN kind IS NULL THEN NULL ELSE kind_source END WHERE id = :id")
+                .bind("id", musicianId).then();
+        return delete.then(insert).then(classifyBands).then(classifyMusician);
+    }
+
+    @Override
     public Mono<Boolean> fillKind(String id, ArtistKind kind, String source, Collection<String> outranks) {
         var replaceable = outranks.isEmpty() ? "" : " OR kind_source IN (:outranks)";
         var spec = client.sql("UPDATE track_artists SET kind = :kind, kind_source = :source WHERE id = :id AND (kind IS NULL" + replaceable + ")")
