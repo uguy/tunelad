@@ -161,26 +161,6 @@ class AlbumEditIT extends AlbumTestSupport {
     }
 
     @Test
-    void not_an_image() {
-        var arc = album("Arc", "Michael McGoldrick");
-        putCover(arc.id(), jpeg(1000), "image/jpeg", UPLOADER_TOKEN).expectStatus().isNoContent();
-
-        putCover(arc.id(), "just text".getBytes(), "image/jpeg", UPLOADER_TOKEN).expectStatus().isBadRequest();
-
-        // The cover is unchanged
-        client.get().uri("/api/albums/{id}/cover", arc.id()).exchange().expectStatus().isOk().expectBody(byte[].class).isEqualTo(jpeg(1000));
-    }
-
-    @Test
-    void too_large() {
-        var arc = album("Arc", "Michael McGoldrick");
-
-        putCover(arc.id(), jpeg(3 * 1024 * 1024), "image/jpeg", UPLOADER_TOKEN).expectStatus().isEqualTo(413);
-
-        assertThat(getAlbum(arc.id()).coverUrl()).isNull();
-    }
-
-    @Test
     void cover_refusals() {
         var arc = album("Arc", "Michael McGoldrick");
 

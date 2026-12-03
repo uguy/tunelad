@@ -4,7 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
-import org.tunelad.AbstractApiTest;
+import org.tunelad.enrichment.internal.OnRequestIT;
 import org.tunelad.TestTokens;
 import org.tunelad.track.internal.TestAlbumDumpConfiguration.TestAlbumDump;
 import reactor.core.publisher.Flux;
@@ -15,8 +15,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** "Bulk import": with the background enrichment on, an Albums dump import causes no search (none is even claimed). */
+// The same configuration as AutomaticEnrichmentIT, so that both share one application context
 @TestPropertySource(properties = "tunelad.enrichment.automatic=true")
-class AlbumDumpImportAutomaticIT extends AbstractApiTest {
+class AlbumDumpImportAutomaticIT extends OnRequestIT {
 
 	@Autowired
 	AlbumDumpImport dumpImport;

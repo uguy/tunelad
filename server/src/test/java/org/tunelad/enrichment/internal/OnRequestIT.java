@@ -35,7 +35,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @Import(OnRequestIT.Stubs.class)
 @TestPropertySource(properties = {"tunelad.enrichment.sources=stub1,stub2", "tunelad.enrichment.cover.allow-private=true",
         "tunelad.enrichment.on-request-timeout=3s"})
-abstract class OnRequestIT extends AbstractApiTest {
+public abstract class OnRequestIT extends AbstractApiTest {
 
     static final StubSource STUB = new StubSource("stub1");
     static final StubSource STUB2 = new StubSource("stub2");
@@ -43,7 +43,7 @@ abstract class OnRequestIT extends AbstractApiTest {
     static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0, 1, 2, 3};
 
     @TestConfiguration
-    static class Stubs {
+    public static class Stubs {
         @Bean
         EnrichmentSource stub1() {
             return STUB;

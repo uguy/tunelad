@@ -88,7 +88,10 @@ abstract class AlbumTestSupport extends AbstractApiTest {
     }
 
     /** Opens the live stream; what it carries is "type:data" lines. */
+    /** Follows the live stream from now on: what the test set up has been delivered first, so that it is not counted. */
     List<String> follow() {
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(15))
+                .until(() -> count("event_publication", "completion_date IS NULL") == 0);
         var received = new CopyOnWriteArrayList<String>();
         var result = client.get().uri("/api/live").accept(MediaType.TEXT_EVENT_STREAM).exchange()
                 .returnResult(new ParameterizedTypeReference<ServerSentEvent<String>>() {});

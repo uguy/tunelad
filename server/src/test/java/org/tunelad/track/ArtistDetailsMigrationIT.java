@@ -5,25 +5,16 @@ import liquibase.database.DatabaseFactory;
 import liquibase.database.jvm.JdbcConnection;
 import liquibase.resource.ClassLoaderResourceAccessor;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
-import org.tunelad.TestContainerDefinitions;
+import org.tunelad.PostgresContainerDefinition;
 
-import javax.sql.DataSource;
 import java.sql.SQLException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The changeset that adds Artist details, run on its own schema: it applies on top of the others, rolls back and applies again. */
-@SpringBootTest
-@Import(TestContainerDefinitions.class)
+/** The changeset that adds Artist details, run on its own schema and connection, with no application context: it applies on top of the others, rolls back and applies again. */
 class ArtistDetailsMigrationIT {
 
     private static final String SCHEMA = "artist_details_rollback";
-
-    @Autowired
-    DataSource dataSource;
 
     private boolean has(java.sql.Connection connection, String table, String column) throws SQLException {
         try (var statement = connection.prepareStatement(
@@ -52,7 +43,7 @@ class ArtistDetailsMigrationIT {
 
     @Test
     void the_changeset_rolls_back_and_applies_again() throws Exception {
-        try (var connection = dataSource.getConnection()) {
+        try (var connection = PostgresContainerDefinition.newJdbcConnection()) {
             try (var statement = connection.createStatement()) {
                 statement.execute("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
                 statement.execute("CREATE SCHEMA " + SCHEMA);
@@ -98,7 +89,7 @@ class ArtistDetailsMigrationIT {
             liquibase.update("");
             assertThat(hasTable(connection, "track_artist_instruments")).isTrue();
         } finally {
-            try (var connection = dataSource.getConnection(); var statement = connection.createStatement()) {
+            try (var connection = PostgresContainerDefinition.newJdbcConnection(); var statement = connection.createStatement()) {
                 statement.execute("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
             }
         }

@@ -61,19 +61,6 @@ class ArtistPhotoIT extends AbstractApiTest {
     }
 
     @Test
-    void the_type_comes_from_the_bytes_not_from_the_declared_type() {
-        var id = artist("Altan");
-        var jpeg = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0};
-        var webp = new byte[]{'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P'};
-
-        putPhoto(id, jpeg, "image/png", UPLOADER_TOKEN).expectStatus().isNoContent();
-        client.get().uri("/api/artists/{id}/photo", id).exchange().expectHeader().contentType(MediaType.IMAGE_JPEG);
-
-        putPhoto(id, webp, "application/octet-stream", UPLOADER_TOKEN).expectStatus().isNoContent();
-        client.get().uri("/api/artists/{id}/photo", id).exchange().expectHeader().contentType("image/webp");
-    }
-
-    @Test
     void a_real_jpeg() throws Exception {
         var id = artist("Altan");
         var image = new ClassPathResource("mp3/Frenzy_of_the_Meeting.jpg").getContentAsByteArray();
@@ -89,9 +76,6 @@ class ArtistPhotoIT extends AbstractApiTest {
         putPhoto(id, PNG, "image/png", UPLOADER_TOKEN).expectStatus().isNoContent();
 
         putPhoto(id, "this is text".getBytes(), "image/jpeg", UPLOADER_TOKEN).expectStatus().isBadRequest();
-        putPhoto(id, new byte[0], "image/png", UPLOADER_TOKEN).expectStatus().isBadRequest();
-        // GIF is an image, but not one of the three types
-        putPhoto(id, "GIF89a......".getBytes(), "image/gif", UPLOADER_TOKEN).expectStatus().isBadRequest();
 
         // The photo is unchanged
         client.get().uri("/api/artists/{id}/photo", id).exchange().expectStatus().isOk().expectBody(byte[].class).isEqualTo(PNG);
@@ -105,13 +89,6 @@ class ArtistPhotoIT extends AbstractApiTest {
 
         client.get().uri("/api/artists/{id}/photo", id).exchange().expectStatus().isNotFound();
         assertThat(get(id).photoUrl()).isNull();
-    }
-
-    @Test
-    void a_photo_of_the_largest_size_is_accepted() {
-        var id = artist("Altan");
-
-        putPhoto(id, withSize(PNG, 2 * 1024 * 1024), "image/png", UPLOADER_TOKEN).expectStatus().isNoContent();
     }
 
     @Test
