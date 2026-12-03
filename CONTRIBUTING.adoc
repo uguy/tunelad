@@ -69,7 +69,7 @@ Use the usual maven flags to skip tests:
 
 [source,bash]
 ----
-./mvnw verify -DskipITs    # skip the frontend e2e tests only
+./mvnw verify -DskipITs    # skip Java and frontend integration tests
 ./mvnw verify -DskipTests  # skip all Java and frontend tests
 ----
 
