@@ -7,6 +7,7 @@
 		title,
 		children,
 		placement = 'center',
+		wide = false,
 		onclose
 	}: {
 		open?: boolean;
@@ -15,6 +16,8 @@
 		children: Snippet;
 		/** Centred, or a panel along the end edge (a drawer). */
 		placement?: 'center' | 'end';
+		/** A wider centred dialog, for forms with a list in them. */
+		wide?: boolean;
 		/** Called once it has closed, whatever closed it (Escape, the backdrop, the close button, `open`). */
 		onclose?: () => void;
 	} = $props();
@@ -53,7 +56,9 @@
 <dialog
 	bind:this={dialog}
 	aria-labelledby="{uid}-title"
-	class="m-auto max-h-[90dvh] w-[min(92vw,36rem)] overflow-hidden rounded-md bg-surface p-0 text-ink shadow-xl ring-1 ring-line backdrop:bg-ink/50 {placement ===
+	class="m-auto max-h-[90dvh] {wide
+		? 'w-[min(94vw,46rem)]'
+		: 'w-[min(92vw,36rem)]'} overflow-hidden rounded-md bg-surface p-0 text-ink shadow-xl ring-1 ring-line backdrop:bg-ink/50 {placement ===
 	'end'
 		? 'mr-0 ml-auto h-dvh max-h-none w-[min(100vw,28rem)] rounded-r-none'
 		: ''}"

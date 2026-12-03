@@ -52,3 +52,6 @@ export class Selection {
 		this.#anchor = null;
 	}
 }
+
+/** The Tracks selected on the Tracks page, which outlives it: the Album editor offers them to add. */
+export const trackSelection = new Selection();

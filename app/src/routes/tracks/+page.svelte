@@ -13,13 +13,13 @@
 	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
 	import SelectionBar from '#lib/ui/SelectionBar.svelte';
 	import ViewSwitch from '#lib/ui/ViewSwitch.svelte';
-	import { Selection } from '#lib/selection.svelte.js';
+	import { trackSelection } from '#lib/selection.svelte.js';
 	import SelectionActions from './component/SelectionActions.svelte';
 
 	import TrackService, { type Track } from './Tracks.js';
 
 	const trackService = new TrackService();
-	const selection = new Selection();
+	const selection = trackSelection;
 	let query = $state('');
 	// The search text of the tracks shown, which is not the text typed since: live updates reload with this one
 	let shownQuery = $state('');

@@ -21,6 +21,12 @@
 		ondeleted?: (trackId: string) => void;
 		/** The list is the review queue: each track says what it lacks, and an empty list is good news. */
 		review?: boolean;
+		/** Whether the Album column is shown: not on an Album's own page, where every row is on it. */
+		showAlbum?: boolean;
+		/** A file was chosen for a Catalogue Track: given, its row offers "Attach audio" to a logged-in account. */
+		onattach?: (track: Track, file: File) => void;
+		/** The Catalogue Track whose file is being sent. */
+		attaching?: string | null;
 		/** The selection the rows feed, for a logged-in visitor; without one the rows have no checkbox. */
 		selection?: Selection;
 	}
@@ -31,6 +37,9 @@
 		onupdated,
 		ondeleted,
 		review = false,
+		showAlbum = true,
+		onattach,
+		attaching = null,
 		selection
 	}: Props = $props();
 
@@ -43,8 +52,8 @@
 	/** The grid of the header and of every row, one share per column. */
 	const columns = $derived(
 		compact
-			? `2.5rem 2.25rem minmax(0,2fr) minmax(0,1.2fr) minmax(0,2.5fr) minmax(0,1.2fr)${showTime ? ' 3.5rem' : ''} auto`
-			: `2.75rem 2.75rem 3rem minmax(0,1fr) minmax(0,12rem)${showAdded ? ' 7rem' : ''}${showTime ? ' 3.5rem' : ''} auto`
+			? `2.5rem 2.25rem minmax(0,2fr) minmax(0,1.2fr) minmax(0,2.5fr)${showAlbum ? ' minmax(0,1.2fr)' : ''}${showTime ? ' 3.5rem' : ''} auto`
+			: `2.75rem 2.75rem 3rem minmax(0,1fr)${showAlbum ? ' minmax(0,12rem)' : ''}${showAdded ? ' 7rem' : ''}${showTime ? ' 3.5rem' : ''} auto`
 	);
 
 	let alive = true;
@@ -102,9 +111,15 @@
 		return track;
 	}
 
+	/** The track whole: fetched, or the track itself when it came with its Performances (an Album's Tracks do). */
+	function detailOf(track: Track): Track | undefined {
+		return details[track.id] ?? (track.performances?.length ? track : undefined);
+	}
+
 	/** A row came near the viewport: its Tunes are fetched, once. */
 	function detailWhenVisible(trackId: string) {
-		if (details[trackId] || detailRequested.has(trackId)) return;
+		const track = tracks.find((t) => t.id === trackId);
+		if (details[trackId] || detailRequested.has(trackId) || track?.performances?.length) return;
 		detailRequested.add(trackId);
 		void loadDetail(trackId);
 	}
@@ -175,7 +190,7 @@
 				<span>Artist</span>
 				<span>Tunes</span>
 			{/if}
-			<span>Album</span>
+			{#if showAlbum}<span>Album</span>{/if}
 			{#if showAdded && !compact}<span>Added</span>{/if}
 			{#if showTime}<span>Time</span>{/if}
 			<span></span>
@@ -184,12 +199,13 @@
 			<TrackRow
 				{track}
 				{index}
-				detail={details[track.id]}
+				detail={detailOf(track)}
 				audio={audios[track.id]}
 				playable={playable(track)}
 				playing={player.isPlaying(track.id)}
 				loaded={player.isLoaded(track.id)}
 				{compact}
+				{showAlbum}
 				{showAdded}
 				{showTime}
 				commentCount={commentCounts[track.id]}
@@ -197,6 +213,8 @@
 				selected={selection?.has(track.id) ?? false}
 				selecting={(selection?.count ?? 0) > 0}
 				{review}
+				onattach={onattach ? (file) => onattach(track, file) : undefined}
+				attaching={attaching === track.id}
 				onplay={() => play(index)}
 				onplayoffset={(seconds) => player.playFromOffset(tracks, index, seconds)}
 				onselect={(range) => selection?.toggle(track.id, order, range)}

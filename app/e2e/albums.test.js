@@ -50,7 +50,7 @@ const ALBUM = {
 	releaseDate: '1996-05-01',
 	tracks: [CATALOGUE_TRACK, PLAYABLE_TRACK]
 };
-const ALBUM_ITEM = { ...ALBUM, tracks: [] };
+const ALBUM_ITEM = { ...ALBUM, tracks: [], trackCount: 2, playableTrackCount: 1 };
 const UPLOADED = {
 	id: 'track-new',
 	title: "cooley's",
@@ -84,6 +84,8 @@ async function mockApi(page, context, { account = ALICE, suggestions = [] } = {}
 	);
 	await page.route('**/api/albums/album-1', (route) => route.fulfill({ json: ALBUM }));
 	await page.route('**/api/albums', (route) => {
+		if (route.request().method() === 'GET')
+			return route.fulfill({ json: { items: [ALBUM_ITEM], nextCursor: null } });
 		if (route.request().method() !== 'POST') return route.fallback();
 		state.created = route.request().postDataJSON();
 		return route.fulfill({ status: 201, json: ALBUM });
@@ -122,7 +124,7 @@ test('albums are listed, linked from the navigation and open by keyboard', async
 
 	await page.getByRole('link', { name: 'Albums', exact: true }).first().click();
 	await expect(page.getByTestId('album-title')).toHaveText(['At the End of the Day']);
-	await expect(page.getByRole('link', { name: /At the End of the Day/ })).toContainText('1996');
+	await expect(page.getByTestId('album-card')).toContainText('1996 · Dervish');
 
 	await page.getByRole('link', { name: /At the End of the Day/ }).focus();
 	await page.keyboard.press('Enter');
@@ -137,16 +139,14 @@ test('an album lists its tracks in order, those without audio marked', async ({
 	await page.goto('/albums/album-1');
 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('At the End of the Day');
-	const tracks = page.getByTestId('album-track');
-	await expect(tracks).toHaveCount(2);
-	await expect(tracks.nth(0)).toContainText("Cooley's");
-	await expect(tracks.nth(0)).toContainText('No audio yet');
-	await expect(tracks.nth(0).getByRole('link', { name: /Play/ })).toHaveCount(0);
-	await expect(tracks.nth(1)).not.toContainText('No audio yet');
-	await expect(tracks.nth(1).getByRole('link', { name: /Play/ })).toHaveAttribute(
-		'href',
-		'/tracks?play=track-2'
-	);
+	await expect(page.getByTestId('track-title')).toHaveText(["Cooley's", 'Mossy Banks']);
+	const catalogue = page.getByTestId('track-cat-1');
+	await expect(catalogue).toContainText('No audio yet');
+	await expect(catalogue.getByRole('button', { name: /play track/ })).toBeDisabled();
+	await expect(page.getByTestId('track-track-2')).not.toContainText('No audio yet');
+	await expect(
+		page.getByTestId('track-track-2').getByRole('button', { name: /play track Mossy Banks/ })
+	).toBeEnabled();
 });
 
 test('a resolved entry links to its tune, an unresolved one shows the listed name', async ({
@@ -156,12 +156,14 @@ test('a resolved entry links to its tune, an unresolved one shows the listed nam
 	await mockApi(page, context);
 	await page.goto('/albums/album-1');
 
-	const first = page.getByTestId('album-track').first();
+	const first = page.getByTestId('track-cat-1');
+	await expect(first.getByTestId('track-tunes')).toContainText("Cooley's, The Silver Spear");
+	await first.getByRole('button', { name: /show track Cooley's detail/ }).click();
 	await expect(first.getByRole('link', { name: "Cooley's" })).toHaveAttribute(
 		'href',
 		'/tunes/tune-1'
 	);
-	await expect(first.getByText('The Silver Spear')).toBeVisible();
+	await expect(first.getByText('The Silver Spear').last()).toBeVisible();
 	await expect(first.getByRole('link', { name: 'The Silver Spear' })).toHaveCount(0);
 });
 

@@ -1,25 +1,64 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { albums, formatReleaseDate } from '#lib/albums.svelte.js';
+	import {
+		AlbumService,
+		albums,
+		playAlbum,
+		type Album,
+		type AudioFilter
+	} from '#lib/albums.svelte.js';
 	import { session } from '#lib/session.svelte.js';
 	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import AlbumCard from './AlbumCard.svelte';
 
-	let text = $state('');
+	const service = new AlbumService();
+	const chips: { id: AudioFilter; label: string }[] = [
+		{ id: 'all', label: 'All' },
+		{ id: 'complete', label: 'Complete' },
+		{ id: 'missing', label: 'Missing audio' }
+	];
+
+	const shown = $derived(albums.shown);
+
+	/** The album whose tracks are being fetched to be played. */
+	let starting = $state<string | null>(null);
+	let playError = $state('');
 
 	onMount(() => {
-		void albums.load('');
+		void albums.load();
 		return albums.follow();
 	});
+
+	// The list has no filter of its own: while one is active every page is loaded, so no match stays unseen
+	$effect(() => {
+		void albums.list.items;
+		void albums.filtering;
+		void albums.loadRemainingWhileFiltering();
+	});
+
+	/** The list gives no tracks: the album is fetched whole to queue them. */
+	async function play(album: Album) {
+		playError = '';
+		starting = album.id;
+		try {
+			const whole = await service.get(album.id);
+			if (!whole || !playAlbum(whole)) playError = `${album.title} has no audio to play yet.`;
+		} catch {
+			playError = `${album.title} could not be played.`;
+		} finally {
+			starting = null;
+		}
+	}
 </script>
 
 <svelte:head>
 	<title>Tune Lad - Albums</title>
 </svelte:head>
 
-<section class="mx-auto flex w-full max-w-3xl flex-col gap-6">
+<section class="mx-auto flex w-full max-w-6xl flex-col gap-6">
 	<PageHeader title="Albums" subtitle="Releases and the tracks on them, with or without audio.">
 		{#snippet actions()}
 			{#if session.account}
@@ -28,53 +67,58 @@
 		{/snippet}
 	</PageHeader>
 
-	<form
-		role="search"
-		aria-label="search albums"
-		onsubmit={(e) => {
-			e.preventDefault();
-			void albums.load(text);
-		}}
-	>
-		<label class="block text-sm font-medium">
-			Search by title or artist
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<div role="group" aria-label="Show albums" class="flex flex-wrap gap-2">
+			{#each chips as chip (chip.id)}
+				<button
+					type="button"
+					class="hit rounded-full px-4 text-sm font-medium transition-colors {albums.audio ===
+					chip.id
+						? 'bg-accent-soft text-accent-ink'
+						: 'bg-chip text-ink-muted hover:text-ink'}"
+					aria-pressed={albums.audio === chip.id}
+					onclick={() => (albums.audio = chip.id)}
+				>
+					{chip.label}
+				</button>
+			{/each}
+		</div>
+		<div role="search" class="w-full sm:w-72">
+			<label class="sr-only" for="album-filter">Filter by title or artist</label>
 			<input
-				class="mt-1 block w-full rounded-md border-line text-sm focus:border-accent focus:ring-accent"
+				id="album-filter"
+				class="block w-full rounded-full border-line px-4 text-sm focus:border-accent focus:ring-accent"
 				type="search"
-				name="q"
-				bind:value={text}
-				oninput={() => void albums.load(text)}
+				placeholder="Filter by title or artist"
+				bind:value={albums.text}
 			/>
-		</label>
-	</form>
+		</div>
+	</div>
+
+	{#if playError}
+		<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{playError}</p>
+	{/if}
 
 	{#if albums.list.status === 'error' && albums.list.items.length === 0}
 		<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
 			The albums could not be loaded.
 		</p>
-	{:else if albums.list.status === 'ready' && albums.list.items.length === 0}
-		<EmptyState title="No albums found">Try other words, or add an album of your own.</EmptyState>
+	{:else if albums.list.status === 'ready' && shown.length === 0 && !albums.list.hasMore}
+		<EmptyState title="No albums found">
+			{albums.filtering ? 'Try other words or another chip.' : 'Add an album of your own.'}
+		</EmptyState>
 	{:else}
-		<ul class="card divide-y divide-line" aria-label="albums">
-			{#each albums.list.items as album (album.id)}
-				<li>
-					<a
-						href={resolve('/albums/[id]', { id: album.id })}
-						class="flex items-baseline justify-between gap-3 px-4 py-3 hover:bg-surface-muted"
-					>
-						<span class="min-w-0">
-							<span class="font-medium" data-testid="album-title">{album.title}</span>
-							<span class="text-sm text-ink-muted"> by {album.artist}</span>
-						</span>
-						{#if album.releaseDate}
-							<span class="shrink-0 text-sm text-ink-muted">
-								{formatReleaseDate(album.releaseDate)}
-							</span>
-						{/if}
-					</a>
-				</li>
+		<ul
+			class="grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
+			aria-label="albums"
+		>
+			{#each shown as album (album.id)}
+				<AlbumCard {album} busy={starting === album.id} onplay={() => void play(album)} />
 			{/each}
 		</ul>
 		<InfiniteScroll list={albums.list} label="albums" />
 	{/if}
+	<p class="sr-only" role="status">
+		{albums.list.status === 'ready' ? `${shown.length} albums shown` : ''}
+	</p>
 </section>

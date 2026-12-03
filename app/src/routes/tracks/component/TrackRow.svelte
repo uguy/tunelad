@@ -37,7 +37,8 @@
 		playing: boolean;
 		loaded: boolean;
 		compact: boolean;
-		/** Whether the list shows the Added and Time columns. */
+		/** Whether the list shows the Album, Added and Time columns. */
+		showAlbum?: boolean;
 		showAdded: boolean;
 		showTime: boolean;
 		commentCount?: number;
@@ -46,6 +47,10 @@
 		selected: boolean;
 		selecting: boolean;
 		review: boolean;
+		/** A file was chosen for a Catalogue Track: given, the row offers "Attach audio" to a logged-in account. */
+		onattach?: (file: File) => void;
+		/** The file chosen for this Catalogue Track is being sent. */
+		attaching?: boolean;
 		onplay: () => void;
 		onplayoffset: (seconds: number) => void;
 		onselect: (range: boolean) => void;
@@ -67,6 +72,7 @@
 		playing,
 		loaded,
 		compact,
+		showAlbum = true,
 		showAdded,
 		showTime,
 		commentCount,
@@ -74,6 +80,8 @@
 		selected,
 		selecting,
 		review,
+		onattach,
+		attaching = false,
 		onplay,
 		onplayoffset,
 		onselect,
@@ -132,6 +140,15 @@
 		return () => observer.disconnect();
 	};
 
+	let attachInput: HTMLInputElement | undefined = $state();
+
+	function attachChosen(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
+		if (file) onattach?.(file);
+	}
+
 	let editing = $state(false);
 	let row: HTMLElement | undefined = $state();
 
@@ -189,7 +206,9 @@
 
 <div data-testid="track-{track.id}" class="group/row" bind:this={row} {@attach whenVisible}>
 	<article
-		class="grid items-center gap-x-3 rounded-md px-2 transition-colors hover:bg-surface {compact
+		class="grid items-center gap-x-3 rounded-md px-2 transition-colors hover:bg-surface {track.catalogue
+			? 'border border-dashed border-line'
+			: ''} {compact
 			? 'min-h-9 [grid-template-columns:var(--cols)]'
 			: 'grid-cols-[auto_auto_minmax(0,1fr)] py-2 sm:[grid-template-columns:var(--cols)]'} {loaded ||
 		selected
@@ -301,13 +320,15 @@
 			</p>
 		{/if}
 
-		<p
-			class="hidden truncate text-sm text-ink-muted sm:block"
-			data-testid="track-album"
-			title={track.album ?? undefined}
-		>
-			{track.album || '—'}
-		</p>
+		{#if showAlbum}
+			<p
+				class="hidden truncate text-sm text-ink-muted sm:block"
+				data-testid="track-album"
+				title={track.album ?? undefined}
+			>
+				{track.album || '—'}
+			</p>
+		{/if}
 		{#if showAdded && !compact}
 			<p class="hidden text-sm text-ink-muted sm:block" data-testid="track-added">
 				{track.createdAt ? formatAdded(track.createdAt) : '—'}
@@ -320,6 +341,26 @@
 		{/if}
 
 		<div class="flex items-center {compact ? '' : 'col-start-3 sm:col-start-auto'}">
+			{#if track.catalogue && onattach && session.account}
+				<button
+					type="button"
+					class="hit rounded-full border border-line px-3 text-sm font-medium hover:bg-canvas disabled:opacity-50"
+					aria-label="Attach audio to {track.title}"
+					disabled={attaching}
+					onclick={() => attachInput?.click()}
+				>
+					{attaching ? 'Attaching…' : 'Attach audio'}
+				</button>
+				<input
+					bind:this={attachInput}
+					type="file"
+					accept="audio/*,.mp3,.m4a,.flac,.ogg,.wav,.wma"
+					class="sr-only"
+					tabindex="-1"
+					aria-hidden="true"
+					onchange={attachChosen}
+				/>
+			{/if}
 			<FavouriteButton trackId={track.id} title={track.title} class={control} />
 			<AddToPlaylist trackId={track.id} title={track.title} class={control} />
 			{#if canChange(session.account, track)}

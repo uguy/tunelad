@@ -64,16 +64,16 @@ Order: the backend groups 2, 3, 4 and 13 do not depend on the frontend and can b
 - [x] 8.1 Add the `compact` variant and `markers` to `Waveform.svelte` and use it in `PlayerBar.svelte` in place of the progress line (thin line while not `READY`, phone layout, keyboard seek, accessible name and value), loading the waveform of the loaded Track only; verify with vitest tests for the scenarios of "The player bar shows the waveform" and an update of `PlayerBar.svelte.test.ts`.
 - [x] 8.2 Make the player bar's title, artwork and Artist links; verify with the two scenarios of "Open the Track from the player bar" in Playwright, playback continuing across the navigation.
 - [x] 8.3 Add the Track page `/tracks/[id]` (header, play/Favourite/Playlist, large waveform with markers and seek, *Tunes* list, Transcriptions toggle, comments, "Up next" queue, "Track not found"); verify with Playwright tests for the scenarios of "A Track has its own page" and update the seek scenarios of `media`.
-- [ ] 8.3b Make the player waveform a `role=slider` (value text, arrows, PageUp and PageDown between Tunes, focus ring, loading placeholder), name the offset controls, add "Open set" (disabled with its reason) and "Sets with this tune" to the Track page, and use h2 under the page h1; verify with the scenarios of "Jump between Tunes", "Spoken value", "The Track page leads to its Set" and "Play from an offset".
+- [x] 8.3b Make the player waveform a `role=slider` (value text, arrows, PageUp and PageDown between Tunes, focus ring, loading placeholder), name the offset controls, add "Open set" (disabled with its reason) and "Sets with this tune" to the Track page, and use h2 under the page h1; verify with the scenarios of "Jump between Tunes", "Spoken value", "The Track page leads to its Set" and "Play from an offset".
 - [x] 8.4 Run format, lint and check; commit `feat(ui): show the waveform in the player and add a track page`.
 
 ## 9. Albums grid, page and editing (frontend)
 
-- [ ] 9.1 Rebuild the Albums page as a cover grid with the title/Artist filter, All/Complete/Missing audio chips, badges, hover play, paging and `album.changed`; verify with Playwright tests for the filter and play scenarios of "Albums are shown as a cover grid".
-- [ ] 9.2 Rebuild the Album page (cover, description, header, Tracks as rows with Tunes, dashed Catalogue rows with "Attach audio", "Edit album" and "Add tracks" for authenticated Accounts); verify with the two scenarios of "The Album page".
-- [ ] 9.3 Add the Album edit dialog (Name & details with description and "Change cover"/"Remove cover" sending the image as the body, Tracks tab with drag handle plus move up/down buttons announced to assistive technology, remove, the selection and a search to add, apply on Save, delete with confirmation); verify with Playwright tests for reorder, keyboard move, add from selection, change cover, cancel and delete.
-- [ ] 9.3b Add the confirmation to "Delete album" and verify its scenario.
-- [ ] 9.4 Add `AlbumService` calls (`update`, `setCover`, `removeCover`, `addTracks`, `setTracks`, `delete`) with vitest tests and update `AlbumError` messages; run format, lint and check; commit `feat(ui): browse albums as covers and edit them`.
+- [x] 9.1 Rebuild the Albums page as a cover grid with the title/Artist filter, All/Complete/Missing audio chips, badges, hover play, paging and `album.changed`; verify with Playwright tests for the filter and play scenarios of "Albums are shown as a cover grid".
+- [x] 9.2 Rebuild the Album page (cover, description, header, Tracks as rows with Tunes, dashed Catalogue rows with "Attach audio", "Edit album" and "Add tracks" for authenticated Accounts); verify with the two scenarios of "The Album page".
+- [x] 9.3 Add the Album edit dialog (Name & details with description and "Change cover"/"Remove cover" sending the image as the body, Tracks tab with drag handle plus move up/down buttons announced to assistive technology, remove, the selection and a search to add, apply on Save, delete with confirmation); verify with Playwright tests for reorder, keyboard move, add from selection, change cover, cancel and delete.
+- [x] 9.3b Add the confirmation to "Delete album" and verify its scenario.
+- [x] 9.4 Add `AlbumService` calls (`update`, `setCover`, `removeCover`, `addTracks`, `setTracks`, `delete`) with vitest tests and update `AlbumError` messages; run format, lint and check; commit `feat(ui): browse albums as covers and edit them`.
 
 ## 10. Artists pages (frontend)
 
