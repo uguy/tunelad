@@ -224,6 +224,9 @@ class IdentificationApiIT extends AbstractApiTest {
         });
         // Not tried again on its own
         var calls = SIDECAR.calls.get();
+        assertThat(calls).isEqualTo(1);
+        await().during(Duration.ofSeconds(2)).atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+                assertThat(SIDECAR.calls.get()).isEqualTo(1));
 
         // The sidecar is back: a re-run clears the failure before it answers, then works
         SIDECAR.status = 200;

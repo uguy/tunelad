@@ -77,7 +77,7 @@ test('edit and delete are offered on own comments only', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'actions for comment by Bob' })).toHaveCount(0);
 });
 
-// --- Track cards: the thread stays closed until asked for -------------------------------------
+// --- Track rows: the thread stays closed until asked for -------------------------------------
 
 const KNEES_UP = {
 	id: 'track-1',
@@ -108,7 +108,7 @@ async function openTracks(page, { account = ALICE, existing = [] } = {}) {
 	await expect(page.getByText('Knees Up')).toBeVisible();
 }
 
-test('a collapsed track card shows the comment count and neither thread nor form', async ({
+test('a collapsed track row shows the comment count and neither thread nor form', async ({
 	page
 }) => {
 	await openTracks(page, {

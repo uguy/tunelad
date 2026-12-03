@@ -2,7 +2,7 @@ import { expect, test } from './fixtures.js';
 
 // --- Requirement: Card elements stay distinguishable from their surface (appearance spec) ----------------------
 // UI-only: the API is mocked with page.route. The fills themselves are checked by palette.test.ts; this checks that
-// the Track card actually uses them, so a tag chip and a comment never take the colour of the card behind them.
+// the Track row actually uses them, so a tag chip and a comment never take the colour of the row behind them.
 
 const ALICE = { id: 'account-alice', displayName: 'Alice Liddell', admin: false };
 const TRACK = {
@@ -23,7 +23,7 @@ const COMMENT = {
 };
 
 for (const theme of ['light', 'dark']) {
-	test(`tag chips and comments stand out from the track card in the ${theme} theme`, async ({
+	test(`tag chips and comments stand out from the track row in the ${theme} theme`, async ({
 		page
 	}) => {
 		await page.addInitScript((t) => localStorage.setItem('tunelad.theme', t), theme);

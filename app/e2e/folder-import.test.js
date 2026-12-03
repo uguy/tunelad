@@ -71,6 +71,20 @@ const importButton = (page) => page.getByRole('button', { name: /^Import \d+ fil
 const queue = (page) => page.getByRole('list', { name: 'import queue' });
 const item = (page, name) => queue(page).getByRole('listitem').filter({ hasText: name });
 
+test('the page title is an h1 and the directory import section an h2', async ({
+	page,
+	context
+}) => {
+	await mockApi(page, context);
+	await page.goto('/tracks/upload');
+
+	await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+	await expect(page.getByRole('heading', { level: 1, name: 'Upload a track' })).toBeVisible();
+	await expect(
+		page.getByRole('heading', { level: 2, name: 'Import a directory', exact: true })
+	).toBeVisible();
+});
+
 test('directory queued, non-audio ignored, one at a time', async ({ page, context }, testInfo) => {
 	let inFlight = 0;
 	let maxInFlight = 0;

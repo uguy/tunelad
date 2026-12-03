@@ -142,10 +142,10 @@ test('a track row shows the title above a one-line tune preview on a phone', asy
 	expect(Math.round(lines)).toBe(1);
 });
 
-// --- Requirement: Track card layout (track spec) ------------------------------------------------------------
+// --- Requirement: Tracks are listed as rows (track spec) ------------------------------------------------------------
 
 for (const width of [1280, 375]) {
-	test(`track card uses the full width and keeps a small artwork on wide screens at ${width} px`, async ({
+	test(`track row uses the full width and keeps a small artwork on wide screens at ${width} px`, async ({
 		page
 	}) => {
 		await page.setViewportSize({ width, height: 800 });
