@@ -13,6 +13,7 @@
 	import { canChange } from '#lib/permissions.js';
 	import { session } from '#lib/session.svelte.js';
 	import IdentificationBadge from '../IdentificationBadge.svelte';
+	import SearchTheNet from '#lib/ui/SearchTheNet.svelte';
 	import TrackEditDrawer from './TrackEditDrawer.svelte';
 	import {
 		danceTypes,
@@ -182,6 +183,12 @@
 		} catch (e) {
 			error = (e as Error).message;
 		}
+	}
+
+	/** The search runs in the background: the page shows what it found when the live update refreshes it. */
+	async function searchTheNet(): Promise<string> {
+		await trackService.enrich(track.id);
+		return 'Searching the net. What is found appears here when it is done.';
 	}
 
 	async function deleteTrack() {
@@ -539,6 +546,9 @@
 						class="h-4 w-4 transition-transform {commentsOpen ? 'rotate-180' : ''}"
 					/>
 				</button>
+				{#if session.account}
+					<SearchTheNet search={searchTheNet} />
+				{/if}
 				{#if detail?.performances?.length && canChange(session.account, track)}
 					<button
 						type="button"

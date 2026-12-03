@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import { AlbumError, AlbumService, type Album } from '#lib/albums.svelte.js';
+	import { albumMessage } from '#lib/enrichment.js';
 	import { trackSelection } from '#lib/selection.svelte.js';
 	import Dialog from '#lib/ui/Dialog.svelte';
+	import FoundBy from '#lib/ui/FoundBy.svelte';
+	import SearchTheNet from '#lib/ui/SearchTheNet.svelte';
 	import type { Track } from '../tracks/Tracks.js';
 	import AlbumCover from './AlbumCover.svelte';
 	import AlbumTracksEditor from './AlbumTracksEditor.svelte';
@@ -24,18 +27,21 @@
 
 	const service = new AlbumService();
 	const uid = $props.id();
-	const initial = untrack(() => album);
+	/** The Album as it is saved: "Search the net" moves it on, for what the Account has not changed. */
+	let initial = $state.raw(untrack(() => album));
 
 	let open = $state(true);
 	let current = $state<'details' | 'tracks'>(untrack(() => tab));
 
-	let form = $state({
-		title: initial.title,
-		artist: initial.artist,
-		releaseDate: initial.releaseDate ?? '',
-		description: initial.description ?? ''
-	});
-	let rows = $state.raw<Track[]>([...(initial.tracks ?? [])]);
+	let form = $state(
+		untrack(() => ({
+			title: initial.title,
+			artist: initial.artist,
+			releaseDate: initial.releaseDate ?? '',
+			description: initial.description ?? ''
+		}))
+	);
+	let rows = $state.raw<Track[]>(untrack(() => [...(initial.tracks ?? [])]));
 
 	/** The cover chosen with "Change cover", sent on Save; `removeCover` asks for the generated gradient instead. */
 	let newCover = $state.raw<File | null>(null);
@@ -79,6 +85,42 @@
 		newCover = null;
 		removeCover = true;
 		if (fileInput) fileInput.value = '';
+	}
+
+	/** Searches the sources, then takes what was found into what the Account has not changed: the rest is theirs. */
+	async function searchTheNet(): Promise<string> {
+		const summary = await service.enrich(initial.id);
+		const found = await service.get(initial.id);
+		if (found) {
+			const before = initial;
+			if (form.releaseDate === (before.releaseDate ?? ''))
+				form.releaseDate = found.releaseDate ?? '';
+			const rowsUntouched = sameTracks;
+			const known = new Set(rows.map((row) => row.id));
+			rows = rowsUntouched
+				? [...(found.tracks ?? [])]
+				: [...rows, ...(found.tracks ?? []).filter((t) => !known.has(t.id) && t.catalogue)];
+			const coverPending = newCover !== null || removeCover;
+			initial = {
+				...found,
+				coverUrl: coverPending
+					? before.coverUrl
+					: withFreshCover(found, summary.filled.includes('cover')),
+				coverSource: coverPending ? before.coverSource : found.coverSource,
+				// what the Account changed stays a change, whatever the server holds now
+				title: before.title,
+				artist: before.artist,
+				description: before.description
+			};
+			onsaved(summary.filled.includes('cover'));
+		}
+		return albumMessage(summary);
+	}
+
+	/** A cover keeps its URL when it changes: a query parameter shows the new image. */
+	function withFreshCover(found: Album, changed: boolean) {
+		if (!found.coverUrl || !changed) return found.coverUrl;
+		return `${found.coverUrl}${found.coverUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
 	}
 
 	const tabs = [
@@ -253,7 +295,7 @@
 			>
 				<div class="flex items-end gap-4">
 					<AlbumCover album={shownCover} alt="Cover of {initial.title}" class="w-28 shrink-0" />
-					<div class="flex flex-wrap gap-2">
+					<div class="flex flex-wrap items-center gap-2">
 						<input
 							bind:this={fileInput}
 							id="{uid}-cover"
@@ -269,6 +311,9 @@
 						</button>
 						{#if hasCover}
 							<button type="button" class="btn-quiet" onclick={dropCover}>Remove cover</button>
+						{/if}
+						{#if hasCover && previewUrl === null}
+							<FoundBy source={initial.coverSource} />
 						{/if}
 					</div>
 				</div>
@@ -306,7 +351,12 @@
 						{/if}
 					</div>
 					<label class="block text-sm font-medium">
-						Release date
+						<span>
+							Release date
+							{#if form.releaseDate === (initial.releaseDate ?? '')}
+								<FoundBy source={initial.releaseDateSource} />
+							{/if}
+						</span>
 						<input type="date" class={inputClass} bind:value={form.releaseDate} />
 					</label>
 				</div>
@@ -319,6 +369,15 @@
 						placeholder="Add a line about this album…"
 						bind:value={form.description}></textarea>
 				</label>
+
+				<div class="flex flex-wrap items-center gap-2">
+					<SearchTheNet
+						search={searchTheNet}
+						unavailable={initial.artist?.trim() && initial.title?.trim()
+							? ''
+							: 'Give the album an artist and a title, and save, to search the net.'}
+					/>
+				</div>
 
 				<p class="text-xs text-ink-muted">
 					Catalogue Tracks (no audio yet) stay on the album. Attach their audio later from the album

@@ -1,4 +1,5 @@
 import { request } from '#lib/api.js';
+import { enrich, type Found } from '#lib/enrichment.js';
 import type { Page } from '#lib/paging.svelte.js';
 import type { ArtistKind } from '#lib/artists.js';
 import type { IdentificationState } from '../tracks/Tracks.js';
@@ -15,6 +16,11 @@ export interface Tune {
 	abc?: string | null;
 	/** How many Tracks it is heard in, when the list gives it. */
 	trackCount?: number | null;
+}
+
+/** What "Search the net" answers for a Tune: the Tune as it now is, what the run filled and who found each. */
+export interface TuneFound extends Found {
+	tune: Tune;
 }
 
 /** One recording of a tune, as the API lists it on the tune. */
@@ -148,6 +154,11 @@ export default class TuneService {
 	/** Imports the thesession.org tune; an id imported before answers with the existing tune. */
 	async importFrom(sourceId: number): Promise<Tune> {
 		return this.#post('tunes/import', { id: sourceId });
+	}
+
+	/** "Search the net": asks the sources now for the empty author, transcription and key. */
+	async enrich(id: string): Promise<TuneFound> {
+		return enrich<TuneFound>(this.fetch, 'tunes', id);
 	}
 
 	async #post(path: string, body: unknown): Promise<Tune> {

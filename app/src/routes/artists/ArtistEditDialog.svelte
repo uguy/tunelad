@@ -7,7 +7,11 @@
 		type ArtistKind,
 		type Membership
 	} from '#lib/artists.js';
+	import { foundMessage } from '#lib/enrichment.js';
+	import BioCredit from '#lib/ui/BioCredit.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
+	import FoundBy from '#lib/ui/FoundBy.svelte';
+	import SearchTheNet from '#lib/ui/SearchTheNet.svelte';
 	import ArtistAvatar from './ArtistAvatar.svelte';
 	import ArtistMembershipEditor, { type MembershipRow } from './ArtistMembershipEditor.svelte';
 
@@ -24,7 +28,8 @@
 
 	const service = new ArtistService();
 	const uid = $props.id();
-	const initial = untrack(() => artist);
+	/** The Artist as it is saved: "Search the net" moves it on, for what the Account has not changed. */
+	let initial = $state.raw(untrack(() => artist));
 
 	let open = $state(true);
 	let formElement: HTMLFormElement | undefined = $state();
@@ -38,16 +43,16 @@
 			until: p.until ?? null
 		}));
 
-	let name = $state(initial.name);
-	let kind = $state<'' | ArtistKind>(initial.kind ?? '');
-	let origin = $state(initial.origin ?? '');
-	let activeSince = $state<number | null>(initial.activeSince ?? null);
-	let instruments = $state<string[]>([...(initial.instruments ?? [])]);
+	let name = $state(untrack(() => initial.name));
+	let kind = $state<'' | ArtistKind>(untrack(() => initial.kind ?? ''));
+	let origin = $state(untrack(() => initial.origin ?? ''));
+	let activeSince = $state<number | null>(untrack(() => initial.activeSince ?? null));
+	let instruments = $state<string[]>(untrack(() => [...(initial.instruments ?? [])]));
 	let instrumentDraft = $state('');
-	let bio = $state(initial.bio ?? '');
-	let website = $state(initial.website ?? '');
-	let members = $state<MembershipRow[]>(rowsOf(initial.members));
-	let bands = $state<MembershipRow[]>(rowsOf(initial.bands));
+	let bio = $state(untrack(() => initial.bio ?? ''));
+	let website = $state(untrack(() => initial.website ?? ''));
+	let members = $state<MembershipRow[]>(untrack(() => rowsOf(initial.members)));
+	let bands = $state<MembershipRow[]>(untrack(() => rowsOf(initial.bands)));
 
 	/** The photo chosen with "Change photo", sent on Save; `removePhoto` asks for the initials instead. */
 	let newPhoto = $state.raw<File | null>(null);
@@ -149,6 +154,57 @@
 		kind === 'musician' && !same(toMemberships(bands), initialMemberships(initial.bands))
 	);
 
+	/** Whether the field still holds what is saved: only such a field takes what the search found, and is marked. */
+	const unchanged = $derived({
+		kind: !kindChanged,
+		origin: origin.trim() === (initial.origin ?? ''),
+		activeSince: (activeSince || null) === (initial.activeSince ?? null),
+		instruments: same(instruments, initial.instruments ?? []),
+		bio: bio.trim() === (initial.bio ?? ''),
+		website: website.trim() === (initial.website ?? '')
+	});
+
+	/**
+	 * "Search the net": the server fills the empty details, and so do the fields of the form that the Account has not
+	 * changed. A field they changed keeps their value and stays a change.
+	 */
+	async function searchTheNet(): Promise<string> {
+		const found = await service.enrich(initial.id);
+		const a = found.artist;
+		const now = unchanged;
+		const kept = initial;
+		const sameMembers = same(toMemberships(members), initialMemberships(kept.members));
+		const sameBands = same(toMemberships(bands), initialMemberships(kept.bands));
+		if (now.kind) kind = a.kind ?? '';
+		if (now.origin) origin = a.origin ?? '';
+		if (now.activeSince) activeSince = a.activeSince ?? null;
+		if (now.instruments) instruments = [...(a.instruments ?? [])];
+		if (now.bio) bio = a.bio ?? '';
+		if (now.website) website = a.website ?? '';
+		if (sameMembers) members = rowsOf(a.members);
+		if (sameBands) bands = rowsOf(a.bands);
+		const photoPending = newPhoto !== null || removePhoto;
+		initial = {
+			...a,
+			name: kept.name,
+			kind: now.kind ? a.kind : kept.kind,
+			origin: now.origin ? a.origin : kept.origin,
+			activeSince: now.activeSince ? a.activeSince : kept.activeSince,
+			instruments: now.instruments ? a.instruments : kept.instruments,
+			bio: now.bio ? a.bio : kept.bio,
+			website: now.website ? a.website : kept.website,
+			members: sameMembers ? a.members : kept.members,
+			bands: sameBands ? a.bands : kept.bands,
+			photoUrl: photoPending
+				? kept.photoUrl
+				: a.photoUrl && found.filled.includes('photo')
+					? `${a.photoUrl}?v=${Date.now()}`
+					: a.photoUrl
+		};
+		onsaved(found.filled.includes('photo'));
+		return foundMessage(found);
+	}
+
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
 		errors = {};
@@ -247,6 +303,7 @@
 					<button type="button" class="btn-quiet" onclick={dropPhoto}>Remove photo</button>
 				{/if}
 			</div>
+			<SearchTheNet search={searchTheNet} />
 			{#if errors.photo}
 				<p id="{uid}-photo-error" class="basis-full text-sm text-danger" role="alert">
 					{errors.photo}
@@ -275,7 +332,10 @@
 			aria-invalid={errors.kind ? 'true' : undefined}
 			aria-describedby={errors.kind ? `${uid}-kind-error` : undefined}
 		>
-			<legend class="text-sm font-medium">Kind</legend>
+			<legend class="text-sm font-medium">
+				Kind
+				{#if unchanged.kind}<FoundBy source={initial.kindSource} />{/if}
+			</legend>
 			<div class="mt-1 inline-flex flex-wrap gap-1 rounded-md border border-line p-1">
 				{#each kinds as [value, label] (value)}
 					<label
@@ -296,11 +356,16 @@
 
 		<div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
 			<label class="block text-sm font-medium">
-				Origin
+				<span>
+					Origin {#if unchanged.origin}<FoundBy source={initial.detailSources?.origin} />{/if}
+				</span>
 				<input class={inputClass} maxlength={200} bind:value={origin} />
 			</label>
 			<div>
-				<label class="block text-sm font-medium" for="{uid}-since">Active since</label>
+				<label class="block text-sm font-medium" for="{uid}-since">
+					Active since
+					{#if unchanged.activeSince}<FoundBy source={initial.detailSources?.activeSince} />{/if}
+				</label>
 				<input
 					id="{uid}-since"
 					type="number"
@@ -318,7 +383,10 @@
 		{/if}
 
 		<div>
-			<label class="block text-sm font-medium" for="{uid}-instrument">Instruments</label>
+			<label class="block text-sm font-medium" for="{uid}-instrument">
+				Instruments
+				{#if unchanged.instruments}<FoundBy source={initial.detailSources?.instruments} />{/if}
+			</label>
 			{#if instruments.length > 0}
 				<ul class="mt-1 flex flex-wrap gap-2" aria-label="Instruments of {initial.name}">
 					{#each instruments as instrument, index (instrument)}
@@ -357,9 +425,15 @@
 				placeholder="A few lines: style, region, notable recordings…"
 				bind:value={bio}></textarea>
 		</label>
+		{#if unchanged.bio && bio}
+			<BioCredit source={initial.detailSources?.bio} url={initial.bioUrl} class="-mt-3" />
+		{/if}
 
 		<div>
-			<label class="block text-sm font-medium" for="{uid}-website">Website</label>
+			<label class="block text-sm font-medium" for="{uid}-website">
+				Website
+				{#if unchanged.website}<FoundBy source={initial.detailSources?.website} />{/if}
+			</label>
 			<input
 				id="{uid}-website"
 				type="url"

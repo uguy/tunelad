@@ -5,6 +5,7 @@
 	import AlbumCard from '../../albums/AlbumCard.svelte';
 	import { AlbumService, playAlbum, type Album } from '#lib/albums.svelte.js';
 	import ArtistService, { shuffled, type Artist } from '#lib/artists.js';
+	import { foundMessage } from '#lib/enrichment.js';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
 	import { player, type PlayerTrack } from '#lib/player.svelte.js';
@@ -82,6 +83,14 @@
 
 	// What others change meanwhile, and what was missed while the connection was down
 	onMount(() => refreshOnLive(live, ['artist.changed', 'album.changed'], () => void load()));
+
+	/** "Search the net": the server stores what the sources know, so the page reads the Artist again. */
+	async function searchTheNet(): Promise<string> {
+		const found = await service.enrich(id);
+		if (found.filled.includes('photo')) photoStamp = Date.now();
+		await load();
+		return foundMessage(found);
+	}
 
 	async function showMore() {
 		if (!tracksCursor) return;
@@ -168,6 +177,7 @@
 			onplay={() => void start(false)}
 			onshuffle={() => void start(true)}
 			onedit={() => (editor = 'details')}
+			onsearch={searchTheNet}
 		/>
 
 		{#if problem}

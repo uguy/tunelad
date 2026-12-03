@@ -1,4 +1,5 @@
 import * as api from '#lib/api.js';
+import { enrich } from '#lib/enrichment.js';
 import type { Page } from '#lib/paging.svelte.js';
 import type { TuneSet } from '../sets/Sets.js';
 import type { PerformanceInput } from './Performances.js';
@@ -198,6 +199,14 @@ export default class TrackService {
 	async setArtist(trackIds: string[], artist: string): Promise<void> {
 		const res = await api.request(this.#fetchFunc, 'PATCH', 'tracks', { trackIds, artist });
 		if (!res.ok) throw new TrackChangeError(res.status);
+	}
+
+	/**
+	 * "Search the net": runs the enrichment of the track again in the background (202); what it finds arrives through
+	 * the live events. Throws an EnrichmentError when refused.
+	 */
+	async enrich(id: string): Promise<void> {
+		await enrich<void>(this.#fetchFunc, 'tracks', id);
 	}
 
 	/** Asks the server to hear the track's audio again; throws a {@link TrackChangeError} if refused. */

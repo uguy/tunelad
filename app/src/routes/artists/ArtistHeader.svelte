@@ -2,6 +2,9 @@
 	import type { Artist } from '#lib/artists.js';
 	import Icon from '#lib/Icon.svelte';
 	import { session } from '#lib/session.svelte.js';
+	import { foundBy } from '#lib/enrichment.js';
+	import FoundBy from '#lib/ui/FoundBy.svelte';
+	import SearchTheNet from '#lib/ui/SearchTheNet.svelte';
 	import ArtistAvatar from './ArtistAvatar.svelte';
 
 	interface Props {
@@ -14,9 +17,11 @@
 		onshuffle: () => void;
 		/** "Edit details" was activated; offered to a logged-in account only. */
 		onedit: () => void;
+		/** "Search the net" was activated; answers with what to tell the reader. Offered to a logged-in account only. */
+		onsearch: () => Promise<string>;
 	}
 
-	let { artist, playable, busy = false, onplay, onshuffle, onedit }: Props = $props();
+	let { artist, playable, busy = false, onplay, onshuffle, onedit, onsearch }: Props = $props();
 
 	const kind = $derived(
 		artist.kind === 'band' ? 'Band' : artist.kind === 'musician' ? 'Musician' : 'Artist'
@@ -48,6 +53,11 @@
 					{#if i > 0}<span aria-hidden="true" class="mx-1">·</span>{/if}{fact}
 				{/each}
 			</p>
+			{#if artist.photoUrl && foundBy(artist.detailSources?.photo)}
+				<p class="mt-1 text-xs text-ink-muted">
+					Photo <FoundBy source={artist.detailSources?.photo} />
+				</p>
+			{/if}
 		</div>
 	</div>
 
@@ -66,6 +76,7 @@
 		</button>
 		{#if session.account}
 			<button type="button" class="btn-quiet" onclick={onedit}>Edit details</button>
+			<SearchTheNet search={onsearch} />
 		{/if}
 	</div>
 </header>

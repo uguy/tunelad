@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { AlbumService, isBy, playAlbum, type Album } from '#lib/albums.svelte.js';
+	import { albumMessage } from '#lib/enrichment.js';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
 	import TrackList from '../../tracks/component/TrackList.svelte';
@@ -44,6 +45,13 @@
 	async function saved(coverChanged: boolean) {
 		await load();
 		if (coverChanged) album = withFreshCover(album);
+	}
+
+	/** "Search the net": what the sources know is stored by the server, so the page reads the Album again. */
+	async function searchTheNet(): Promise<string> {
+		const summary = await service.enrich(id);
+		await saved(summary.filled.includes('cover'));
+		return albumMessage(summary);
 	}
 
 	// Tracks come and go, and audio gets attached; also what was missed while the connection was down
@@ -105,6 +113,7 @@
 			onplay={play}
 			onedit={() => (editor = 'details')}
 			onadd={() => (editor = 'tracks')}
+			onsearch={searchTheNet}
 		/>
 
 		{#if editor}

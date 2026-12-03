@@ -1,4 +1,5 @@
 import { csrfToken, request } from './api.js';
+import { enrich, type Found } from './enrichment.js';
 import type { Page } from './paging.svelte.js';
 import type { Album } from './albums.svelte.js';
 import type { Track } from '../routes/tracks/Tracks.js';
@@ -26,6 +27,8 @@ export interface TopTune {
 /** An Artist as the API returns it: a band lists its members, a musician its bands. */
 export interface Artist extends ArtistRef {
 	kind?: ArtistKind | null;
+	/** Where the kind came from: `declared` when an Account set it, else the source that found it. */
+	kindSource?: string | null;
 	members: ArtistRef[];
 	bands: ArtistRef[];
 	/** The details and counts, as `GET /api/artists` and `GET /api/artists/{id}` give them. */
@@ -45,6 +48,11 @@ export interface Artist extends ArtistRef {
 	completeness?: number;
 	/** The Tunes played in most Tracks, most first; only when the Artist is fetched by id. */
 	topTunes?: TopTune[];
+}
+
+/** What "Search the net" answers for an Artist: the Artist as it now is and what the run filled. */
+export interface ArtistFound extends Found {
+	artist: Artist;
 }
 
 /** The chips of the Artists page. */
@@ -314,6 +322,11 @@ export default class ArtistService {
 	async removePhoto(id: string): Promise<void> {
 		const res = await request(this.fetch, 'DELETE', `artists/${encodeURIComponent(id)}/photo`);
 		if (!res.ok) throw new ArtistError(res.status, 'photo');
+	}
+
+	/** "Search the net": asks the sources now for the empty details; a declared one is never changed. */
+	async enrich(id: string): Promise<ArtistFound> {
+		return enrich<ArtistFound>(this.fetch, 'artists', id);
 	}
 
 	/** The names of the Artists whose name contains the words, most tracks first; empty when they cannot be had. */

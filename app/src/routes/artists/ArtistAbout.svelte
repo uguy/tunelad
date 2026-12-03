@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Artist } from '#lib/artists.js';
 	import { session } from '#lib/session.svelte.js';
+	import BioCredit from '#lib/ui/BioCredit.svelte';
+	import FoundBy from '#lib/ui/FoundBy.svelte';
 
 	interface Props {
 		artist: Artist;
@@ -17,17 +19,43 @@
 
 	/** The details in order; each with its value, or the "+ Add…" label that stands for an empty one. */
 	const rows = $derived([
-		{ id: 'kind', label: 'Kind', value: kind, add: 'Add a kind' },
-		{ id: 'instruments', label: 'Instruments', value: instruments, add: 'Add instruments' },
-		{ id: 'origin', label: 'Origin', value: artist.origin, add: 'Add an origin' },
+		{ id: 'kind', label: 'Kind', value: kind, add: 'Add a kind', source: artist.kindSource },
+		{
+			id: 'instruments',
+			label: 'Instruments',
+			value: instruments,
+			add: 'Add instruments',
+			source: artist.detailSources?.instruments
+		},
+		{
+			id: 'origin',
+			label: 'Origin',
+			value: artist.origin,
+			add: 'Add an origin',
+			source: artist.detailSources?.origin
+		},
 		{
 			id: 'active',
 			label: 'Active',
 			value: artist.activeSince ? `since ${artist.activeSince}` : null,
-			add: 'Add the year it started'
+			add: 'Add the year it started',
+			source: artist.detailSources?.activeSince
 		},
-		{ id: 'website', label: 'Website', value: artist.website, add: 'Add a website' },
-		{ id: 'bio', label: 'Bio', value: artist.bio, add: 'Add a short bio' }
+		{
+			id: 'website',
+			label: 'Website',
+			value: artist.website,
+			add: 'Add a website',
+			source: artist.detailSources?.website
+		},
+		{
+			id: 'bio',
+			label: 'Bio',
+			value: artist.bio,
+			add: 'Add a short bio',
+			// a bio is credited, not marked as found
+			source: null
+		}
 	]);
 	const shown = $derived(rows.filter((row) => row.value || session.account));
 </script>
@@ -49,13 +77,14 @@
 						>
 							{row.value}
 						</a>
+						<FoundBy source={row.source} class="ml-1" />
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{:else if row.value}
 						<span class={row.id === 'bio' ? 'whitespace-pre-line' : ''}>{row.value}</span>
-						{#if row.id === 'bio' && artist.detailSources?.bio === 'generated'}
-							<p class="mt-1 text-xs text-ink-muted" data-testid="bio-mark">
-								Generated from the details
-							</p>
+						{#if row.id === 'bio'}
+							<BioCredit source={artist.detailSources?.bio} url={artist.bioUrl} class="mt-1" />
+						{:else}
+							<FoundBy source={row.source} class="ml-1" />
 						{/if}
 					{:else}
 						<button

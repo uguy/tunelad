@@ -1,4 +1,5 @@
 import * as api from './api.js';
+import { enrich, type AlbumSummary } from './enrichment.js';
 import { PagedList, type Page } from './paging.svelte.js';
 import { live as liveState, type LiveState } from './live.svelte.js';
 import { refreshOnLive } from './liveRefresh.js';
@@ -14,8 +15,10 @@ export interface Album {
 	coverUrl?: string | null;
 	/** An ISO date, absent when unknown. */
 	releaseDate?: string | null;
-	/** Where the cover came from: `declared` when an Account set it. */
+	/** Where the cover came from: `declared` when an Account set it, else the source that found it. */
 	coverSource?: string | null;
+	/** Where the release date came from: `declared` when an Account set it, else the source that found it. */
+	releaseDateSource?: string | null;
 	/** What the Album is about, absent when there is no description. */
 	description?: string | null;
 	/** How many tracks it holds, Catalogue Tracks included; set in a list. */
@@ -259,6 +262,14 @@ export class AlbumService {
 			}
 		);
 		if (!res.ok) throw new AlbumError(res.status, addTracksMessage(res.status));
+	}
+
+	/**
+	 * "Search the net": asks the sources now for the track list, the Tunes, the release date and the cover. Throws an
+	 * EnrichmentError: 409 when the album lacks an artist or a search for it is running.
+	 */
+	async enrich(id: string): Promise<AlbumSummary> {
+		return enrich<AlbumSummary>(this.#request, 'albums', id);
 	}
 
 	/** The albums a tune appears on; empty when the list cannot be had. */
