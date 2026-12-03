@@ -216,6 +216,34 @@ test('an Artist without Albums shows "No albums yet"', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'No albums yet' })).toBeVisible();
 });
 
+test('an Account can "Search the net" from the empty Albums state', async ({ page }) => {
+	let enriched = 0;
+	await mockApi(page);
+	await page.route('**/api/artists/lunasa/enrich', (route) => {
+		enriched++;
+		return route.fulfill({ json: { filled: [], sources: {}, unreachable: [] } });
+	});
+	await page.goto('/artists/lunasa');
+
+	const empty = page.getByRole('region', { name: 'Albums' });
+	await expect(empty.getByRole('heading', { name: 'No albums yet' })).toBeVisible();
+	await empty.getByRole('button', { name: 'Search the net' }).click();
+
+	await expect(empty.getByRole('status').filter({ hasText: 'Nothing found' })).toBeVisible();
+	await expect(empty.getByRole('button', { name: 'Search the net' })).toBeEnabled();
+	expect(enriched).toBe(1);
+});
+
+test('an anonymous visitor is not offered "Search the net" on an Artist without Albums', async ({
+	page
+}) => {
+	await mockApi(page, { account: null });
+	await page.goto('/artists/lunasa');
+
+	await expect(page.getByRole('heading', { name: 'No albums yet' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Search the net' })).toHaveCount(0);
+});
+
 test('an unknown Artist is not found', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/artists/nobody');

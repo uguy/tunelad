@@ -1,4 +1,5 @@
 import { request } from '#lib/api.js';
+import { trackCounts } from '#lib/trackCounts.js';
 import type { Page } from '#lib/paging.svelte.js';
 
 /** The most tunes a set can have. */
@@ -15,8 +16,6 @@ export interface SetTune {
 export interface TuneSet {
 	id: string;
 	tunes: SetTune[];
-	/** How many Tracks it is heard in, when the list gives it. */
-	trackCount?: number | null;
 }
 
 /** The server refused a request about sets; `status` is its HTTP status. */
@@ -56,6 +55,11 @@ export default class SetService {
 		const res = await request(this.fetch, 'GET', `sets?${params}`);
 		if (!res.ok) throw new SetError(res.status);
 		return res.json();
+	}
+
+	/** The number of Tracks each set is heard in, in one call; null when it cannot be had. */
+	trackCounts(ids: string[]): Promise<Record<string, number> | null> {
+		return trackCounts(this.fetch, 'sets', ids);
 	}
 
 	/** The set, or null when there is no such set. */

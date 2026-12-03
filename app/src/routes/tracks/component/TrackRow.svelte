@@ -122,6 +122,12 @@
 	let commentsOpen = $state(false);
 	let sheetOpen = $state(false);
 	let identifying = $state(false);
+	/** The Retry of a failed Identification is being sent. */
+	let retrying = $state(false);
+	/** The Track whole as it was when Retry was answered: the server cleared the failure, so the row says no more. */
+	let retriedAt = $state.raw<Track>();
+	const current = $derived(detail ?? track);
+	const failed = $derived(current.identificationFailed === true && retriedAt !== current);
 	let error = $state('');
 
 	/** The row's controls: 44 px, 36 px in a Compact row where the row itself is the target. */
@@ -185,6 +191,20 @@
 		}
 	}
 
+	/** Asks for the analysis again: the server clears the failure before it answers, and the live update follows. */
+	async function retryIdentification() {
+		error = '';
+		retrying = true;
+		try {
+			await trackService.identify(track.id);
+			retriedAt = current;
+		} catch (e) {
+			error = (e as Error).message;
+		} finally {
+			retrying = false;
+		}
+	}
+
 	/** The search runs in the background: the page shows what it found when the live update refreshes it. */
 	async function searchTheNet(): Promise<string> {
 		await trackService.enrich(track.id);
@@ -214,6 +234,25 @@
 		<span role="status" class="shrink-0 text-xs text-danger" data-testid="audio-status">
 			Audio could not be prepared.
 		</span>
+	{/if}
+	{#if failed}
+		<span class="flex shrink-0 flex-wrap items-center gap-x-2" data-testid="identification-failed">
+			<span class="text-xs text-danger">Identification failed</span>
+			{#if canChange(session.account, track)}
+				<button
+					type="button"
+					class="hit rounded-full border border-line px-3 text-xs font-medium hover:bg-canvas disabled:opacity-50"
+					aria-label={retrying ? undefined : `Retry the identification of ${track.title}`}
+					aria-busy={retrying}
+					disabled={retrying}
+					onclick={retryIdentification}
+				>
+					{retrying ? 'Retrying…' : 'Retry'}
+				</button>
+			{/if}
+		</span>
+	{:else if retriedAt === current && current.identificationFailed}
+		<span role="status" class="shrink-0 text-xs text-ink-muted">Listening to the track…</span>
 	{/if}
 {/snippet}
 

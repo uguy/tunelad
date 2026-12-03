@@ -37,3 +37,19 @@ describe('SetService.findAll', () => {
 		expect(calls).toEqual(['/api/sets?after=c1&tuneId=t+1']);
 	});
 });
+
+describe('SetService.trackCounts', () => {
+	it('gets the counts of the ids from the endpoint, null when it fails', async () => {
+		const urls: string[] = [];
+		const fetch = (async (url: string) => {
+			urls.push(url);
+			return Response.json({ s: 2 });
+		}) as unknown as typeof globalThis.fetch;
+		expect(await new SetService(fetch).trackCounts(['s'])).toEqual({ s: 2 });
+		expect(urls).toEqual(['/api/sets/track-counts?id=s']);
+
+		const refused = (async () =>
+			new Response('', { status: 500 })) as unknown as typeof globalThis.fetch;
+		expect(await new SetService(refused).trackCounts(['s'])).toBeNull();
+	});
+});

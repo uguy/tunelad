@@ -93,8 +93,8 @@ Order: the backend groups 2, 3, 4 and 13 do not depend on the frontend and can b
 ## 12. Tunes and Sets as rows (frontend)
 
 - [x] 12.1 Extract the abcjs synth from `AbcViewer.svelte` into `abcPlayer.svelte.ts` (one instance, pauses the audio player and is stopped by it); verify with the existing `AbcViewer` tests and new unit tests for "One sound at a time".
-- [ ] 12.2 Rebuild the Tunes and Sets lists on the shared row and view mode with the play button (Reference transcription, a Set's Tunes in order, skipping those without); verify with Playwright tests for the scenarios of "Tunes are listed as rows" and "Sets are listed as rows"; run format, lint and check; commit `feat(ui): list tunes and sets as rows`.
-- [ ] 12.3 Add the empty and no-results states to the Tracks, Albums, Artists and Sets pages, and the failed upload and failed identification rows with "Retry"; verify with the scenarios of "Empty and failed states are shown".
+- [x] 12.2 Rebuild the Tunes and Sets lists on the shared row and view mode with the play button (Reference transcription, a Set's Tunes in order, skipping those without); verify with Playwright tests for the scenarios of "Tunes are listed as rows" and "Sets are listed as rows"; run format, lint and check; commit `feat(ui): list tunes and sets as rows`.
+- [x] 12.3 Add the empty and no-results states to the Tracks, Albums, Artists and Sets pages, and the failed upload and failed identification rows with "Retry"; verify with the scenarios of "Empty and failed states are shown".
 
 ## 13. Enrichment on request (backend)
 

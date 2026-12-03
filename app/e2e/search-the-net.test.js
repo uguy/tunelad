@@ -343,7 +343,7 @@ test('searching the net for an Artist marks the details found and leaves the oth
 		}
 	});
 	await page.goto('/artists/altan');
-	await page.getByRole('button', { name: 'Search the net' }).click();
+	await page.getByTestId('artist-header').getByRole('button', { name: 'Search the net' }).click();
 	await expect(page.getByRole('button', { name: 'Searching the net…' })).toHaveAttribute(
 		'aria-busy',
 		'true'
@@ -366,7 +366,7 @@ test('a declared detail is not marked as found', async ({ page }) => {
 		answer: (state) => fills(state, {}, { origin: 'declared' })
 	});
 	await page.goto('/artists/altan');
-	await page.getByRole('button', { name: 'Search the net' }).click();
+	await page.getByTestId('artist-header').getByRole('button', { name: 'Search the net' }).click();
 
 	const origin = page.getByTestId('about-origin');
 	await expect(origin).toContainText('Belfast');
@@ -379,7 +379,7 @@ test('an Artist the sources do not know says so', async ({ page }) => {
 		answer: () => ({ json: { artist: ALTAN, filled: [], unreachable: ['musicbrainz'] } })
 	});
 	await page.goto('/artists/altan');
-	await page.getByRole('button', { name: 'Search the net' }).click();
+	await page.getByTestId('artist-header').getByRole('button', { name: 'Search the net' }).click();
 
 	await expect(page.getByRole('status').filter({ hasText: 'Nothing found' })).toHaveText(
 		'Nothing found. MusicBrainz could not be reached.'

@@ -6,13 +6,17 @@
 	import TuneService from '../tunes/Tunes.js';
 	import { setTitle, type TuneSet } from './Sets.js';
 
-	let { set, compact, showCount }: { set: TuneSet; compact: boolean; showCount: boolean } =
-		$props();
+	let {
+		set,
+		compact,
+		showCount,
+		count
+	}: { set: TuneSet; compact: boolean; showCount: boolean; count?: number } = $props();
 
 	const tunes = new TuneService();
 	const key = $derived(`set:${set.id}`);
 	const title = $derived(setTitle(set));
-	const heard = $derived(tracksHeard(set.trackCount));
+	const heard = $derived(tracksHeard(count));
 	const dances = $derived(
 		set.tunes
 			.map((tune) => tune.danceType)

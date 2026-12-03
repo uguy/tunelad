@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { session } from '#lib/session.svelte.js';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
 	import { PagedList } from '#lib/paging.svelte.js';
+	import { TrackCounts } from '#lib/trackCounts.svelte.js';
 	import { abcPlayer } from '#lib/abcPlayer.svelte.js';
 	import { viewMode } from '#lib/viewMode.svelte.js';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -21,19 +22,31 @@
 	let text = $state('');
 	const list = new PagedList((after) => service.findAll(danceType, text, after));
 
+	const heard = new TrackCounts((ids) => service.trackCounts(ids));
+	// The numbers of Tracks of the tunes on screen: one call for each page that loads
+	$effect(() => {
+		const ids = list.items.map((tune) => tune.id);
+		untrack(() => void heard.load(ids));
+	});
+
 	onMount(async () => {
 		danceTypes = await service.danceTypes();
 		await list.reset();
 	});
 
 	// Tunes created or imported elsewhere, and what was missed while the live connection was down
-	onMount(() => refreshOnLive(live, ['tune.changed'], () => void list.reload()));
+	onMount(() =>
+		refreshOnLive(live, ['tune.changed'], () => {
+			heard.invalidate();
+			void list.reload();
+		})
+	);
 
 	// A tune left playing when the page goes is silenced: the sound is the page's
 	onMount(() => () => abcPlayer.stop());
 
 	const compact = $derived(viewMode.compact);
-	const showCount = $derived(list.items.some((tune) => tune.trackCount != null));
+	const showCount = $derived(heard.any);
 	const filtering = $derived(text.trim() !== '' || danceType !== '');
 	/** The grid of the header and of every Compact row. */
 	const columns = $derived(
@@ -139,7 +152,7 @@
 			{/if}
 			<ul aria-label="tunes">
 				{#each list.items as tune (tune.id)}
-					<TuneRow {tune} {compact} {showCount} />
+					<TuneRow {tune} {compact} {showCount} count={heard.counts[tune.id]} />
 				{/each}
 			</ul>
 		</div>

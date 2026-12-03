@@ -131,9 +131,12 @@
 			if (id && details[id]) void loadDetail(id);
 		};
 		const stopIndexed = live.on('track.indexed', ({ id }) => refreshDetail(id));
+		// A failed Identification, and its Retry, are announced this way
+		const stopPerformance = live.on('performance.changed', ({ id }) => refreshDetail(id));
 		const stopReconnect = live.onReconnect(() => Object.keys(details).forEach(refreshDetail));
 		return () => {
 			stopIndexed();
+			stopPerformance();
 			stopReconnect();
 		};
 	});

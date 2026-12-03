@@ -128,6 +128,32 @@ describe('TrackService.findOne', () => {
 	});
 });
 
+describe('TrackService.findOne identificationFailed', () => {
+	it('keeps the failed flag of the Track whole', async () => {
+		const track = { id: 'track-1', title: 'Knees Up', identificationFailed: true };
+		expect(
+			(await new TrackService(async () => Response.json(track)).findOne('track-1'))
+				?.identificationFailed
+		).toBe(true);
+	});
+});
+
+describe('TrackService.identify', () => {
+	it('posts to the identification of the Track and throws when refused', async () => {
+		vi.stubGlobal('document', { cookie: '' });
+		const fetch = vi.fn(async () => new Response(null, { status: 202 }));
+		await new TrackService(fetch as unknown as typeof globalThis.fetch).identify('track 1');
+		expect(fetch).toHaveBeenCalledWith(
+			'/api/tracks/track%201/identification',
+			expect.objectContaining({ method: 'POST' })
+		);
+		await expect(
+			new TrackService(async () => new Response(null, { status: 403 })).identify('track-1')
+		).rejects.toThrow();
+		vi.unstubAllGlobals();
+	});
+});
+
 describe('TrackService.findAll', () => {
 	const KNEES_UP = { id: 'track-1', title: 'Knees Up', description: 'A reel', format: 'MP3' };
 

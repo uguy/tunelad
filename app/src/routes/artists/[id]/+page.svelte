@@ -9,7 +9,9 @@
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
 	import { player, type PlayerTrack } from '#lib/player.svelte.js';
+	import { session } from '#lib/session.svelte.js';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import SearchTheNet from '#lib/ui/SearchTheNet.svelte';
 	import TrackList from '../../tracks/component/TrackList.svelte';
 	import type { Track } from '../../tracks/Tracks.js';
 	import ArtistAbout from '../ArtistAbout.svelte';
@@ -187,7 +189,13 @@
 		<section aria-labelledby="artist-albums-heading">
 			<h2 id="artist-albums-heading" class="mb-3 text-xl font-semibold tracking-tight">Albums</h2>
 			{#if albums.length === 0}
-				<EmptyState title="No albums yet" />
+				<EmptyState title="No albums yet">
+					{#if session.account}
+						<div class="flex flex-wrap justify-center gap-2">
+							<SearchTheNet search={searchTheNet} />
+						</div>
+					{/if}
+				</EmptyState>
 			{:else}
 				<ul
 					class="grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5"

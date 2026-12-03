@@ -1,5 +1,6 @@
 import { request } from '#lib/api.js';
 import { enrich, type Found } from '#lib/enrichment.js';
+import { trackCounts } from '#lib/trackCounts.js';
 import type { Page } from '#lib/paging.svelte.js';
 import type { ArtistKind } from '#lib/artists.js';
 import type { IdentificationState } from '../tracks/Tracks.js';
@@ -14,8 +15,6 @@ export interface Tune {
 	key?: string | null;
 	sourceId?: number | null;
 	abc?: string | null;
-	/** How many Tracks it is heard in, when the list gives it. */
-	trackCount?: number | null;
 }
 
 /** What "Search the net" answers for a Tune: the Tune as it now is, what the run filled and who found each. */
@@ -118,6 +117,11 @@ export default class TuneService {
 		const res = await request(this.fetch, 'GET', `tunes?${params}`);
 		if (!res.ok) throw new TuneError(res.status);
 		return res.json();
+	}
+
+	/** The number of Tracks each tune is heard in, in one call; null when it cannot be had. */
+	trackCounts(ids: string[]): Promise<Record<string, number> | null> {
+		return trackCounts(this.fetch, 'tunes', ids);
 	}
 
 	/** The tune, or null when there is no such tune. */

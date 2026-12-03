@@ -5,10 +5,15 @@
 	import { tracksHeard } from '#lib/heard.js';
 	import type { Tune } from './Tunes.js';
 
-	let { tune, compact, showCount }: { tune: Tune; compact: boolean; showCount: boolean } = $props();
+	let {
+		tune,
+		compact,
+		showCount,
+		count
+	}: { tune: Tune; compact: boolean; showCount: boolean; count?: number } = $props();
 
 	const key = $derived(`tune:${tune.id}`);
-	const heard = $derived(tracksHeard(tune.trackCount));
+	const heard = $derived(tracksHeard(count));
 </script>
 
 <li

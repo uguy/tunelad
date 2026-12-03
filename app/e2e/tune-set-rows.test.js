@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.js';
+import { emit, fakeLiveStream } from './live-stream.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -58,7 +59,18 @@ const TRACK = {
 	owner: { id: 'account-alice', displayName: 'Alice' }
 };
 
-async function mockApi(page, { sets = [], notes = [] } = {}) {
+async function mockApi(page, { sets = [], notes = [], counts = {} } = {}) {
+	// `counts.tunes` / `counts.sets` collect the ids of each call; `answer` is the object, `status` an error
+	for (const kind of ['tunes', 'sets']) {
+		await page.route(`**/api/${kind}/track-counts?*`, (route) => {
+			const ids = new URL(route.request().url()).searchParams.getAll('id');
+			counts[kind]?.push(ids);
+			if (counts.status) return route.fulfill({ status: counts.status });
+			return route.fulfill({
+				json: Object.fromEntries(ids.map((id) => [id, counts.answer?.[id] ?? 0]))
+			});
+		});
+	}
 	await page.route('**/api/me', (route) => route.fulfill({ status: 401 }));
 	await page.route('**/api/dance-types', (route) => route.fulfill({ json: ['jig', 'reel'] }));
 	await page.route('**/api/tunes?*', (route) =>
@@ -117,23 +129,76 @@ test('the List and Compact switch is the Tracks page one, and is remembered', as
 	).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('a tune shows the number of tracks it is heard in when the list says it', async ({ page }) => {
-	await mockApi(page);
-	await page.route('**/api/tunes?*', (route) =>
-		route.fulfill({
-			json: {
-				items: [
-					{ ...COOLEYS, trackCount: 12 },
-					{ ...KESH, trackCount: 1 }
-				],
-				nextCursor: null
-			}
-		})
-	);
+test('one call gives the numbers of Tracks of the tunes on screen, and the rows show them', async ({
+	page
+}) => {
+	const calls = [];
+	await mockApi(page, {
+		counts: { tunes: calls, answer: { 'tune-1': 12, 'tune-2': 1, 'tune-3': 0 } }
+	});
 	await page.goto('/tunes');
 
 	await expect(rows(page).first()).toContainText('12 tracks');
 	await expect(rows(page).nth(1)).toContainText('1 track');
+	await expect(rows(page).nth(1)).not.toContainText('1 tracks');
+	await expect(rows(page).nth(2)).toContainText('0 tracks');
+	expect(calls).toHaveLength(1);
+	expect(calls[0]).toEqual(['tune-1', 'tune-2', 'tune-3', 'tune-4']);
+});
+
+test('Compact shows the Tracks column', async ({ page }) => {
+	await mockApi(page, { counts: { tunes: [], answer: { 'tune-1': 3, 'tune-2': 0 } } });
+	await page.addInitScript(() => localStorage.setItem('tunelad.view', 'compact'));
+	await page.goto('/tunes');
+
+	await expect(
+		page.locator('[aria-hidden="true"]').getByText('Tracks', { exact: true })
+	).toBeAttached();
+	await expect(page.getByTestId('tune-tracks').first()).toHaveText('3 tracks');
+	await expect(page.getByTestId('tune-tracks').nth(1)).toHaveText('0 tracks');
+});
+
+test('a live refresh asks again for the counts of the tunes on screen', async ({ page }) => {
+	await fakeLiveStream(page);
+	const calls = [];
+	const answer = { 'tune-1': 1 };
+	await mockApi(page, { counts: { tunes: calls, answer } });
+	await page.goto('/tunes');
+	await expect(rows(page).first()).toContainText('1 track');
+
+	answer['tune-1'] = 4;
+	await emit(page, 'tune.changed', 'tune-1');
+
+	await expect(rows(page).first()).toContainText('4 tracks');
+	expect(calls).toHaveLength(2);
+	expect(calls[1]).toEqual(['tune-1', 'tune-2', 'tune-3', 'tune-4']);
+});
+
+test('a failing count call leaves the tune rows intact and shows no count', async ({ page }) => {
+	await mockApi(page, { counts: { tunes: [], status: 500 } });
+	await page.goto('/tunes');
+
+	await expect(rows(page)).toHaveCount(4);
+	await expect(rows(page).first()).toContainText("Cooley's");
+	await expect(rows(page).first()).not.toContainText('track');
+	await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('the next page of tunes asks for the counts of its own tunes only', async ({ page }) => {
+	const calls = [];
+	await mockApi(page, { counts: { tunes: calls, answer: { 'tune-1': 2, 'tune-3': 5 } } });
+	await page.route('**/api/tunes?*', (route) => {
+		const after = new URL(route.request().url()).searchParams.get('after');
+		return route.fulfill({
+			json: after ? { items: [BARREL], nextCursor: null } : { items: [COOLEYS], nextCursor: 'next' }
+		});
+	});
+	await page.goto('/tunes');
+	await expect(rows(page).first()).toContainText('2 tracks');
+
+	await page.getByTestId('tune-row').last().scrollIntoViewIfNeeded();
+	await expect(rows(page).nth(1)).toContainText('5 tracks');
+	expect(calls).toEqual([['tune-1'], ['tune-3']]);
 });
 
 test('play a Reference transcription', async ({ page }) => {
@@ -204,6 +269,39 @@ test('a set is a row with its tunes in order, their Dance types and a play butto
 	).toHaveAttribute('href', /\/tunes\/tune-2$/);
 	await expect(row).toContainText('reel · jig');
 	await expect(row.getByRole('button', { name: /^Play the set/ })).toBeEnabled();
+});
+
+test('one call gives the numbers of Tracks of the sets, and the rows show them', async ({
+	page
+}) => {
+	const calls = [];
+	await mockApi(page, {
+		sets: [set('set-1', [COOLEYS, KESH]), set('set-2', [SLIDE])],
+		counts: { sets: calls, answer: { 'set-1': 2, 'set-2': 0 } }
+	});
+	await page.goto('/sets');
+
+	await expect(page.getByTestId('set-row').first()).toContainText('2 tracks');
+	await expect(page.getByTestId('set-row').nth(1)).toContainText('0 tracks');
+	expect(calls).toEqual([['set-1', 'set-2']]);
+});
+
+test('Compact: the Sets Tracks column, and a failing count call leaves the rows', async ({
+	page
+}) => {
+	await mockApi(page, {
+		sets: [set('set-1', [COOLEYS, KESH])],
+		counts: { sets: [], answer: { 'set-1': 1 } }
+	});
+	await page.addInitScript(() => localStorage.setItem('tunelad.view', 'compact'));
+	await page.goto('/sets');
+	await expect(page.getByTestId('set-tracks')).toHaveText('1 track');
+
+	await page.unrouteAll({ behavior: 'ignoreErrors' });
+	await mockApi(page, { sets: [set('set-1', [COOLEYS, KESH])], counts: { sets: [], status: 503 } });
+	await page.reload();
+	await expect(page.getByTestId('set-row')).toHaveCount(1);
+	await expect(page.getByTestId('set-tracks')).toHaveCount(0);
 });
 
 test('play a Set', async ({ page }) => {

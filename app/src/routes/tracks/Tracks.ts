@@ -51,6 +51,11 @@ export interface Track {
 	set?: TuneSet | null;
 	/** One performance per tune of the set, in order: absent from search results. */
 	performances?: Performance[];
+	/**
+	 * The analysis of the audio could not be done (cleared by a retry). The API sends it on every Track resource and
+	 * search results carry false: the row reads it from the Track whole.
+	 */
+	identificationFailed?: boolean;
 }
 
 /** One tune as played in a track. */

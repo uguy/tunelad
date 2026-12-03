@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { session } from '#lib/session.svelte.js';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
 	import { PagedList } from '#lib/paging.svelte.js';
+	import { TrackCounts } from '#lib/trackCounts.svelte.js';
 	import { abcPlayer } from '#lib/abcPlayer.svelte.js';
 	import { viewMode } from '#lib/viewMode.svelte.js';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -17,18 +18,30 @@
 
 	const list = new PagedList((after) => service.findAll('', after));
 
+	const heard = new TrackCounts((ids) => service.trackCounts(ids));
+	// The numbers of Tracks of the sets on screen: one call for each page that loads
+	$effect(() => {
+		const ids = list.items.map((set) => set.id);
+		untrack(() => void heard.load(ids));
+	});
+
 	onMount(() => void list.reset());
 
 	// A set left playing when the page goes is silenced: the sound is the page's
 	onMount(() => () => abcPlayer.stop());
 
 	const compact = $derived(viewMode.compact);
-	const showCount = $derived(list.items.some((set) => set.trackCount != null));
+	const showCount = $derived(heard.any);
 	/** The grid of the header and of every Compact row. */
 	const columns = $derived(`2.5rem minmax(0,3fr) minmax(0,1fr)${showCount ? ' 5rem' : ''}`);
 
 	// Sets created elsewhere, and what was missed while the live connection was down
-	onMount(() => refreshOnLive(live, ['set.changed'], () => void list.reload()));
+	onMount(() =>
+		refreshOnLive(live, ['set.changed'], () => {
+			heard.invalidate();
+			void list.reload();
+		})
+	);
 </script>
 
 <svelte:head>
@@ -72,7 +85,7 @@
 			{/if}
 			<ul aria-label="sets">
 				{#each list.items as set (set.id)}
-					<SetRow {set} {compact} {showCount} />
+					<SetRow {set} {compact} {showCount} count={heard.counts[set.id]} />
 				{/each}
 			</ul>
 		</div>
