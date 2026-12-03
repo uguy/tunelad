@@ -196,13 +196,13 @@ jobs:
         run: bunx playwright install chromium
 
       - name: Download built frontend
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: frontend-build
           path: app/build
 
       - name: Download SvelteKit build state
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: sveltekit-build-state
           path: app/.svelte-kit
@@ -228,7 +228,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Download server frontend resources
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: server-frontend-resources
           path: server/target/classes/static/
