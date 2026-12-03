@@ -1,13 +1,16 @@
 package org.tunelad.media.internal;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.buffer.DataBufferUtils;
 import org.springframework.core.io.buffer.DefaultDataBufferFactory;
+import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.tunelad.TestContainerDefinitions;
+import org.tunelad.TestEventPublications;
 import reactor.core.publisher.Flux;
 
 import java.util.Arrays;
@@ -26,6 +29,12 @@ class ChunkedMediaStoreIT {
     @Autowired ChunkedMediaStore store;
     @Autowired Renditions renditions;
     @Autowired Waveforms waveforms;
+    @Autowired DatabaseClient db;
+
+    @AfterEach
+    void waitForModuleListeners() {
+        TestEventPublications.awaitNoPending(db);
+    }
 
     @Test
     void stored_audio_reads_back_whole() throws Exception {

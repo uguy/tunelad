@@ -1,5 +1,6 @@
 package org.tunelad.media.internal;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +17,7 @@ import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.modulith.test.Scenario;
 import org.springframework.transaction.ReactiveTransactionManager;
 import org.tunelad.TestContainerDefinitions;
+import org.tunelad.TestEventPublications;
 import org.tunelad.infrastructure.ReactiveTransactional;
 import org.tunelad.infrastructure.TransactionalEvents;
 import org.tunelad.media.event.WaveformComputed;
@@ -48,6 +50,11 @@ class WaveformIT {
     @BeforeEach
     void forgetAnnouncements() {
         announced.clear();
+    }
+
+    @AfterEach
+    void waitForModuleListeners() {
+        TestEventPublications.awaitNoPending(db);
     }
 
     @Test
