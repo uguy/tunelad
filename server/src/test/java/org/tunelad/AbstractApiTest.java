@@ -16,9 +16,11 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.tunelad.account.AccountRef;
+import org.tunelad.enrichment.internal.TestEnrichmentSourceConfiguration.TestEnrichmentSource;
 import org.tunelad.media.internal.DisabledMediaProcessors;
 import org.tunelad.set.SetDTO;
 import org.tunelad.track.TrackDTO;
+import org.tunelad.track.internal.TestAlbumDumpConfiguration.TestAlbumDump;
 import org.tunelad.tune.TuneDTO;
 
 import java.time.Duration;
@@ -30,7 +32,7 @@ import java.util.Map;
  * Testcontainers PostgreSQL, emptied before each test.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import({TestContainerDefinitions.class, DisabledMediaProcessors.class})
+@Import({TestContainerDefinitions.class, DisabledMediaProcessors.class, TestApiTestConfiguration.class})
 @TestPropertySource(properties = {
         "tunelad.test.stub.ffmpeg=true",
         "tunelad.test.stub.ffprobe=true"
@@ -55,6 +57,21 @@ public abstract class AbstractApiTest {
     @Autowired
     private EventRecorder eventRecorder;
 
+    @Autowired
+    private TestStubHttpServer stubHttpServer;
+
+    @Autowired
+    private TestTuneSource tuneSource;
+
+    @Autowired
+    private TestEnrichmentSource enrichmentSource;
+
+    @Autowired
+    private TestAlbumDump albumDump;
+
+    @Autowired
+    private TestTuneChangedRecorder tuneChangedRecorder;
+
     private String defaultSetId;
 
     @BeforeEach
@@ -68,6 +85,11 @@ public abstract class AbstractApiTest {
                 .build();
         TestEventPublications.awaitNoPending(db);
         eventRecorder.clear();
+        stubHttpServer.reset();
+        tuneSource.reset();
+        enrichmentSource.reset();
+        albumDump.set(reactor.core.publisher.Flux.empty());
+        tuneChangedRecorder.clear();
         // Empties the tables of every module, whichever owns them; the schema stays, as Liquibase only creates it at startup.
         db.sql("TRUNCATE event_publication, account_accounts, track_tracks, track_performances, track_artists, track_albums, search_tracks, search_albums, media_files, media_covers, favourite_favourites, comment_comments, playlist_playlists, tune_tunes, set_sets CASCADE")
                 .then()

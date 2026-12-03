@@ -3,67 +3,37 @@ package org.tunelad.enrichment.internal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import org.tunelad.AbstractApiTest;
+import org.tunelad.enrichment.internal.TestEnrichmentSourceConfiguration.TestEnrichmentSource;
 import org.tunelad.media.TestAudio;
 import org.tunelad.track.ArtistDTO;
 import org.tunelad.track.ArtistKind;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.command.ClassifyArtist;
-import reactor.core.publisher.Mono;
 
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** The enrichment spec's "Bands are discovered from declared Bands first", through the whole application. */
-@Import(EnrichmentDeclaredBandsIT.Stubs.class)
-@TestPropertySource(properties = "tunelad.enrichment.sources=declared-bands,stub")
 class EnrichmentDeclaredBandsIT extends AbstractApiTest {
-
-    private static final AtomicInteger EXTERNAL_ASKED = new AtomicInteger();
-
-    @TestConfiguration
-    static class Stubs {
-        /** An external source that lists one member for any Artist, counting how often it is asked. */
-        @Bean
-        EnrichmentSource stubSource() {
-            return new EnrichmentSource() {
-                public String id() {
-                    return "stub";
-                }
-
-                public Mono<AlbumFinding> findAlbum(String artist, String title) {
-                    return Mono.empty();
-                }
-
-                public Mono<ArtistFinding> findArtist(String name) {
-                    return Mono.fromSupplier(() -> {
-                        EXTERNAL_ASKED.incrementAndGet();
-                        return new ArtistFinding(ArtistKind.BAND, List.of("External Member"));
-                    });
-                }
-            };
-        }
-    }
 
     @Autowired
     TrackService tracks;
 
+    @Autowired
+    TestEnrichmentSource stubSource;
+
     @BeforeEach
     void resetCount() {
-        EXTERNAL_ASKED.set(0);
+        stubSource.enableDeclaredBands();
     }
 
     private void putJson(String uri, Object body, Object... vars) {
@@ -106,7 +76,7 @@ class EnrichmentDeclaredBandsIT extends AbstractApiTest {
         assertThat(band.kind()).isEqualTo(ArtistKind.BAND);
         assertThat(band.kindSource()).isEqualTo("declared-bands");
         assertThat(band.members()).extracting(ArtistDTO.Ref::name).containsExactly("Matt Molloy", "Paddy Keenan");
-        assertThat(EXTERNAL_ASKED).hasValue(0);
+        assertThat(stubSource.externalAsked()).isZero();
     }
 
     @Test
@@ -116,7 +86,7 @@ class EnrichmentDeclaredBandsIT extends AbstractApiTest {
         upload("Dervish");
 
         // The external source was asked, and only it knows members
-        assertThat(EXTERNAL_ASKED.get()).isPositive();
+        assertThat(stubSource.externalAsked()).isPositive();
         assertThat(artist("Dervish").kindSource()).isEqualTo("declared");
         assertThat(artist("Dervish").members()).extracting(ArtistDTO.Ref::name).containsExactly("External Member");
     }
@@ -143,6 +113,6 @@ class EnrichmentDeclaredBandsIT extends AbstractApiTest {
 
         assertThat(artist("Bothy Band").members()).extracting(ArtistDTO.Ref::name).containsExactly("Paddy Keenan");
         // A Band with members is not asked about at all
-        assertThat(EXTERNAL_ASKED).hasValue(0);
+        assertThat(stubSource.externalAsked()).isZero();
     }
 }

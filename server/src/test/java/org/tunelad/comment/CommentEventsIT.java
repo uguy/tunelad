@@ -2,12 +2,10 @@ package org.tunelad.comment;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.tunelad.AbstractApiTest;
 import org.tunelad.comment.event.CommentChanged;
 import org.tunelad.EventRecorder;
-import org.tunelad.tune.TuneSourceStubConfiguration;
 
 import java.time.Duration;
 import java.util.Map;
@@ -16,7 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** The events the comment module publishes: one per change, none when refused. */
-@Import(TuneSourceStubConfiguration.class)
 class CommentEventsIT extends AbstractApiTest {
 
     @Autowired

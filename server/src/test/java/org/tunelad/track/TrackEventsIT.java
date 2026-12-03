@@ -2,14 +2,12 @@ package org.tunelad.track;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.tunelad.AbstractApiTest;
 import org.tunelad.EventRecorder;
 import org.tunelad.TestTokens;
 import org.tunelad.track.event.NewTrackSaved;
 import org.tunelad.track.event.TrackDeleted;
 import org.tunelad.track.event.TrackUpdated;
-import org.tunelad.tune.TuneSourceStubConfiguration;
 
 import java.util.Map;
 
@@ -20,7 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * on another thread than the test's, which thread-bound recorders (Spring's {@code ApplicationEvents}, Modulith's
  * {@code PublishedEvents}) do not see.
  */
-@Import(TuneSourceStubConfiguration.class)
 class TrackEventsIT extends AbstractApiTest {
 
     @Autowired

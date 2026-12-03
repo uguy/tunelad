@@ -2,10 +2,8 @@ package org.tunelad.favourite;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.tunelad.favourite.event.FavouriteChanged;
 import org.tunelad.EventRecorder;
-import org.tunelad.tune.TuneSourceStubConfiguration;
 
 import java.time.Duration;
 
@@ -13,7 +11,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** The events the favourite module publishes: one per change, none when nothing changed. */
-@Import(TuneSourceStubConfiguration.class)
 class FavouriteEventsIT extends AbstractFavouriteTest {
 
     @Autowired

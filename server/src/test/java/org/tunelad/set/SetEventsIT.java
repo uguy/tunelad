@@ -2,13 +2,11 @@ package org.tunelad.set;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.tunelad.AbstractApiTest;
 import org.tunelad.EventRecorder;
 import org.tunelad.set.event.SetChanged;
-import org.tunelad.tune.TuneSourceStubConfiguration;
 import org.tunelad.tune.TuneDTO;
 
 import java.util.Map;
@@ -17,7 +15,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Events the set module publishes, recorded by a plain listener (see TrackEventsIT for why). */
-@Import(TuneSourceStubConfiguration.class)
 class SetEventsIT extends AbstractApiTest {
 
     @Autowired
