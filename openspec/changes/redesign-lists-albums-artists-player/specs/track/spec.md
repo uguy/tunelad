@@ -418,8 +418,9 @@ The Tracks, Albums, Artists and Sets pages SHALL show a message and the next ste
 - **THEN** the import queue keeps its row with the refusal and a "Retry" action
 
 #### Scenario: Failed identification
-- **GIVEN** the identification service is unreachable for a Track
+- **GIVEN** the identification service is unreachable for a Track (it has `identificationFailed` true)
 - **THEN** its row says "Identification failed" with "Retry", and the Track stays playable
+- **AND** "Retry" asks for a re-run (`POST /api/tracks/{id}/identification`), after which the message is gone until the run fails again
 
 ### Requirement: Delete an Album
 An authenticated Account SHALL delete an Album with `DELETE /api/albums/{id}`, responding 204. Tracks with audio SHALL stay, with no Album; Catalogue Tracks SHALL be deleted. An unknown Album is 404.

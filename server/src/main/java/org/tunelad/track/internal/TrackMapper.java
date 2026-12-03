@@ -17,7 +17,7 @@ public class TrackMapper {
                 track.getArtist() == null ? null : track.getArtist().id(),
                 track.getAlbum(), track.getDescription(), track.getFormat(), track.getOwner(), set, performances(track, set),
                 track.isCatalogue(), track.getAlbumId(), track.getAlbumPosition(), track.isSessionRecording(),
-                track.getCreatedAt(), track.getDurationSeconds());
+                track.getCreatedAt(), track.getDurationSeconds(), track.isIdentificationFailed());
     }
 
     private static List<PerformanceDTO> performances(Track track, SetDTO set) {

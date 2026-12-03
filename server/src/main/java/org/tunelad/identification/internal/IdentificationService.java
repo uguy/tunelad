@@ -11,6 +11,7 @@ import org.tunelad.track.PerformanceDTO;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.command.AttachSet;
+import org.tunelad.track.command.MarkIdentificationFailed;
 import org.tunelad.track.command.ProposePerformances;
 import org.tunelad.track.command.ProposePerformances.Proposal;
 import org.tunelad.tune.TuneCatalog;
@@ -58,15 +59,30 @@ public class IdentificationService {
     /**
      * Proposes the Performances of the Track with this id, then says "nothing found" for those still pending whose
      * Tune was looked for. A Track without a Set is analysed for any Tune and given a Set ({@link #deriveSet}).
-     * Completes empty, having changed nothing, when the track is gone, or none of its Tunes comes from thesession.org; the Performances an Account corrected are never changed. Fails, leaving everything as it was, when the analysis
-     * cannot be done.
+     * Completes empty, having changed nothing, when the track is gone, or none of its Tunes comes from thesession.org; the Performances an Account corrected are never changed. Fails when the analysis cannot be done, leaving the
+     * Performances and Set as they were and marking the Track's Identification as failed; it is not tried again until
+     * asked ({@link #clearFailure}, then this).
      */
     public Mono<Void> identify(String trackId) {
         return tracks.findById(trackId)
                 .flatMap(track -> track.set() == null
                         // Performances without a Set are a Catalogue Track's listed tunes: never replaced
                         ? track.performances().isEmpty() ? deriveSet(track) : Mono.<Void>empty()
-                        : track.performances().isEmpty() ? Mono.<Void>empty() : propose(track));
+                        : track.performances().isEmpty() ? Mono.<Void>empty() : propose(track))
+                .onErrorResume(error -> markFailed(trackId).then(Mono.error(error)));
+    }
+
+    /** Clears the failure of the Track's last Identification, as a re-run starts; changes nothing when there was none. */
+    public Mono<Void> clearFailure(String trackId) {
+        return tracks.execute(new MarkIdentificationFailed(trackId, false)).then();
+    }
+
+    /** The analysis's own failure is what the caller hears of: one in marking it is only logged. */
+    private Mono<Void> markFailed(String trackId) {
+        return tracks.execute(new MarkIdentificationFailed(trackId, true))
+                .doOnError(error -> log.warn("Could not mark the identification of track {} as failed: {}", trackId, error.toString()))
+                .onErrorComplete()
+                .then();
     }
 
     /**

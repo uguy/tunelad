@@ -10,6 +10,7 @@ import org.tunelad.track.command.ClassifyArtist;
 import org.tunelad.track.command.FillAlbum;
 import org.tunelad.track.command.AttachSet;
 import org.tunelad.track.command.DeleteTrackCommand;
+import org.tunelad.track.command.MarkIdentificationFailed;
 import org.tunelad.track.command.ProposePerformances;
 import org.tunelad.track.command.UpdateTrackCommand;
 import reactor.core.publisher.Flux;
@@ -69,6 +70,12 @@ public interface TrackService {
      * the track. Completes empty, changing nothing, when the track no longer exists or already has a Set.
      */
     Mono<TrackDTO> execute(AttachSet command);
+
+    /**
+     * Marks the Track's last Identification as failed or not, and returns the track when that changed, announced like
+     * any change of the track. Completes empty, announcing nothing, when the track was already so or no longer exists.
+     */
+    Mono<TrackDTO> execute(MarkIdentificationFailed command);
 
     /**
      * Puts a Catalogue Track, a Track with no audio yet, at a position of an Album, with one Performance per listed

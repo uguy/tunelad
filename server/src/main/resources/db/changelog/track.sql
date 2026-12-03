@@ -261,3 +261,11 @@ CREATE UNIQUE INDEX track_artist_instruments_name_idx ON track_artist_instrument
 ALTER TABLE track_artists
     ADD COLUMN bio_url TEXT;
 --rollback ALTER TABLE track_artists DROP COLUMN bio_url;
+
+--changeset tunelad:track-identification-failed
+-- Whether the last Identification of a Track could not be done (the analysis service was unreachable, timed out or
+-- answered with an error). Set by Identification, cleared when a re-run starts; an analysis that heard nothing is not a
+-- failure. Its Performances keep their own states.
+ALTER TABLE track_tracks
+    ADD COLUMN identification_failed BOOLEAN NOT NULL DEFAULT FALSE;
+--rollback ALTER TABLE track_tracks DROP COLUMN identification_failed;

@@ -35,6 +35,12 @@ public interface Tracks {
 	/** Replaces the track's Performances and nothing else: the track's own row, and its version, are not touched. */
 	Mono<Void> savePerformances(Track track);
 
+	/**
+	 * Marks the track's last Identification as failed or not, without touching its version. Emits whether that changed
+	 * anything: false when the track was already so, or is gone.
+	 */
+	Mono<Boolean> markIdentificationFailed(String trackId, boolean failed);
+
 	/** Every Performance of the Tune across Tracks, ordered by Track title. */
 	Flux<org.tunelad.track.TunePerformanceDTO> findPerformancesByTune(String tuneId);
 

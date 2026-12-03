@@ -30,6 +30,7 @@ import org.tunelad.track.command.FillAlbum;
 import org.tunelad.track.command.AttachSet;
 import org.tunelad.track.command.DeleteTrackCommand;
 import org.tunelad.track.command.PerformanceInput;
+import org.tunelad.track.command.MarkIdentificationFailed;
 import org.tunelad.track.command.ProposePerformances;
 import org.tunelad.track.command.UpdateTrackCommand;
 import org.tunelad.track.event.AlbumChanged;
@@ -455,6 +456,17 @@ class DefaultTrackService implements TrackService {
                             track.setPerformances(new java.util.ArrayList<>(performances));
                             return tracks.save(track);
                         }))
+                .map(trackMapper::toDto)
+                .flatMap(updated -> events.publish(new TrackUpdated(updated)).thenReturn(updated));
+    }
+
+    /** Writes only the marker: the track's row version stays, so an edit that read the track meanwhile does not fail. */
+    @ReactiveTransactional
+    @Override
+    public Mono<TrackDTO> execute(MarkIdentificationFailed command) {
+        return tracks.markIdentificationFailed(command.trackId(), command.failed())
+                .filter(Boolean::booleanValue)
+                .flatMap(changed -> tracks.findById(command.trackId()))
                 .map(trackMapper::toDto)
                 .flatMap(updated -> events.publish(new TrackUpdated(updated)).thenReturn(updated));
     }

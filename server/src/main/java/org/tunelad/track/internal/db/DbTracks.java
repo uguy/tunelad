@@ -159,6 +159,7 @@ class DbTracks implements Tracks {
         var contentHash = track.getContentHash();
         var sessionRecording = track.isSessionRecording();
         var albumHint = track.getAlbumHint();
+        var identificationFailed = track.isIdentificationFailed();
         track.setArtistId(artist == null ? null : artist.id());
         return trackRepository.save(track)
                 .flatMap(saved -> storeSetId(saved.getId(), setId)
@@ -176,6 +177,8 @@ class DbTracks implements Tracks {
                     saved.setContentHash(contentHash);
                     saved.setSessionRecording(sessionRecording);
                     saved.setAlbumHint(albumHint);
+                    // Not stored by a save: the track keeps the value it was loaded with
+                    saved.setIdentificationFailed(identificationFailed);
                     saved.setArtist(artist);
                     saved.setTuneSet(set);
                     saved.setPerformances(performances);
@@ -273,6 +276,12 @@ class DbTracks implements Tracks {
     }
 
     @Override
+    public Mono<Boolean> markIdentificationFailed(String trackId, boolean failed) {
+        return client.sql("UPDATE track_tracks SET identification_failed = :failed WHERE id = :id AND identification_failed <> :failed")
+                .bind("failed", failed).bind("id", trackId).fetch().rowsUpdated().map(updated -> updated > 0);
+    }
+
+    @Override
     public Mono<Void> delete(Track track) {
         // its Performances go with it: ON DELETE CASCADE
         return trackRepository.delete(track);
@@ -305,14 +314,15 @@ class DbTracks implements Tracks {
     }
 
     private record Place(boolean catalogue, String albumId, Integer albumPosition, boolean sessionRecording, String albumHint,
-                         java.time.Instant createdAt) {}
+                         java.time.Instant createdAt, boolean identificationFailed) {}
 
     private Mono<Map<String, Place>> placesOf(List<String> trackIds) {
-        return client.sql("SELECT id, catalogue, album_id, album_position, session_recording, album_hint, created_at FROM track_tracks WHERE id IN (:ids)")
+        return client.sql("SELECT id, catalogue, album_id, album_position, session_recording, album_hint, created_at, identification_failed FROM track_tracks WHERE id IN (:ids)")
                 .bind("ids", trackIds)
                 .map(row -> Map.entry(row.get("id", String.class), new Place(Boolean.TRUE.equals(row.get("catalogue", Boolean.class)),
                         row.get("album_id", String.class), row.get("album_position", Integer.class),
-                        Boolean.TRUE.equals(row.get("session_recording", Boolean.class)), row.get("album_hint", String.class), row.get("created_at", java.time.Instant.class))))
+                        Boolean.TRUE.equals(row.get("session_recording", Boolean.class)), row.get("album_hint", String.class), row.get("created_at", java.time.Instant.class),
+                        Boolean.TRUE.equals(row.get("identification_failed", Boolean.class)))))
                 .all().collectMap(Map.Entry::getKey, Map.Entry::getValue);
     }
 
@@ -382,6 +392,7 @@ class DbTracks implements Tracks {
                             track.setSessionRecording(place.sessionRecording());
                             track.setAlbumHint(place.albumHint());
                             track.setCreatedAt(place.createdAt());
+                            track.setIdentificationFailed(place.identificationFailed());
                             // Only audio has a duration: a Catalogue Track has none
                             track.setDurationSeconds(place.catalogue() ? null : loaded.getT6().get(track.getId()));
                             track.setProvidedTextFields(loaded.getT4().getOrDefault(track.getId(), new ArrayList<>()));

@@ -79,6 +79,11 @@ public class Track {
     @Transient
     private Integer durationSeconds;
 
+    /** Whether the last Identification could not be done. Not mapped with the other columns, and never written by a
+     * save: only Identification sets or clears it ({@link Tracks#markIdentificationFailed}), so an edit keeps it. */
+    @Transient
+    private boolean identificationFailed;
+
     /** The Set this track records, of the set module, by id; null for tracks stored before Sets existed. Not mapped
      * with the other columns (Spring Data takes a property named setId for the setter of id): DbTracks stores it itself. */
     @Transient
