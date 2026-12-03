@@ -1,129 +1,34 @@
 package org.tunelad.identification;
 
-import com.sun.net.httpserver.HttpServer;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.tunelad.AbstractApiTest;
+import org.tunelad.TestStubHttpServer;
+import org.tunelad.TestStubHttpServer.IdentificationSidecar;
+import org.tunelad.TestTokens;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.command.AttachSet;
-import org.tunelad.tune.DanceType;
-import org.tunelad.tune.internal.TuneSource;
-import reactor.core.publisher.Mono;
-import org.tunelad.TestTokens;
 import org.tunelad.track.IdentificationState;
 import org.tunelad.track.PerformanceDTO;
 import org.tunelad.track.TrackDTO;
 
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** Tests for openspec/specs/identification: one test per scenario, against a stub of the analysis sidecar. */
-@Import(IdentificationApiIT.StubSource.class)
 class IdentificationApiIT extends AbstractApiTest {
-
-    /** thesession.org knows tune 27, Cooley's, and 28, The Kesh; it fails for 500 and does not know the rest. */
-    @TestConfiguration
-    static class StubSource {
-        @Bean
-        @Primary
-        TuneSource tuneSource() {
-            return id -> switch (id) {
-                case 27 -> Mono.just(new TuneSource.SourceTune(27, "Cooley's", List.of(), null, DanceType.REEL, "Edorian", null));
-                case 28 -> Mono.just(new TuneSource.SourceTune(28, "The Kesh", List.of(), null, DanceType.JIG, "Gmajor", null));
-                case 500 -> Mono.error(new TuneSource.SourceUnavailableException("down", null));
-                default -> Mono.empty();
-            };
-        }
-    }
 
     @Autowired
     TrackService trackService;
 
-    /** What the stub sidecar answers, and saw. */
-    static final class Sidecar {
-        volatile int status = 200;
-        volatile String body = "[]";
-        volatile long delayMillis = 0;
-        final List<String> tunesAsked = new CopyOnWriteArrayList<>();
-        final List<Integer> audioBytes = new CopyOnWriteArrayList<>();
-        final AtomicInteger calls = new AtomicInteger();
-
-        void reset() {
-            status = 200;
-            body = "[]";
-            delayMillis = 0;
-            tunesAsked.clear();
-            audioBytes.clear();
-            calls.set(0);
-        }
-
-        void hears(String json) {
-            body = json;
-        }
-    }
-
-    /** What the stub records when it is asked for every tune, with no list. */
-    static final String ANY = "<any>";
-
-    static final Sidecar SIDECAR = new Sidecar();
-    static final HttpServer SERVER = startStub();
-
-    private static HttpServer startStub() {
-        try {
-            var server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
-            server.createContext("/identify", exchange -> {
-                var audio = exchange.getRequestBody().readAllBytes();
-                var query = exchange.getRequestURI().getRawQuery();
-                SIDECAR.tunesAsked.add(query == null ? ANY : URLDecoder.decode(query.substring(query.indexOf('=') + 1), StandardCharsets.UTF_8));
-                SIDECAR.audioBytes.add(audio.length);
-                SIDECAR.calls.incrementAndGet();
-                try {
-                    Thread.sleep(SIDECAR.delayMillis);
-                } catch (InterruptedException ignored) {
-                    Thread.currentThread().interrupt();
-                }
-                var bytes = SIDECAR.body.getBytes(StandardCharsets.UTF_8);
-                exchange.getResponseHeaders().add("content-type", "application/json");
-                exchange.sendResponseHeaders(SIDECAR.status, bytes.length);
-                exchange.getResponseBody().write(bytes);
-                exchange.close();
-            });
-            server.start();
-            return server;
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    @DynamicPropertySource
-    static void sidecar(DynamicPropertyRegistry registry) {
-        registry.add("tunelad.identification.url", () -> "http://localhost:" + SERVER.getAddress().getPort());
-        registry.add("tunelad.identification.timeout", () -> "5s");
-    }
-
-    @AfterAll
-    static void stopStub() {
-        SERVER.stop(0);
-    }
+    static final String ANY = IdentificationSidecar.ANY;
+    static final IdentificationSidecar SIDECAR = TestStubHttpServer.instance().sidecar();
 
     private static final String COOLEYS_SOURCE = "1001";
     private static final String KESH_SOURCE = "1002";

@@ -2,7 +2,6 @@ package org.tunelad.tune;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.tunelad.AbstractApiTest;
@@ -14,7 +13,6 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Tests for openspec/specs/tune (the API): one test per spec scenario, named after it. */
-@Import(TuneSourceStubConfiguration.class)
 class TuneApiIT extends AbstractApiTest {
 
     @Autowired

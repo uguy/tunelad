@@ -1,81 +1,36 @@
 package org.tunelad.tune.internal;
 
-import com.sun.net.httpserver.HttpServer;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.tunelad.AbstractApiTest;
+import org.tunelad.TestStubHttpServer;
+import org.tunelad.TestTuneChangedRecorder;
 import org.tunelad.TestTokens;
 
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** Tests for openspec/specs/tune (the bulk import), against a local server answering like the dump's host. */
-@org.springframework.context.annotation.Import(TuneDumpImportApiIT.Recorder.class)
 class TuneDumpImportApiIT extends AbstractApiTest {
-
-	static final java.util.List<org.tunelad.tune.event.TuneChanged> changed = new java.util.concurrent.CopyOnWriteArrayList<>();
-
-	static final AtomicBoolean DOWN = new AtomicBoolean();
-	static final HttpServer SERVER = serve();
-
-	static HttpServer serve() {
-		try {
-			var server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
-			server.createContext("/tunes.json", exchange -> reply(exchange, """
-					[
-					{"tune_id":"27","setting_id":"1","name":"Cooley's","type":"reel","meter":"4/4","mode":"Edorian","abc":"EBBA B2 EB|\\r\\nB2 AB dBAG|","date":"2001","username":"someone","composer":"Unknown"},
-					{"tune_id":"27","setting_id":"2","name":"Cooley's","type":"reel","meter":"4/4","mode":"Gmajor","abc":"SECOND SETTING","date":"2002","username":"other","composer":""},
-					{"tune_id":"28","setting_id":"3","name":"Odd One","type":"foxtrot","meter":"4/4","mode":"Gmajor","abc":"abc","date":"2002","username":"other","composer":""},
-					{"tune_id":"29","setting_id":"4","name":"The Kesh","type":"jig","meter":"6/8","mode":"Gmajor","abc":"GAB c2A|","date":"2003","username":"other","composer":""}
-					]
-					"""));
-			server.createContext("/aliases.json", exchange -> reply(exchange, """
-					[{"tune_id":"27","alias":"Cooley's Reel","name":"Cooley's"}]
-					"""));
-			server.start();
-			return server;
-		} catch (java.io.IOException e) {
-			throw new IllegalStateException(e);
-		}
-	}
-
-	static void reply(com.sun.net.httpserver.HttpExchange exchange, String body) throws java.io.IOException {
-		var bytes = body.getBytes(StandardCharsets.UTF_8);
-		exchange.sendResponseHeaders(DOWN.get() ? 503 : 200, DOWN.get() ? -1 : bytes.length);
-		if (!DOWN.get()) {
-			exchange.getResponseBody().write(bytes);
-		}
-		exchange.close();
-	}
-
-	@DynamicPropertySource
-	static void dump(DynamicPropertyRegistry registry) {
-		registry.add("tunelad.tune.dump-url", () -> "http://localhost:" + SERVER.getAddress().getPort());
-	}
-
-	@AfterAll
-	static void stop() {
-		SERVER.stop(0);
-	}
 
 	@Autowired
 	TuneDumpImport dumpImport;
+
+	@Autowired
+	TestStubHttpServer stubHttpServer;
+
+	@Autowired
+	TestTuneChangedRecorder changedRecorder;
 
 	String admin = TestTokens.admin();
 
 	@BeforeEach
 	void reset() {
-		DOWN.set(false);
-		changed.clear();
+		stubHttpServer.tuneDumpDown(false);
+		changedRecorder.clear();
 		await().atMost(Duration.ofSeconds(10)).until(() -> dumpImport.last().state() != TuneDumpImport.State.running);
 	}
 
@@ -99,11 +54,11 @@ class TuneDumpImportApiIT extends AbstractApiTest {
 	@Test
 	void the_dump_publishes_one_tune_changed_without_id_when_it_created_tunes() {
 		importDump();
-		assertThat(changed).containsExactly(new org.tunelad.tune.event.TuneChanged(null));
+		assertThat(changedRecorder.events()).containsExactly(new org.tunelad.tune.event.TuneChanged(null));
 
-		changed.clear();
+		changedRecorder.clear();
 		importDump();
-		assertThat(changed).isEmpty();
+		assertThat(changedRecorder.events()).isEmpty();
 	}
 
 	@Test
@@ -144,7 +99,7 @@ class TuneDumpImportApiIT extends AbstractApiTest {
 
 	@Test
 	void download_fails() {
-		DOWN.set(true);
+		stubHttpServer.tuneDumpDown(true);
 
 		importDump();
 
@@ -152,18 +107,4 @@ class TuneDumpImportApiIT extends AbstractApiTest {
 		assertThat(dumpImport.last().reason()).isNotBlank();
 	}
 
-	@org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods = false)
-	static class Recorder {
-		@org.springframework.context.annotation.Bean
-		RecordingListener dumpRecordingListener() {
-			return new RecordingListener();
-		}
-	}
-
-	static class RecordingListener {
-		@org.springframework.context.event.EventListener
-		void on(org.tunelad.tune.event.TuneChanged event) {
-			changed.add(event);
-		}
-	}
 }

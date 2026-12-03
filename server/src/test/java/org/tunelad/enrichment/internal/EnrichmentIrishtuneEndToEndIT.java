@@ -1,23 +1,16 @@
 package org.tunelad.enrichment.internal;
 
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
-import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.tunelad.AbstractApiTest;
+import org.tunelad.TestStubHttpServer;
 import org.tunelad.media.TestAudio;
 import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.ArtistDTO;
 import org.tunelad.track.ArtistKind;
 import org.tunelad.track.TrackDTO;
 
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -31,53 +24,16 @@ import static org.awaitility.Awaitility.await;
  * gets its release year (as 1 January), a cover served by the app and its Band members, all with {@code irishtune} as
  * their source, from a local server serving the recorded pages.
  */
-@TestPropertySource(properties = {"tunelad.enrichment.sources=irishtune", "tunelad.enrichment.cover.allow-private=true"})
 class EnrichmentIrishtuneEndToEndIT extends AbstractApiTest {
 
     private static final byte[] IMAGE = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 5, 6, 7, 8};
 
-    private static final HttpServer IRISHTUNE = start();
+    @Autowired
+    TestStubHttpServer stubHttpServer;
 
-    private static HttpServer start() {
-        try {
-            var server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
-            server.createContext("/album-search.php", exchange -> reply(exchange, "text/html", read("search-dervish.html")));
-            server.createContext("/album/Drv+3/", exchange -> reply(exchange, "text/html", read("album-drv3.html")
-                    .replace("https://m.media-amazon.com/images/I/41M57Z1EQDL._SX1200_QL90_.jpg",
-                            "http://localhost:" + exchange.getHttpContext().getServer().getAddress().getPort() + "/cover.jpg")));
-            server.createContext("/cover.jpg", exchange -> {
-                exchange.getResponseHeaders().add("Content-Type", "image/jpeg");
-                exchange.sendResponseHeaders(200, IMAGE.length);
-                exchange.getResponseBody().write(IMAGE);
-                exchange.close();
-            });
-            server.start();
-            return server;
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static String read(String name) throws IOException {
-        return new ClassPathResource("irishtune/" + name).getContentAsString(StandardCharsets.UTF_8);
-    }
-
-    private static void reply(HttpExchange exchange, String type, String body) throws IOException {
-        var bytes = body.getBytes(StandardCharsets.UTF_8);
-        exchange.getResponseHeaders().add("Content-Type", type + "; charset=utf-8");
-        exchange.sendResponseHeaders(200, bytes.length);
-        exchange.getResponseBody().write(bytes);
-        exchange.close();
-    }
-
-    @DynamicPropertySource
-    static void irishtune(DynamicPropertyRegistry registry) {
-        registry.add("tunelad.enrichment.irishtune-url", () -> "http://localhost:" + IRISHTUNE.getAddress().getPort());
-    }
-
-    @AfterAll
-    static void stopIrishtune() {
-        IRISHTUNE.stop(0);
+    @BeforeEach
+    void enableIrishtuneStub() {
+        stubHttpServer.enableIrishtune();
     }
 
     @Test

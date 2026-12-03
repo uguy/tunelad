@@ -2,17 +2,11 @@ package org.tunelad.enrichment.internal;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.tunelad.AbstractApiTest;
 import org.tunelad.track.PerformanceDTO;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.track.TrackOwner;
 import org.tunelad.track.TrackService;
-import org.tunelad.tune.DanceType;
-import org.tunelad.tune.internal.TuneSource;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
 import org.tunelad.tune.TuneCatalog;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -23,19 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Enrichment's Tune finding against the real catalogue: a missing Tune is stored, an existing author is kept. */
-@Import(EnrichmentTuneStoreIT.StubSource.class)
 class EnrichmentTuneStoreIT extends AbstractApiTest {
-
-    /** thesession.org knows tune 27, Cooley's. */
-    @TestConfiguration
-    static class StubSource {
-        @Bean
-        @Primary
-        TuneSource tuneSource() {
-            return id -> id == 27 ? Mono.just(new TuneSource.SourceTune(27, "Cooley's", List.of(), null, DanceType.REEL, "Edorian",
-                    "X:1\nT:Cooley's\nM:4/4\nL:1/8\nK:Edor\nEBBA B2 EB|")) : Mono.empty();
-        }
-    }
 
     @Autowired
     TuneCatalog catalog;

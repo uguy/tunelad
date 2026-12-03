@@ -2,7 +2,6 @@ package org.tunelad.tune;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.tunelad.AbstractApiTest;
@@ -14,7 +13,6 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Events the tune module publishes, recorded by a plain listener (see TrackEventsIT for why). */
-@Import(TuneSourceStubConfiguration.class)
 class TuneEventsIT extends AbstractApiTest {
 
     @Autowired

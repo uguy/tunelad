@@ -3,12 +3,9 @@ package org.tunelad.track.internal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.tunelad.AbstractApiTest;
 import org.tunelad.TestTokens;
+import org.tunelad.track.internal.TestAlbumDumpConfiguration.TestAlbumDump;
 import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.TrackDTO;
 import reactor.core.publisher.Flux;
@@ -16,35 +13,25 @@ import reactor.core.publisher.Flux;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 /** Tests for the recordings import of openspec/changes/albums-and-catalogue-tracks-from-thesession-org-recordings, with a fake dump. */
-@Import(AlbumDumpImportApiIT.FakeDump.class)
 class AlbumDumpImportApiIT extends AbstractApiTest {
-
-	static final AtomicReference<Flux<RecordingRow>> DUMP = new AtomicReference<>(Flux.empty());
-
-	@TestConfiguration(proxyBeanMethods = false)
-	static class FakeDump {
-		@Bean
-		@Primary
-		AlbumDump fakeAlbumDump() {
-			return () -> Flux.defer(DUMP::get);
-		}
-	}
 
 	@Autowired
 	AlbumDumpImport dumpImport;
+
+	@Autowired
+	TestAlbumDump dump;
 
 	final String admin = TestTokens.admin();
 
 	@BeforeEach
 	void reset() {
 		await().atMost(Duration.ofSeconds(10)).until(() -> dumpImport.last().state() != AlbumDumpImport.State.running);
-		DUMP.set(Flux.empty());
+		dump.set(Flux.empty());
 	}
 
 	private static RecordingRow row(int id, String artist, String recording, int track, int number, String tune, Integer tuneId) {
@@ -53,7 +40,7 @@ class AlbumDumpImportApiIT extends AbstractApiTest {
 	}
 
 	private void dump(RecordingRow... rows) {
-		DUMP.set(Flux.just(rows));
+		dump.set(Flux.just(rows));
 	}
 
 	private void tune(int sourceId, String name) {
@@ -178,7 +165,7 @@ class AlbumDumpImportApiIT extends AbstractApiTest {
 		for (var i = 1; i <= 60; i++) { // more than a batch, which is written once complete
 			rows.add(row(i, "Dervish", "Album " + i, 1, 1, "A", null));
 		}
-		DUMP.set(Flux.concat(Flux.fromIterable(rows), Flux.error(new IllegalStateException("The dump is down"))));
+		dump.set(Flux.concat(Flux.fromIterable(rows), Flux.error(new IllegalStateException("The dump is down"))));
 
 		importDump();
 
@@ -190,7 +177,7 @@ class AlbumDumpImportApiIT extends AbstractApiTest {
 
 	@Test
 	void download_fails_at_once() {
-		DUMP.set(Flux.error(new IllegalStateException("503 Service Unavailable")));
+		dump.set(Flux.error(new IllegalStateException("503 Service Unavailable")));
 
 		importDump();
 

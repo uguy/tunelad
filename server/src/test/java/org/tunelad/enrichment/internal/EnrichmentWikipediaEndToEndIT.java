@@ -1,22 +1,16 @@
 package org.tunelad.enrichment.internal;
 
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
-import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.tunelad.AbstractApiTest;
+import org.tunelad.TestStubHttpServer;
 import org.tunelad.media.TestAudio;
 import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.ArtistDTO;
 import org.tunelad.track.ArtistKind;
 import org.tunelad.track.TrackDTO;
 
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -30,66 +24,16 @@ import static org.awaitility.Awaitility.await;
  * Band, members, release date and a cover served by the app, all with {@code wikipedia} as their source, from a local
  * server answering like the MediaWiki API.
  */
-@TestPropertySource(properties = {"tunelad.enrichment.sources=wikipedia", "tunelad.enrichment.cover.allow-private=true"})
 class EnrichmentWikipediaEndToEndIT extends AbstractApiTest {
 
     private static final byte[] IMAGE = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3, 4};
 
-    private static final HttpServer WIKIPEDIA = start();
+    @Autowired
+    TestStubHttpServer stubHttpServer;
 
-    private static HttpServer start() {
-        try {
-            var server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
-            server.createContext("/w/api.php", exchange -> {
-                var query = java.net.URLDecoder.decode(exchange.getRequestURI().getRawQuery(), StandardCharsets.UTF_8).toLowerCase();
-                if (query.contains("list=search")) {
-                    reply(exchange, query.contains("album") ? "{\"query\":{\"search\":[{\"title\":\"Live in Palma\"}]}}"
-                            : "{\"query\":{\"search\":[{\"title\":\"Dervish (band)\"}]}}");
-                } else if (query.contains("action=parse")) {
-                    var fixture = query.contains("dervish") ? "dervish-lead.wikitext" : "album-palma.wikitext";
-                    reply(exchange, "{\"parse\":{\"wikitext\":" + json(read(fixture)) + "}}");
-                } else {
-                    reply(exchange, "{\"query\":{\"pages\":[{\"imageinfo\":[{\"url\":\"http://localhost:"
-                            + exchange.getHttpContext().getServer().getAddress().getPort() + "/cover.jpg\"}]}]}}");
-                }
-            });
-            server.createContext("/cover.jpg", exchange -> {
-                exchange.getResponseHeaders().add("Content-Type", "image/jpeg");
-                exchange.sendResponseHeaders(200, IMAGE.length);
-                exchange.getResponseBody().write(IMAGE);
-                exchange.close();
-            });
-            server.start();
-            return server;
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static String read(String name) throws IOException {
-        return new org.springframework.core.io.ClassPathResource("wikipedia/" + name).getContentAsString(StandardCharsets.UTF_8);
-    }
-
-    private static String json(String text) {
-        return "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"";
-    }
-
-    private static void reply(HttpExchange exchange, String body) throws IOException {
-        var bytes = body.getBytes(StandardCharsets.UTF_8);
-        exchange.getResponseHeaders().add("Content-Type", "application/json");
-        exchange.sendResponseHeaders(200, bytes.length);
-        exchange.getResponseBody().write(bytes);
-        exchange.close();
-    }
-
-    @DynamicPropertySource
-    static void wikipedia(DynamicPropertyRegistry registry) {
-        registry.add("tunelad.enrichment.wikipedia-url", () -> "http://localhost:" + WIKIPEDIA.getAddress().getPort());
-    }
-
-    @AfterAll
-    static void stopWikipedia() {
-        WIKIPEDIA.stop(0);
+    @BeforeEach
+    void enableWikipediaStub() {
+        stubHttpServer.enableWikipedia();
     }
 
     @Test

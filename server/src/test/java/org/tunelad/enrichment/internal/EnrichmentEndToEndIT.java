@@ -3,18 +3,15 @@ package org.tunelad.enrichment.internal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.http.codec.ServerSentEvent;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.reactive.function.BodyInserters;
 import org.tunelad.AbstractApiTest;
+import org.tunelad.TestTuneSource;
+import org.tunelad.enrichment.internal.TestEnrichmentSourceConfiguration.TestEnrichmentSource;
 import org.tunelad.media.TestAudio;
 import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.ArtistDTO;
@@ -27,16 +24,13 @@ import org.tunelad.tune.TuneCatalog;
 import org.tunelad.tune.internal.TuneSource;
 import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.Mono;
 
-import java.net.URI;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -46,51 +40,16 @@ import static org.awaitility.Awaitility.await;
  * fills what it finds in the background, found values never replace declared ones, the live stream announces the
  * changes, and a source that cannot be reached leaves the upload as it was.
  */
-@Import(EnrichmentEndToEndIT.Stubs.class)
-@TestPropertySource(properties = "tunelad.enrichment.sources=stub")
 class EnrichmentEndToEndIT extends AbstractApiTest {
-
-    private static final AtomicBoolean UNREACHABLE = new AtomicBoolean();
-
-    @TestConfiguration
-    static class Stubs {
-        /** The stub source: knows a release date and a Band for Dervish, and Cooley's (tune 27) on track 1. */
-        @Bean
-        EnrichmentSource stubSource() {
-            return new EnrichmentSource() {
-                public String id() {
-                    return "stub";
-                }
-
-                public Mono<AlbumFinding> findAlbum(String artist, String title) {
-                    return unreachable().then(Mono.just(new AlbumFinding(LocalDate.of(1999, 5, 1), null)));
-                }
-
-                public Mono<ArtistFinding> findArtist(String name) {
-                    return unreachable().then(Mono.just(new ArtistFinding(ArtistKind.BAND, List.of("Cathy Jordan"))));
-                }
-
-                public Flux<TuneFinding> findTunes(String artist, String album, int position) {
-                    return unreachable().thenMany(Flux.just(new TuneFinding(27, "Someone Else", "X:1\nT:Cooley's\nK:Edor\nEBBA|")));
-                }
-
-                private Mono<Void> unreachable() {
-                    return Mono.defer(() -> UNREACHABLE.get() ? Mono.error(new IllegalStateException("unreachable")) : Mono.empty());
-                }
-            };
-        }
-
-        /** thesession.org knows tune 27, Cooley's, by Trad. */
-        @Bean
-        @Primary
-        TuneSource tuneSource() {
-            return id -> id == 27 ? Mono.just(new TuneSource.SourceTune(27, "Cooley's", List.of(), "Trad.", DanceType.REEL, "Edorian",
-                    "X:1\nT:Cooley's\nM:4/4\nK:Edor\nEBBA B2 EB|")) : Mono.empty();
-        }
-    }
 
     @Autowired
     TrackService tracks;
+
+    @Autowired
+    TestEnrichmentSource stubSource;
+
+    @Autowired
+    TestTuneSource tuneSource;
 
     @Autowired
     TuneCatalog catalog;
@@ -99,7 +58,9 @@ class EnrichmentEndToEndIT extends AbstractApiTest {
 
     @BeforeEach
     void sourceIsReachable() {
-        UNREACHABLE.set(false);
+        stubSource.enableEndToEnd();
+        tuneSource.put(new TuneSource.SourceTune(27, "Cooley's", List.of(), "Trad.", DanceType.REEL, "Edorian",
+                "X:1\nT:Cooley's\nM:4/4\nK:Edor\nEBBA B2 EB|"));
     }
 
     @org.junit.jupiter.api.AfterEach
@@ -206,7 +167,7 @@ class EnrichmentEndToEndIT extends AbstractApiTest {
 
     @Test
     void an_unreachable_source_leaves_the_upload_successful() {
-        UNREACHABLE.set(true);
+        stubSource.unreachable(true);
         var live = follow();
 
         var uploaded = uploadTagged(Map.of(), Map.of("title", "Reels", "artist", "Dervish", "album", "Live in Palma"));
