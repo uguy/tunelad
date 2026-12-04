@@ -56,11 +56,7 @@ public class TrackBatchService {
             return artistService.findOrCreate(artistName, Origin.ACCOUNT).flatMap(artist -> Flux.fromIterable(ids).concatMap(id -> {
                 var track = found.get(id);
                 track.setArtist(artist);
-                if (!track.getProvidedTextFields().contains("artist")) {
-                    var provided = new java.util.ArrayList<>(track.getProvidedTextFields());
-                    provided.add("artist");
-                    track.setProvidedTextFields(provided);
-                }
+                track.setProvenance(track.getProvenance().declare(TextField.ARTIST));
                 return tracks.save(track).flatMap(saved -> events.publish(new TrackUpdated(trackMapper.toDto(saved))));
             }).then());
         });

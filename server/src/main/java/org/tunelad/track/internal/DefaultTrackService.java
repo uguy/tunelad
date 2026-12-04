@@ -152,7 +152,7 @@ class DefaultTrackService implements TrackService {
         track.setTitle(titleOf(command));
         track.setAlbum(blankToNull(command.album()));
         track.setDescription(blankToNull(command.description()));
-        track.setProvidedTextFields(providedTextFields(command));
+        track.setProvenance(provenanceOf(command));
         track.setFormat(command.format());
         track.setOwner(command.owner());
         track.setSessionRecording(command.sessionRecording());
@@ -219,7 +219,7 @@ class DefaultTrackService implements TrackService {
                     track.setAlbumId(album.getId());
                     track.setAlbumPosition(position);
                     track.setArtist(album.getArtist());
-                    track.setProvidedTextFields(new java.util.ArrayList<>());
+                    track.setProvenance(Provenance.none());
                     track.setPerformances(performancesListed(listed));
                     set.ifPresent(found -> {
                         track.setSetId(found.id());
@@ -354,13 +354,13 @@ class DefaultTrackService implements TrackService {
         return name.isEmpty() ? "Untitled" : name.substring(0, Math.min(name.length(), TITLE_MAX));
     }
 
-    private static List<String> providedTextFields(AddTrackCommand command) {
-        var provided = new java.util.ArrayList<String>();
-        if (blankToNull(command.title()) != null) provided.add("title");
-        if (blankToNull(command.description()) != null) provided.add("description");
-        if (blankToNull(command.artist()) != null) provided.add("artist");
-        if (blankToNull(command.album()) != null) provided.add("album");
-        return provided;
+    private static Provenance provenanceOf(AddTrackCommand command) {
+        var provenance = Provenance.none();
+        if (blankToNull(command.title()) != null) provenance = provenance.declare(TextField.TITLE);
+        if (blankToNull(command.description()) != null) provenance = provenance.declare(TextField.DESCRIPTION);
+        if (blankToNull(command.artist()) != null) provenance = provenance.declare(TextField.ARTIST);
+        if (blankToNull(command.album()) != null) provenance = provenance.declare(TextField.ALBUM);
+        return provenance;
     }
 
     /** The hint without surrounding whitespace, and with inner runs of whitespace as one space; null when blank. */
@@ -398,7 +398,7 @@ class DefaultTrackService implements TrackService {
                             track.setArtist(artist.orElse(null));
                             track.setAlbum(blankToNull(command.album()));
                             // Whatever an edit leaves, tags read from the audio must not take it back
-                            track.setProvidedTextFields(new java.util.ArrayList<>(List.of("title", "description", "artist", "album")));
+                            track.setProvenance(Provenance.all());
                             return storeAlbum(track, false)
                                     .flatMap(changed -> tracks.save(track).flatMap(saved -> announceAlbums(changed, Origin.ACCOUNT).thenReturn(saved)));
                         }))
@@ -480,27 +480,27 @@ class DefaultTrackService implements TrackService {
     public Mono<TrackDTO> execute(ApplyTags command) {
         return tracks.findByIdForUpdate(command.trackId())
                 .flatMap(track -> {
-                    var provided = track.getProvidedTextFields();
+                    var provenance = track.getProvenance();
                     var changed = false;
                     var title = blankToNull(command.title());
-                    if (title != null && !provided.contains("title")) {
+                    if (title != null && !provenance.isDeclared(TextField.TITLE)) {
                         title = title.strip().substring(0, Math.min(title.strip().length(), TITLE_MAX));
                         changed |= !title.equals(track.getTitle());
                         track.setTitle(title);
                     }
                     var description = blankToNull(command.description());
-                    if (description != null && !provided.contains("description")) {
+                    if (description != null && !provenance.isDeclared(TextField.DESCRIPTION)) {
                         changed |= !description.equals(track.getDescription());
                         track.setDescription(description);
                     }
                     var album = blankToNull(command.album());
-                    if (album != null && !provided.contains("album")) {
+                    if (album != null && !provenance.isDeclared(TextField.ALBUM)) {
                         changed |= !album.equals(track.getAlbum());
                         track.setAlbum(album);
                     }
                     var artistName = blankToNull(command.artist());
                     var tagsChanged = changed;
-                    Mono<Boolean> artistStep = artistName == null || provided.contains("artist") ? Mono.just(tagsChanged)
+                    Mono<Boolean> artistStep = artistName == null || provenance.isDeclared(TextField.ARTIST) ? Mono.just(tagsChanged)
                             : artistService.findOrCreate(artistName, Origin.UPLOAD).map(artist -> {
                                 var artistChanged = track.getArtist() == null || !track.getArtist().id().equals(artist.id());
                                 track.setArtist(artist);
@@ -570,7 +570,7 @@ class DefaultTrackService implements TrackService {
      * recording. An Album needs no Artist.
      */
     private static boolean hintApplies(Track track) {
-        return track.getAlbumHint() != null && !track.isSessionRecording() && !track.getProvidedTextFields().contains("album")
+        return track.getAlbumHint() != null && !track.isSessionRecording() && !track.getProvenance().isDeclared(TextField.ALBUM)
                 && track.getAlbum() == null && track.getAlbumId() == null;
     }
 
@@ -659,10 +659,8 @@ class DefaultTrackService implements TrackService {
                     track.setFormat(command.format());
                     track.setOwner(command.owner());
                     // Tags read from the audio must not replace what the Catalogue Track already says
-                    var provided = new java.util.ArrayList<>(track.getProvidedTextFields());
-                    provided.add("title");
-                    if (track.getArtist() != null) provided.add("artist");
-                    track.setProvidedTextFields(provided.stream().distinct().collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new)));
+                    track.setProvenance(track.getProvenance().declare(TextField.TITLE));
+                    if (track.getArtist() != null) track.setProvenance(track.getProvenance().declare(TextField.ARTIST));
                     // The Track now says the title of the Album it is on, as a tagged upload's does: Enrichment asks sources by it
                     return (track.getAlbumId() == null ? Mono.just(track) : albums.findById(track.getAlbumId())
                             .doOnNext(album -> track.setAlbum(album.getTitle())).thenReturn(track))
