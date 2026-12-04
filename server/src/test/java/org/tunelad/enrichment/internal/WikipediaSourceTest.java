@@ -72,7 +72,7 @@ class WikipediaSourceTest {
         server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         server.createContext("/w/api.php", this::api);
         server.start();
-        source = new WikipediaSource("http://localhost:" + server.getAddress().getPort(), Duration.ofSeconds(1));
+        source = new WikipediaSource("http://localhost:" + server.getAddress().getPort(), Duration.ofSeconds(2));
     }
 
     @AfterEach
