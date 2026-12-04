@@ -86,7 +86,7 @@ test('a new query starts again from the first page', async ({ page }) => {
 	server.searches.length = 0;
 
 	await page.getByRole('searchbox').fill('Reel 00');
-	await page.getByRole('button', { name: 'search-track-btn' }).click();
+	await page.getByRole('searchbox', { name: 'Find tracks' }).first().press('Enter');
 
 	await expect(page.getByTestId('track-title')).toHaveCount(9);
 	expect(server.searches).toEqual(['Reel 00|']);

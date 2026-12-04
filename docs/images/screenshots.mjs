@@ -15,23 +15,25 @@ const BASE = 'http://localhost:4173';
 
 const ALICE = { id: 'account-alice', displayName: 'Alice Liddell', admin: false };
 const BOB = { id: 'account-bob', displayName: 'Bob Smith', admin: false };
-const track = (n, title, description, owner, tags = []) => ({
+const ALBUM = "Music at Matt Molloy's";
+const track = (n, title, description, owner, tags = [], createdAt = null, durationSeconds = null) => ({
 	id: `track-${n}`,
 	title,
 	description,
 	artist: null,
-	album: null,
+	album: ALBUM,
+	createdAt,
+	durationSeconds,
 	format: 'MP3',
 	tags,
 	owner
 });
-const ALBUM = "Music at Matt Molloy's";
 const TRACKS = [
-	track(1, "Jackie Coleman's, Pigtown", `${ALBUM}, track 1`, ALICE, ['reel']),
-	track(2, "Over The Moor To Maggie, Fred Finn's, The Hunter's House", `${ALBUM}, track 3`, BOB, ['reel']),
-	track(3, 'Rocking The Cradle, The Twin', `${ALBUM}, track 6`, BOB, ['jig']),
-	track(4, 'Miss Monaghan, Maggie On The Shore', `${ALBUM}, track 9`, ALICE, ['reel']),
-	track(5, 'Kilkelly', `${ALBUM}, track 13`, BOB, ['song'])
+	track(1, "Jackie Coleman's, Pigtown", `${ALBUM}, track 1`, ALICE, ['reel'], '2025-09-30T20:00:00Z', 252),
+	track(2, "Over The Moor To Maggie, Fred Finn's, The Hunter's House", `${ALBUM}, track 3`, BOB, ['reel'], '2025-08-12T20:00:00Z', 331),
+	track(3, 'Rocking The Cradle, The Twin', `${ALBUM}, track 6`, BOB, ['jig'], '2025-05-02T20:00:00Z', 208),
+	track(4, 'Miss Monaghan, Maggie On The Shore', `${ALBUM}, track 9`, ALICE, ['reel'], '2025-03-20T20:00:00Z', 238),
+	track(5, 'Kilkelly', `${ALBUM}, track 13`, BOB, ['song'], '2025-02-11T20:00:00Z', 260)
 ];
 const FAVOURITES = [TRACKS[1], TRACKS[0], TRACKS[3]];
 const summary = (id, name, description, tracks) => ({

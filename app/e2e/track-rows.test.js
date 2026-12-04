@@ -469,7 +469,7 @@ test.describe('selection', () => {
 		await expect(page.getByText('1 selected')).toBeVisible();
 
 		await page.getByRole('searchbox').fill('kesh');
-		await page.getByRole('button', { name: 'search-track-btn' }).click();
+		await page.getByRole('searchbox', { name: 'Find tracks' }).first().press('Enter');
 
 		await expect(page.getByText('1 selected')).toHaveCount(0);
 	});

@@ -114,18 +114,20 @@ test('copy a link while a track is playing', async ({ page, context }) => {
 	expect(copied).toBe(new URL('/tracks?play=track-1&t=95', page.url()).href);
 });
 
-test('no track loaded', async ({ page }) => {
+test('no track loaded: the player is idle', async ({ page }) => {
 	await page.goto('/tracks');
 
 	await expect(page.getByRole('heading', { name: 'Tracks' })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Copy link at current time' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Copy link at current time' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
 });
 
 // --- Requirement: Persistent player bar -----------------------------------------------------
 
 test('player bar appears when a track is played', async ({ page }) => {
 	await page.goto('/tracks');
-	await expect(playerBar(page)).toHaveCount(0);
+	await expect(playerBar(page)).toBeVisible();
+	await expect(page.getByTestId('player-title')).toHaveText('Nothing playing');
 
 	await playTrack(page, 'Knees Up');
 
@@ -145,7 +147,7 @@ test('playback continues across pages', async ({ page }) => {
 	await playTrack(page, 'Knees Up');
 	await expect.poll(() => audioTime(page)).toBeGreaterThan(0.5);
 
-	await page.getByRole('navigation').getByRole('link', { name: 'Home' }).click();
+	await page.getByRole('banner').getByRole('link', { name: 'Tune Lad' }).first().click();
 
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome to Tune Lad !');
 	await expect(playerBar(page)).toBeVisible();
@@ -153,11 +155,12 @@ test('playback continues across pages', async ({ page }) => {
 	await expect.poll(() => audioTime(page)).toBeGreaterThan(before + 0.5);
 });
 
-test('no player bar before playing', async ({ page }) => {
+test('the player bar is there before playing, idle', async ({ page }) => {
 	await page.goto('/tracks');
 
 	await expect(page.getByRole('heading', { name: 'Tracks' })).toBeVisible();
-	await expect(playerBar(page)).toHaveCount(0);
+	await expect(playerBar(page)).toBeVisible();
+	await expect(page.getByTestId('player-title')).toHaveText('Nothing playing');
 });
 
 // --- Requirement: Play and pause ------------------------------------------------------------

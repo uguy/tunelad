@@ -7,10 +7,13 @@
 	import { PagedList } from '#lib/paging.svelte.js';
 	import { TrackCounts } from '#lib/trackCounts.svelte.js';
 	import { abcPlayer } from '#lib/abcPlayer.svelte.js';
+	import { pageSearch } from '#lib/pageSearch.svelte.js';
 	import { viewMode } from '#lib/viewMode.svelte.js';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
 	import ViewSwitch from '#lib/ui/ViewSwitch.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import { pill, countLabel } from '#lib/ui/lists.js';
 	import DumpImport from './DumpImport.svelte';
 	import TuneRow from './TuneRow.svelte';
 	import TuneService from './Tunes.js';
@@ -19,7 +22,8 @@
 
 	let danceTypes = $state.raw<string[]>([]);
 	let danceType = $state('');
-	let text = $state('');
+	// Typed in the header
+	const text = $derived(pageSearch.text);
 	const list = new PagedList((after) => service.findAll(danceType, text, after));
 
 	const heard = new TrackCounts((ids) => service.trackCounts(ids));
@@ -42,6 +46,15 @@
 		})
 	);
 
+	// The list follows the header's field as it is typed
+	let searched = pageSearch.text;
+	$effect(() => {
+		if (pageSearch.text === searched) return;
+		searched = pageSearch.text;
+		untrack(() => void list.reset());
+	});
+	onMount(() => () => (pageSearch.text = ''));
+
 	// A tune left playing when the page goes is silenced: the sound is the page's
 	onMount(() => () => abcPlayer.stop());
 
@@ -54,67 +67,60 @@
 	);
 
 	function clearFilters() {
-		text = '';
+		pageSearch.text = '';
 		danceType = '';
 		void list.reset();
 	}
-
-	const inputClass =
-		'mt-1 block w-full rounded-md border-line text-sm focus:border-accent focus:ring-accent';
 </script>
 
 <svelte:head>
 	<title>Tune Lad - Tunes</title>
 </svelte:head>
 
-<section class="mx-auto flex w-full max-w-5xl flex-col gap-6">
-	<div class="flex items-center justify-between gap-3">
-		<h1 class="text-3xl font-bold tracking-tight">Tunes</h1>
-		{#if session.account}
-			<a href={resolve('/tunes/new')} class="btn-accent">Add a tune</a>
-		{/if}
-	</div>
+<section class="flex w-full flex-col gap-4">
+	<PageHeader
+		title="Tunes"
+		count={list.status === 'ready' && list.items.length > 0
+			? countLabel(list.items.length, list.hasMore, 'tune', 'tunes')
+			: undefined}
+	>
+		{#snippet actions()}
+			{#if session.account}
+				<a href={resolve('/tunes/new')} class="btn-quiet">Add a tune</a>
+			{/if}
+		{/snippet}
+	</PageHeader>
 
 	{#if session.account?.admin}
 		<DumpImport ondone={() => list.reset()} />
 	{/if}
 
-	<form
-		class="grid gap-4 sm:grid-cols-2"
-		role="search"
-		aria-label="filter tunes"
-		onsubmit={(e) => {
-			e.preventDefault();
-			void list.reset();
-		}}
-	>
-		<label class="block text-sm font-medium">
-			Search
-			<input
-				class={inputClass}
-				type="search"
-				name="q"
-				bind:value={text}
-				oninput={() => void list.reset()}
-			/>
-		</label>
-		<label class="block text-sm font-medium">
-			Dance type
+	<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+		<form
+			class="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+			role="search"
+			aria-label="filter tunes"
+			onsubmit={(e) => {
+				e.preventDefault();
+				void list.reset();
+			}}
+		>
+			<label class="sr-only" for="tune-dance-type">Dance type</label>
 			<select
-				class={inputClass}
+				id="tune-dance-type"
+				class={pill}
 				name="danceType"
 				bind:value={danceType}
 				onchange={() => void list.reset()}
 			>
-				<option value="">All</option>
+				<option value="">All dance types</option>
 				{#each danceTypes as type (type)}
 					<option value={type}>{type}</option>
 				{/each}
 			</select>
-		</label>
-	</form>
-
-	<div class="flex justify-end"><ViewSwitch /></div>
+		</form>
+		<ViewSwitch />
+	</div>
 
 	{#if list.status === 'error' && list.items.length === 0}
 		<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
@@ -150,7 +156,12 @@
 					{#if showCount}<span>Tracks</span>{/if}
 				</div>
 			{/if}
-			<ul aria-label="tunes">
+			<ul
+				aria-label="tunes"
+				class={compact
+					? undefined
+					: 'grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6'}
+			>
 				{#each list.items as tune (tune.id)}
 					<TuneRow {tune} {compact} {showCount} count={heard.counts[tune.id]} />
 				{/each}

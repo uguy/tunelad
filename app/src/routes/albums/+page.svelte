@@ -8,20 +8,28 @@
 		type Album,
 		type AudioFilter
 	} from '#lib/albums.svelte.js';
+	import { pageSearch } from '#lib/pageSearch.svelte.js';
 	import { session } from '#lib/session.svelte.js';
 	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import { chip, chipOn, chipOff, countLabel } from '#lib/ui/lists.js';
 	import AlbumCard from './AlbumCard.svelte';
 
 	const service = new AlbumService();
-	const chips: { id: AudioFilter; label: string }[] = [
+	const options: { id: AudioFilter; label: string }[] = [
 		{ id: 'all', label: 'All' },
 		{ id: 'complete', label: 'Complete' },
 		{ id: 'missing', label: 'Missing audio' }
 	];
 
 	const shown = $derived(albums.shown);
+
+	// The filter by title or artist is the header's field
+	$effect(() => {
+		albums.text = pageSearch.text;
+	});
+	onMount(() => () => (pageSearch.text = ''));
 
 	/** The album whose tracks are being fetched to be played. */
 	let starting = $state<string | null>(null);
@@ -58,40 +66,32 @@
 	<title>Tune Lad - Albums</title>
 </svelte:head>
 
-<section class="mx-auto flex w-full max-w-6xl flex-col gap-6">
-	<PageHeader title="Albums" subtitle="Releases and the tracks on them, with or without audio.">
+<section class="flex w-full flex-col gap-4">
+	<PageHeader
+		title="Albums"
+		count={albums.list.status === 'ready' && shown.length > 0
+			? countLabel(shown.length, albums.list.hasMore, 'album', 'albums')
+			: undefined}
+	>
 		{#snippet actions()}
 			{#if session.account}
-				<a href={resolve('/albums/new')} class="btn-accent">Add an album</a>
+				<a href={resolve('/albums/new')} class="btn-quiet">Add an album</a>
 			{/if}
 		{/snippet}
 	</PageHeader>
 
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<div role="group" aria-label="Show albums" class="flex flex-wrap gap-2">
-			{#each chips as chip (chip.id)}
+			{#each options as option (option.id)}
 				<button
 					type="button"
-					class="hit rounded-full px-4 text-sm font-medium transition-colors {albums.audio ===
-					chip.id
-						? 'bg-accent-soft text-accent-ink'
-						: 'bg-chip text-ink-muted hover:text-ink'}"
-					aria-pressed={albums.audio === chip.id}
-					onclick={() => (albums.audio = chip.id)}
+					class="{chip} {albums.audio === option.id ? chipOn : chipOff}"
+					aria-pressed={albums.audio === option.id}
+					onclick={() => (albums.audio = option.id)}
 				>
-					{chip.label}
+					{option.label}
 				</button>
 			{/each}
-		</div>
-		<div role="search" class="w-full sm:w-72">
-			<label class="sr-only" for="album-filter">Filter by title or artist</label>
-			<input
-				id="album-filter"
-				class="block w-full rounded-full border-line px-4 text-sm focus:border-accent focus:ring-accent"
-				type="search"
-				placeholder="Filter by title or artist"
-				bind:value={albums.text}
-			/>
 		</div>
 	</div>
 
@@ -110,7 +110,14 @@
 					? `No results for "${albums.text.trim()}"`
 					: 'No albums match this chip'}
 			>
-				<button type="button" class="btn-quiet" onclick={() => albums.clearFilters()}>
+				<button
+					type="button"
+					class="btn-quiet"
+					onclick={() => {
+						pageSearch.text = '';
+						albums.clearFilters();
+					}}
+				>
 					Clear filters
 				</button>
 			</EmptyState>

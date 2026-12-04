@@ -8,7 +8,6 @@ import { withPwa } from '@vite-pwa/sveltekit';
 
 export default defineConfig({
 	define: {
-		__DATE__: `'${new Date()}'`,
 		__RELOAD_SW__: true
 	},
 	plugins: [

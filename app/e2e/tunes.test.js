@@ -200,7 +200,7 @@ test('no transcription', async ({ page }) => {
 	await page.goto('/tunes/tune-2');
 
 	await expect(page.getByText('no transcription')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Play' })).toHaveCount(0);
+	await expect(page.getByRole('main').getByRole('button', { name: 'Play' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'ABC text' })).toHaveCount(0);
 });
 
@@ -242,9 +242,9 @@ test('play and stop', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/tunes/tune-1');
 
-	await page.getByRole('button', { name: 'Play' }).click();
+	await page.getByRole('main').getByRole('button', { name: 'Play' }).click();
 	await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible({ timeout: 30000 });
 
 	await page.getByRole('button', { name: 'Stop' }).click();
-	await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+	await expect(page.getByRole('main').getByRole('button', { name: 'Play' })).toBeVisible();
 });

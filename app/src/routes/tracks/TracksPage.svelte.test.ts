@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { live } from '#lib/live.svelte.js';
+import { trackSearch } from '#lib/trackSearch.svelte.js';
 import { FakeEventSource } from '#lib/live.testing.js';
 import TracksPage from './+page.svelte';
 import type { Track } from './Tracks.js';
@@ -41,6 +42,9 @@ let reviewQueue: Track[];
 
 beforeEach(() => {
 	pageState.state = {};
+	trackSearch.text = '';
+	trackSearch.submitted = '';
+	trackSearch.submissions = 0;
 	searches = [];
 	cursors = [];
 	reviews = [];
@@ -93,10 +97,10 @@ async function showTracks() {
 	return screen;
 }
 
-/** Searches for the text, the way a visitor does. */
+/** Searches for the text, the way the header's search field does. */
 async function search(text: string) {
-	await page.getByRole('searchbox').fill(text);
-	await page.getByRole('button', { name: 'search-track-btn' }).click();
+	trackSearch.text = text;
+	trackSearch.submit();
 	await vi.waitFor(() => expect(searches).toContain(text));
 }
 
@@ -192,7 +196,7 @@ describe('the tracks list and live updates', () => {
 		await showTracks();
 		answers['rain'] = [RAIN];
 		await search('rain');
-		await page.getByRole('searchbox').fill('sun');
+		trackSearch.text = 'sun';
 		searches.length = 0;
 		answers['rain'] = [RAIN, track('track-4', 'Rain again')];
 
@@ -200,7 +204,7 @@ describe('the tracks list and live updates', () => {
 
 		await expect.element(page.getByText('Rain again')).toBeVisible();
 		expect(searches).toEqual(['rain']);
-		await expect.element(page.getByRole('searchbox')).toHaveValue('sun');
+		expect(trackSearch.text).toBe('sun');
 	});
 
 	it('keeps the list when the refetch fails', async () => {

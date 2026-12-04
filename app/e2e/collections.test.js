@@ -25,7 +25,7 @@ test('the collections navigation has Favourites and Playlists only', async ({ pa
 	await expect(nav.getByRole('link', { name: 'Albums' })).toHaveCount(0);
 });
 
-test('the collection links are bounded segments and Log in to upload sits on the title row', async ({
+test('the collection links are chips and Log in to upload sits on the title row', async ({
 	page
 }) => {
 	await page.goto('/tracks');
@@ -33,8 +33,9 @@ test('the collection links are bounded segments and Log in to upload sits on the
 	const title = await page.getByRole('heading', { name: 'Tracks' }).boundingBox();
 	const action = await page.getByRole('link', { name: 'Log in to upload' }).boundingBox();
 	expect(Math.abs(title.y + title.height / 2 - (action.y + action.height / 2))).toBeLessThan(8);
+	// The links are chips of the toolbar, as many as the filters
 	const nav = page.getByRole('navigation', { name: 'collections' });
-	await expect(nav).toHaveCSS('border-top-width', '1px');
+	await expect(nav.getByRole('link')).toHaveCount(2);
 });
 
 // /tracks/<id> is the Track page now: the old Albums path reads as the id of a Track that does not exist

@@ -43,7 +43,7 @@ test('a search finds no Track: "No results" and Clear filters', async ({ page })
 	await mockEmpty(page);
 	await page.goto('/tracks');
 	await page.getByRole('searchbox').fill('xyz');
-	await page.getByRole('button', { name: 'search-track-btn' }).click();
+	await page.getByRole('searchbox', { name: 'Find tracks' }).first().press('Enter');
 
 	await expect(page.getByRole('heading', { name: 'No results for "xyz"' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'No tracks yet' })).toHaveCount(0);

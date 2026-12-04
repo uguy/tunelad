@@ -33,10 +33,11 @@
 			creating = false;
 			void playlists.load();
 		}}
+		chevron={false}
 		triggerClass="hit rounded-full text-ink-muted transition-colors hover:bg-canvas hover:text-ink {className}"
 	>
 		{#snippet trigger()}
-			<Icon name="playlistAdd" />
+			<Icon name="add" class="h-5 w-5" />
 		{/snippet}
 
 		<p class="px-4 pt-2 pb-1 text-xs text-ink-muted">Add to playlist</p>

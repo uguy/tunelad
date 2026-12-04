@@ -49,12 +49,17 @@
 	const showAdded = $derived(tracks.some((track) => track.createdAt));
 	const showTime = $derived(tracks.some((track) => track.durationSeconds));
 
-	/** The grid of the header and of every row, one share per column. */
+	const selectable = $derived(!!selection && !!session.account);
+
+	/** The grid of the header and of every row, one share per column; the first is the checkbox of a selectable list. */
 	const columns = $derived(
-		compact
-			? `2.5rem 2.25rem minmax(0,2fr) minmax(0,1.2fr) minmax(0,2.5fr)${showAlbum ? ' minmax(0,1.2fr)' : ''}${showTime ? ' 3.5rem' : ''} auto`
-			: `2.75rem 2.75rem 3rem minmax(0,1fr)${showAlbum ? ' minmax(0,12rem)' : ''}${showAdded ? ' 7rem' : ''}${showTime ? ' 3.5rem' : ''} auto`
+		(selectable ? '1.5rem ' : '') +
+			(compact
+				? `2.5rem minmax(0,2fr) minmax(0,1.2fr) minmax(0,2.5fr)${showAlbum ? ' minmax(0,1.2fr)' : ''}${showTime ? ' 3.5rem' : ''} 11rem`
+				: `2.75rem 3rem minmax(0,1fr)${showAlbum ? ' minmax(0,12rem)' : ''}${showAdded ? ' 7rem' : ''}${showTime ? ' 3.5rem' : ''} 11rem`)
 	);
+	/** The phone's grid: the play control and the title, with the actions under the title. */
+	const columnsNarrow = $derived(`${selectable ? 'auto ' : ''}auto minmax(0,1fr)`);
 
 	let alive = true;
 	$effect(() => () => {
@@ -170,11 +175,15 @@
 
 	// What the list no longer shows cannot stay selected
 	$effect(() => selection?.prune(order));
-
-	const selectable = $derived(!!selection && !!session.account);
 </script>
 
-<div id="track-list" class="flex w-full flex-col" style:--cols={columns}>
+<div
+	id="track-list"
+	class="flex w-full flex-col"
+	style:--cols={columns}
+	style:--cols-narrow={columnsNarrow}
+	style:--title-col={selectable ? 3 : 2}
+>
 	{#if tracks.length === 0 && review}
 		<EmptyState title="Nothing to review">Every track has its album and its set.</EmptyState>
 	{:else if tracks.length === 0}
@@ -185,8 +194,8 @@
 			class="mb-1 hidden items-center gap-x-3 border-b border-line px-2 py-2 text-xs font-medium tracking-wide text-ink-muted uppercase [grid-template-columns:var(--cols)] sm:grid"
 			data-testid="track-header"
 		>
+			{#if selectable}<span></span>{/if}
 			<span class="text-center">#</span>
-			<span></span>
 			{#if !compact}<span></span>{/if}
 			<span>Title</span>
 			{#if compact}
