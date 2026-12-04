@@ -95,7 +95,7 @@ public class IdentificationService {
             log.warn("Track {} has no owner to import tunes for: no set derived", track.id());
             return Mono.empty();
         }
-        var owner = new AccountRef(track.owner().id(), track.owner().displayName(), false);
+        var owner = track.owner().asAccount();
         return source.detectAny(media.read(track.id()))
                 .collectList()
                 .flatMapMany(heard -> Flux.fromIterable(SetDerivation.derive(heard, properties.minConfidence())))

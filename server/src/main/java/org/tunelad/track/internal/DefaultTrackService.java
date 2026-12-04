@@ -160,8 +160,7 @@ class DefaultTrackService implements TrackService {
                 .flatMap(changed -> tracks.save(track).flatMap(saved -> announceAlbums(changed, Origin.UPLOAD).thenReturn(saved)))
                 .map(trackMapper::toDto)
                 // Published within the transaction: module listeners only see it once the track is committed
-                .flatMap(dto -> tracks.createdAt(dto.id()).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
-                        .flatMap(createdAt -> events.publish(new NewTrackSaved(dto, createdAt.orElse(null)))).thenReturn(dto))
+                .flatMap(dto -> events.publish(new NewTrackSaved(dto)).thenReturn(dto))
                 .as(transactionalOperator::transactional);
 
         return mediaStore.store(id, command.data(), command.format().mimeType())
@@ -224,8 +223,7 @@ class DefaultTrackService implements TrackService {
                                             "Position " + position + " of the album is taken."));
                 })
                 .map(trackMapper::toDto)
-                .flatMap(dto -> tracks.createdAt(dto.id()).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
-                        .flatMap(createdAt -> events.publish(new CatalogueTrackAdded(dto, createdAt.orElse(null))))
+                .flatMap(dto -> events.publish(new CatalogueTrackAdded(dto))
                         .then(announce ? events.publish(new AlbumChanged(albumMapper.toDto(album, List.of()), origin)) : Mono.<Void>empty())
                         .thenReturn(dto));
     }
@@ -596,8 +594,7 @@ class DefaultTrackService implements TrackService {
                 .map(trackMapper::toDto)
                 // NewTrackSaved so the audio is tagged, identified and indexed like an upload's (Identification
                 // leaves Performances and an existing Set alone), then the Album's listing refreshes
-                .flatMap(dto -> tracks.createdAt(dto.id()).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
-                        .flatMap(createdAt -> events.publish(new NewTrackSaved(dto, createdAt.orElse(null))))
+                .flatMap(dto -> events.publish(new NewTrackSaved(dto))
                         .then(dto.albumId() == null ? Mono.<Void>empty() : albums.findById(dto.albumId())
                                 .flatMap(album -> events.publish(new AlbumChanged(albumMapper.toDto(album, List.of()), Origin.UPLOAD))))
                         .thenReturn(dto))

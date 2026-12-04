@@ -34,6 +34,14 @@ class TrackEventsIT extends AbstractApiTest {
     }
 
     @Test
+    void the_published_track_carries_its_creation_time_for_the_search_index() {
+        upload(Map.of("title", "Knees Up", "description", "A reel and a song"), KNEES_UP_MP3).expectStatus().isCreated();
+
+        assertThat(events.newTracksSaved()).singleElement().satisfies(event ->
+                assertThat(event.track().createdAt()).isNotNull().isEqualTo(trackTitled("Knees Up").createdAt()));
+    }
+
+    @Test
     void edit_publishes_track_updated_once_with_the_updated_track() {
         uploadOk("Knees Up", "A reel and a song", KNEES_UP_MP3);
         var id = trackTitled("Knees Up").id();
