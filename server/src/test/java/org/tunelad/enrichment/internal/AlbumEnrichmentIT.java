@@ -276,17 +276,20 @@ class AlbumEnrichmentIT extends OnRequestIT {
 
     @Test
     void one_album_changed_is_announced_after_the_run() {
-        var album = album("Arc", "Dervish");
-        STUB.album = new AlbumFinding(LocalDate.of(2018, 3, 1), image("arc"));
-        STUB.trackList = List.of(titled(1, "One"), titled(2, "Two"), titled(3, "Three"));
         var stream = follow();
         await().pollDelay(Duration.ofMillis(500)).atMost(Duration.ofSeconds(3)).until(() -> true);
+        // Creating the Album announces it too; wait for that one so it is not mistaken for the run's
+        var album = album("Arc", "Dervish");
+        await().atMost(Duration.ofSeconds(10)).until(() -> announced(stream, "album.changed", album.id()) >= 1);
+        STUB.album = new AlbumFinding(LocalDate.of(2018, 3, 1), image("arc"));
+        STUB.trackList = List.of(titled(1, "One"), titled(2, "Two"), titled(3, "Three"));
+        var created = announced(stream, "album.changed", album.id());
 
         summary(album.id());
 
-        await().atMost(Duration.ofSeconds(10)).until(() -> announced(stream, "album.changed", album.id()) >= 1);
+        await().atMost(Duration.ofSeconds(10)).until(() -> announced(stream, "album.changed", album.id()) > created);
         await().pollDelay(Duration.ofSeconds(1)).atMost(Duration.ofSeconds(3)).until(() -> true);
-        assertThat(announced(stream, "album.changed", album.id())).isEqualTo(1);
+        assertThat(announced(stream, "album.changed", album.id())).isEqualTo(created + 1);
     }
 
     // --- irishtune.info gives the instruments of an Album's musicians -----------------------------------------------
