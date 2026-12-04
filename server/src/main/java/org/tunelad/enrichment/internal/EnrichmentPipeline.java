@@ -9,6 +9,7 @@ import org.tunelad.media.CoverStore;
 import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.ArtistKind;
 import org.tunelad.track.TrackDTO;
+import org.tunelad.track.ArtistService;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.command.ClassifyArtist;
 import org.tunelad.track.command.FillAlbum;
@@ -43,6 +44,8 @@ class EnrichmentPipeline {
 
     private final TrackService tracks;
 
+    private final ArtistService artistService;
+
     private final CoverFetcher covers;
 
     private final CoverStore coverStore;
@@ -52,15 +55,16 @@ class EnrichmentPipeline {
     private final Duration timeout;
 
     @Autowired
-    EnrichmentPipeline(ObjectProvider<EnrichmentSource> available, TrackService tracks, CoverFetcher covers,
+    EnrichmentPipeline(ObjectProvider<EnrichmentSource> available, TrackService tracks, ArtistService artistService, CoverFetcher covers,
                        CoverStore coverStore, TuneCatalog tuneCatalog, EnrichmentProperties properties) {
-        this(ordered(available.orderedStream().toList(), properties.sources()), tracks, covers, coverStore, tuneCatalog, properties.timeout());
+        this(ordered(available.orderedStream().toList(), properties.sources()), tracks, artistService, covers, coverStore, tuneCatalog, properties.timeout());
     }
 
-    EnrichmentPipeline(List<EnrichmentSource> sources, TrackService tracks, CoverFetcher covers, CoverStore coverStore,
+    EnrichmentPipeline(List<EnrichmentSource> sources, TrackService tracks, ArtistService artistService, CoverFetcher covers, CoverStore coverStore,
                        TuneCatalog tuneCatalog, Duration timeout) {
         this.sources = List.copyOf(sources);
         this.tracks = tracks;
+        this.artistService = artistService;
         this.covers = covers;
         this.coverStore = coverStore;
         this.tuneCatalog = tuneCatalog;
@@ -140,12 +144,12 @@ class EnrichmentPipeline {
             return Mono.empty();
         }
         // Asked only while the Artist is unclassified or a Band without members
-        return tracks.findArtist(name)
+        return artistService.findArtist(name)
                 .filter(artist -> artist.kind() == ArtistKind.BAND && !artist.members().isEmpty())
                 .hasElement()
                 .filter(complete -> !complete)
                 .flatMap(complete -> firstAnswer(source -> source.findArtist(name), finding -> !finding.isEmpty()))
-                .flatMap(answer -> tracks.execute(new ClassifyArtist(name, answer.finding().kind(), answer.finding().members(),
+                .flatMap(answer -> artistService.execute(new ClassifyArtist(name, answer.finding().kind(), answer.finding().members(),
                         answer.source().id(), outranked(answer.source()))))
                 .then();
     }

@@ -39,7 +39,7 @@ class ArtistServiceBandsTest {
 
     private final Artists artists = mock(Artists.class);
     private final TransactionalEvents events = mock(TransactionalEvents.class);
-    private final ArtistService service = new ArtistService(artists, events, mock(CoverStore.class), mock(Albums.class),
+    private final DefaultArtistService service = new DefaultArtistService(artists, events, mock(CoverStore.class), mock(Albums.class),
             mock(Tracks.class), mock(TrackMapper.class), mock(AlbumMapper.class), mock(TuneCatalog.class));
 
     /** The Artists stored, by id; an Artist named for the first time is added unclassified. */
@@ -78,8 +78,8 @@ class ArtistServiceBandsTest {
         when(events.publish(any())).thenReturn(Mono.empty());
     }
 
-    private static ArtistService.BandInput band(String name, Integer from, Integer until) {
-        return new ArtistService.BandInput(name, from, until);
+    private static DefaultArtistService.BandInput band(String name, Integer from, Integer until) {
+        return new DefaultArtistService.BandInput(name, from, until);
     }
 
     private static Artists.Member member(String id, Integer from, Integer until) {

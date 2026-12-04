@@ -3,6 +3,7 @@ package org.tunelad.enrichment.internal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.tunelad.track.ArtistService;
 import org.tunelad.track.ArtistDTO;
 import org.tunelad.track.ArtistKind;
 import org.tunelad.track.TrackDTO;
@@ -31,11 +32,13 @@ class EnrichmentPipelineTest {
 
     private final TrackService tracks = mock(TrackService.class);
 
+    private final ArtistService artistService = mock(ArtistService.class);
+
     @BeforeEach
     void commandsSucceed() {
         when(tracks.execute(any(FillAlbum.class))).thenReturn(Mono.empty());
-        when(tracks.execute(any(ClassifyArtist.class))).thenReturn(Mono.empty());
-        when(tracks.findArtist(any())).thenReturn(Mono.empty());
+        when(artistService.execute(any(ClassifyArtist.class))).thenReturn(Mono.empty());
+        when(artistService.findArtist(any())).thenReturn(Mono.empty());
     }
 
     /** A source that answers the same for every lookup, counting how often it is asked. */
@@ -86,7 +89,7 @@ class EnrichmentPipelineTest {
     }
 
     private EnrichmentPipeline pipeline(EnrichmentSource... sources) {
-        return new EnrichmentPipeline(List.of(sources), tracks, null, null, null, Duration.ofMillis(200));
+        return new EnrichmentPipeline(List.of(sources), tracks, artistService, null, null, null, Duration.ofMillis(200));
     }
 
     private static TrackDTO track(boolean sessionRecording, String albumId) {
@@ -107,7 +110,7 @@ class EnrichmentPipelineTest {
         assertThat(album.getValue().source()).isEqualTo("second");
         assertThat(album.getValue().releaseDate()).isEqualTo(DATE);
         var artist = ArgumentCaptor.forClass(ClassifyArtist.class);
-        verify(tracks).execute(artist.capture());
+        verify(artistService).execute(artist.capture());
         assertThat(artist.getValue().source()).isEqualTo("second");
     }
 
@@ -138,7 +141,7 @@ class EnrichmentPipelineTest {
         // It outranks the sources after it, not those before it
         assertThat(album.getValue().outranks()).isEqualTo(Set.of("second"));
         var artist = ArgumentCaptor.forClass(ClassifyArtist.class);
-        verify(tracks).execute(artist.capture());
+        verify(artistService).execute(artist.capture());
         assertThat(artist.getValue().kind()).isEqualTo(ArtistKind.MUSICIAN);
     }
 
@@ -159,7 +162,7 @@ class EnrichmentPipelineTest {
         pipeline(knowsNothing("first"), failing("second")).enrich(track(false, "a1")).block();
 
         verify(tracks, never()).execute(any(FillAlbum.class));
-        verify(tracks, never()).execute(any(ClassifyArtist.class));
+        verify(artistService, never()).execute(any(ClassifyArtist.class));
     }
 
     @Test
@@ -170,7 +173,7 @@ class EnrichmentPipelineTest {
 
         verify(tracks, never()).execute(any(FillAlbum.class));
         // Its Artist is still looked up
-        verify(tracks).execute(any(ClassifyArtist.class));
+        verify(artistService).execute(any(ClassifyArtist.class));
     }
 
     @Test
@@ -180,7 +183,7 @@ class EnrichmentPipelineTest {
         pipeline(knows("first", DATE, ArtistKind.BAND)).enrich(track(false, "a1")).block();
 
         // The Artist is still classified
-        verify(tracks).execute(any(ClassifyArtist.class));
+        verify(artistService).execute(any(ClassifyArtist.class));
     }
 
     @Test
@@ -198,26 +201,26 @@ class EnrichmentPipelineTest {
 
     @Test
     void a_band_with_members_is_not_asked_about() {
-        when(tracks.findArtist("Dervish")).thenReturn(Mono.just(artist(ArtistKind.BAND, "Cathy Jordan")));
+        when(artistService.findArtist("Dervish")).thenReturn(Mono.just(artist(ArtistKind.BAND, "Cathy Jordan")));
         var source = knows("first", DATE, ArtistKind.BAND);
 
         pipeline(source).enrich(track(false, null)).block();
 
         assertThat(source.asked.get()).isZero();
-        verify(tracks, never()).execute(any(ClassifyArtist.class));
+        verify(artistService, never()).execute(any(ClassifyArtist.class));
     }
 
     @Test
     void a_band_without_members_or_an_unclassified_artist_is_asked_about() {
-        when(tracks.findArtist("Dervish")).thenReturn(Mono.just(artist(ArtistKind.BAND)));
+        when(artistService.findArtist("Dervish")).thenReturn(Mono.just(artist(ArtistKind.BAND)));
         var source = knows("first", DATE, ArtistKind.BAND);
 
         pipeline(source).enrich(track(false, null)).block();
 
-        verify(tracks).execute(any(ClassifyArtist.class));
-        when(tracks.findArtist("Dervish")).thenReturn(Mono.just(artist(null)));
+        verify(artistService).execute(any(ClassifyArtist.class));
+        when(artistService.findArtist("Dervish")).thenReturn(Mono.just(artist(null)));
         pipeline(source).enrich(track(false, null)).block();
-        verify(tracks, org.mockito.Mockito.times(2)).execute(any(ClassifyArtist.class));
+        verify(artistService, org.mockito.Mockito.times(2)).execute(any(ClassifyArtist.class));
     }
 
     @Test
@@ -229,7 +232,7 @@ class EnrichmentPipelineTest {
 
         assertThat(external.asked.get()).isZero();
         var artist = ArgumentCaptor.forClass(ClassifyArtist.class);
-        verify(tracks).execute(artist.capture());
+        verify(artistService).execute(artist.capture());
         assertThat(artist.getValue().source()).isEqualTo("declared-bands");
         assertThat(artist.getValue().members()).containsExactly("Matt Molloy");
         // A later external value never replaces it
@@ -243,7 +246,7 @@ class EnrichmentPipelineTest {
         pipeline(knowsNothing("declared-bands"), external).enrich(track(false, null)).block();
 
         var artist = ArgumentCaptor.forClass(ClassifyArtist.class);
-        verify(tracks).execute(artist.capture());
+        verify(artistService).execute(artist.capture());
         assertThat(artist.getValue().source()).isEqualTo("thesession");
     }
 
@@ -270,7 +273,7 @@ class EnrichmentPipelineTest {
         pipeline(declared, musicbrainz).enrich(track(false, "a1")).block();
 
         var artist = ArgumentCaptor.forClass(ClassifyArtist.class);
-        verify(tracks).execute(artist.capture());
+        verify(artistService).execute(artist.capture());
         assertThat(artist.getValue().source()).isEqualTo("declared-bands");
     }
 
@@ -296,7 +299,7 @@ class EnrichmentPipelineTest {
         assertThat(album.getValue().source()).isEqualTo("irishtune");
         assertThat(album.getValue().outranks()).isEqualTo(Set.of("wikipedia"));
         var artist = ArgumentCaptor.forClass(ClassifyArtist.class);
-        verify(tracks).execute(artist.capture());
+        verify(artistService).execute(artist.capture());
         assertThat(artist.getValue().source()).isEqualTo("irishtune");
     }
 

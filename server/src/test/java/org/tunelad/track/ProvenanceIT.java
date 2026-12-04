@@ -20,6 +20,9 @@ class ProvenanceIT extends AbstractApiTest {
     @Autowired
     TrackService tracks;
 
+    @Autowired
+    ArtistService artistService;
+
     private AlbumDTO getAlbum(String id) {
         return client.get().uri("/api/albums/{id}", id).exchange().expectStatus().isOk()
                 .expectBody(AlbumDTO.class).returnResult().getResponseBody();
@@ -71,7 +74,7 @@ class ProvenanceIT extends AbstractApiTest {
 
     @Test
     void edit_makes_a_found_kind_declared() {
-        var found = tracks.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of(), "thesession", Set.of())).block();
+        var found = artistService.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of(), "thesession", Set.of())).block();
         assertThat(getArtist(found.id()).kindSource()).isEqualTo("thesession");
 
         setKind(found.id(), "band");
@@ -81,7 +84,7 @@ class ProvenanceIT extends AbstractApiTest {
 
     @Test
     void edit_to_another_kind_is_declared() {
-        var found = tracks.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of(), "thesession", Set.of())).block();
+        var found = artistService.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of(), "thesession", Set.of())).block();
 
         setKind(found.id(), "musician");
 
@@ -92,7 +95,7 @@ class ProvenanceIT extends AbstractApiTest {
 
     @Test
     void unclassified_artist_has_no_kind_provenance() {
-        var found = tracks.execute(new ClassifyArtist("Altan", null, List.of(), "thesession", Set.of())).block();
+        var found = artistService.execute(new ClassifyArtist("Altan", null, List.of(), "thesession", Set.of())).block();
 
         assertThat(getArtist(found.id()).kindSource()).isNull();
     }

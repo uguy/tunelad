@@ -21,11 +21,9 @@ import org.tunelad.track.TrackDTO;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.command.AddCatalogueTrack;
 import org.tunelad.track.command.AddCatalogueTracks;
-import org.tunelad.track.command.FillArtistPhoto;
 import org.tunelad.track.command.AddTrackCommand;
 import org.tunelad.track.command.AttachAudio;
 import org.tunelad.track.command.ApplyTags;
-import org.tunelad.track.command.ClassifyArtist;
 import org.tunelad.track.command.FillAlbum;
 import org.tunelad.track.command.AttachSet;
 import org.tunelad.track.command.DeleteTrackCommand;
@@ -60,7 +58,7 @@ class DefaultTrackService implements TrackService {
 
     private final Albums albums;
 
-    private final ArtistService artistService;
+    private final DefaultArtistService artistService;
 
     private final AlbumMapper albumMapper;
 
@@ -73,7 +71,7 @@ class DefaultTrackService implements TrackService {
     /** For uploads, whose transaction covers only part of the work; the other methods use the annotation. */
     private final TransactionalOperator transactionalOperator;
 
-    DefaultTrackService(TrackMapper trackMapper, Tracks tracks, Artists artists, Albums albums, ArtistService artistService, AlbumMapper albumMapper, MediaStore mediaStore,
+    DefaultTrackService(TrackMapper trackMapper, Tracks tracks, Artists artists, Albums albums, DefaultArtistService artistService, AlbumMapper albumMapper, MediaStore mediaStore,
                         SetCatalog sets, TransactionalEvents events, @Qualifier(ReactiveTransactional.MANAGER) ReactiveTransactionManager transactionManager) {
         this.trackMapper = trackMapper;
         this.tracks = tracks;
@@ -302,16 +300,6 @@ class DefaultTrackService implements TrackService {
                         .map(list -> albumMapper.toDto(album, list))));
     }
 
-    @Override
-    public Mono<ArtistDTO> findArtistById(String id) {
-        return artistService.find(id).onErrorResume(NotFoundException.class, error -> Mono.empty());
-    }
-
-    @Override
-    public Mono<ArtistDTO> execute(FillArtistPhoto command) {
-        return artistService.fillPhoto(command);
-    }
-
     /** The Set of the listed tunes; empty (so no Set) unless one to twenty are listed and every one resolves. */
     private Mono<SetDTO> resolvedSet(AccountRef by, List<AddCatalogueTrack.Listed> listed) {
         if (listed.isEmpty() || listed.size() > 20 || listed.stream().anyMatch(tune -> tune.tuneId() == null)) {
@@ -502,21 +490,6 @@ class DefaultTrackService implements TrackService {
                 .flatMap(changed -> albums.findById(found.getT1().getId())
                         .map(album -> albumMapper.toDto(album, List.of()))
                         .flatMap(dto -> command.announce() && (changed || found.getT2()) ? events.publish(new AlbumChanged(dto, Origin.ENRICHMENT)).thenReturn(dto) : Mono.just(dto))));
-    }
-
-    @Override
-    public Mono<ArtistDTO> findArtist(String name) {
-        return artistService.findByName(name);
-    }
-
-    @Override
-    public Flux<ArtistDTO> findDeclaredBands(String name) {
-        return artistService.findDeclaredBands(name);
-    }
-
-    @Override
-    public Mono<ArtistDTO> execute(ClassifyArtist command) {
-        return artistService.classify(command);
     }
 
     /**

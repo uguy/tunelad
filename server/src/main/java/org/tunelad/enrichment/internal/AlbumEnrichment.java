@@ -9,6 +9,7 @@ import org.tunelad.infrastructure.NotFoundException;
 import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.PerformanceDTO;
 import org.tunelad.track.TrackDTO;
+import org.tunelad.track.ArtistService;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.command.AddCatalogueTrack;
 import org.tunelad.track.command.AddCatalogueTracks;
@@ -48,6 +49,8 @@ public class AlbumEnrichment {
 
     private final TrackService tracks;
 
+    private final ArtistService artistService;
+
     private final EnrichmentPipeline pipeline;
 
     private final TrackLists lists;
@@ -58,9 +61,10 @@ public class AlbumEnrichment {
 
     private final Duration deadline;
 
-    AlbumEnrichment(TrackService tracks, EnrichmentPipeline pipeline, TrackLists lists, TuneCatalog tunes, InFlight inFlight,
+    AlbumEnrichment(TrackService tracks, ArtistService artistService, EnrichmentPipeline pipeline, TrackLists lists, TuneCatalog tunes, InFlight inFlight,
                     EnrichmentProperties properties) {
         this.tracks = tracks;
+        this.artistService = artistService;
         this.pipeline = pipeline;
         this.lists = lists;
         this.tunes = tunes;
@@ -231,7 +235,7 @@ public class AlbumEnrichment {
         if (found.instruments.isEmpty()) {
             return Mono.empty();
         }
-        return tracks.findArtistById(album.artistId())
+        return artistService.findArtistById(album.artistId())
                 .flatMapMany(artist -> {
                     var names = new ArrayList<String>();
                     names.add(artist.name());
@@ -240,7 +244,7 @@ public class AlbumEnrichment {
                 })
                 .concatMap(name -> Mono.justOrEmpty(found.instruments.entrySet().stream()
                                 .filter(entry -> matches(entry.getKey(), name) && !entry.getValue().isEmpty()).findFirst())
-                        .flatMap(entry -> tracks.execute(new ClassifyArtist(name, null, null, null, null, entry.getValue(), null, null,
+                        .flatMap(entry -> artistService.execute(new ClassifyArtist(name, null, null, null, null, entry.getValue(), null, null,
                                 found.instrumentsSource, Set.of()))))
                 .then();
     }

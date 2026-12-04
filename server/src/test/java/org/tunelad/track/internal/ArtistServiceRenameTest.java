@@ -34,7 +34,7 @@ class ArtistServiceRenameTest {
 
     private final Artists artists = mock(Artists.class);
     private final TransactionalEvents events = mock(TransactionalEvents.class);
-    private final ArtistService service = new ArtistService(artists, events, mock(CoverStore.class), mock(Albums.class),
+    private final DefaultArtistService service = new DefaultArtistService(artists, events, mock(CoverStore.class), mock(Albums.class),
             mock(Tracks.class), mock(TrackMapper.class), mock(AlbumMapper.class), mock(TuneCatalog.class));
 
     /** What the store holds: the name is what the last rename wrote. */
@@ -94,12 +94,12 @@ class ArtistServiceRenameTest {
 
     @Test
     void a_name_longer_than_the_limit_is_refused() {
-        refused(service.rename("lunasa", "x".repeat(ArtistService.MAX_NAME + 1)), BadRequestException.class);
+        refused(service.rename("lunasa", "x".repeat(DefaultArtistService.MAX_NAME + 1)), BadRequestException.class);
     }
 
     @Test
     void a_name_at_the_limit_is_stored() {
-        var name = "x".repeat(ArtistService.MAX_NAME);
+        var name = "x".repeat(DefaultArtistService.MAX_NAME);
 
         StepVerifier.create(service.rename("lunasa", name)).expectNextCount(1).verifyComplete();
 

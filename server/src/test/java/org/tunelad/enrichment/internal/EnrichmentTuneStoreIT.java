@@ -3,6 +3,7 @@ package org.tunelad.enrichment.internal;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.tunelad.AbstractApiTest;
+import org.tunelad.track.ArtistService;
 import org.tunelad.track.PerformanceDTO;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.track.TrackOwner;
@@ -24,6 +25,9 @@ class EnrichmentTuneStoreIT extends AbstractApiTest {
 
     @Autowired
     TrackService tracks;
+
+    @Autowired
+    ArtistService artistService;
 
     private static EnrichmentSource finds(TuneFinding finding) {
         return new EnrichmentSource() {
@@ -49,7 +53,7 @@ class EnrichmentTuneStoreIT extends AbstractApiTest {
         // A Performance that is unresolved is what makes the pipeline ask for tunes
         var track = new TrackDTO("t1", "Reels", "Dervish", "Live in Palma", null, null, new TrackOwner("alice", "Alice"), null,
                 List.of(new PerformanceDTO(1, null, null, null, 0, null, null, null, null, "Cooley's")), false, null, 1, false);
-        new EnrichmentPipeline(List.of(finds(finding)), tracks, null, null, catalog, Duration.ofSeconds(5)).enrich(track).block();
+        new EnrichmentPipeline(List.of(finds(finding)), tracks, artistService, null, null, catalog, Duration.ofSeconds(5)).enrich(track).block();
     }
 
     @Test

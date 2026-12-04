@@ -21,6 +21,9 @@ class FillCommandsIT extends AbstractApiTest {
     @Autowired
     TrackService tracks;
 
+    @Autowired
+    ArtistService artistService;
+
     private AlbumDTO getAlbum(String id) {
         return client.get().uri("/api/albums/{id}", id).exchange().expectStatus().isOk()
                 .expectBody(AlbumDTO.class).returnResult().getResponseBody();
@@ -136,7 +139,7 @@ class FillCommandsIT extends AbstractApiTest {
 
     @Test
     void classify_creates_an_artist_with_kind_and_members() {
-        var band = tracks.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of("Mairéad Ní Mhaonaigh", " paul brock "), "thesession", Set.of())).block();
+        var band = artistService.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of("Mairéad Ní Mhaonaigh", " paul brock "), "thesession", Set.of())).block();
 
         var artist = getArtist(band.id());
         assertThat(artist.kind()).isEqualTo(ArtistKind.BAND);
@@ -150,8 +153,8 @@ class FillCommandsIT extends AbstractApiTest {
 
     @Test
     void classify_matches_the_name_ignoring_case() {
-        var first = tracks.execute(new ClassifyArtist("Altan", null, null, "thesession", Set.of())).block();
-        var second = tracks.execute(new ClassifyArtist(" altan ", ArtistKind.BAND, null, "thesession", Set.of())).block();
+        var first = artistService.execute(new ClassifyArtist("Altan", null, null, "thesession", Set.of())).block();
+        var second = artistService.execute(new ClassifyArtist(" altan ", ArtistKind.BAND, null, "thesession", Set.of())).block();
 
         assertThat(second.id()).isEqualTo(first.id());
         assertThat(count("track_artists", null)).isEqualTo(1);
@@ -160,10 +163,10 @@ class FillCommandsIT extends AbstractApiTest {
 
     @Test
     void declared_kind_kept() {
-        var artist = tracks.execute(new ClassifyArtist("Altan", null, null, "thesession", Set.of())).block();
+        var artist = artistService.execute(new ClassifyArtist("Altan", null, null, "thesession", Set.of())).block();
         putJson("/api/artists/{id}", Map.of("kind", "musician"), artist.id());
 
-        var result = tracks.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of("Paul Brock"), "thesession", Set.of("other", "thesession"))).block();
+        var result = artistService.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of("Paul Brock"), "thesession", Set.of("other", "thesession"))).block();
 
         assertThat(result.kind()).isEqualTo(ArtistKind.MUSICIAN);
         assertThat(result.kindSource()).isEqualTo("declared");
@@ -172,19 +175,19 @@ class FillCommandsIT extends AbstractApiTest {
 
     @Test
     void declared_members_kept() {
-        var band = tracks.execute(new ClassifyArtist("Altan", ArtistKind.BAND, null, "thesession", Set.of())).block();
+        var band = artistService.execute(new ClassifyArtist("Altan", ArtistKind.BAND, null, "thesession", Set.of())).block();
         putJson("/api/artists/{id}/members", Map.of("members", List.of("Paul Brock")), band.id());
 
-        var result = tracks.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of("Someone Else"), "thesession", Set.of("thesession"))).block();
+        var result = artistService.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of("Someone Else"), "thesession", Set.of("thesession"))).block();
 
         assertThat(result.members()).extracting(ArtistDTO.Ref::name).containsExactly("Paul Brock");
     }
 
     @Test
     void found_members_are_not_replaced_by_the_same_source() {
-        var band = tracks.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of("Paul Brock"), "thesession", Set.of())).block();
+        var band = artistService.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of("Paul Brock"), "thesession", Set.of())).block();
 
-        var result = tracks.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of("Someone Else"), "thesession", Set.of())).block();
+        var result = artistService.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of("Someone Else"), "thesession", Set.of())).block();
 
         assertThat(result.id()).isEqualTo(band.id());
         assertThat(result.members()).extracting(ArtistDTO.Ref::name).containsExactly("Paul Brock");
@@ -192,9 +195,9 @@ class FillCommandsIT extends AbstractApiTest {
 
     @Test
     void found_band_never_lists_a_band_or_itself_as_member() {
-        tracks.execute(new ClassifyArtist("Other Band", ArtistKind.BAND, null, "thesession", Set.of())).block();
+        artistService.execute(new ClassifyArtist("Other Band", ArtistKind.BAND, null, "thesession", Set.of())).block();
 
-        var result = tracks.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of("Altan", "other band", "Paul Brock"), "thesession", Set.of())).block();
+        var result = artistService.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of("Altan", "other band", "Paul Brock"), "thesession", Set.of())).block();
 
         assertThat(result.members()).extracting(ArtistDTO.Ref::name).containsExactly("Paul Brock");
     }

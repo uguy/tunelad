@@ -29,7 +29,7 @@ class ArtistServiceDetailsTest {
 
     private final Artists artists = mock(Artists.class);
     private final TransactionalEvents events = mock(TransactionalEvents.class);
-    private final ArtistService service = new ArtistService(artists, events, mock(CoverStore.class), mock(Albums.class),
+    private final DefaultArtistService service = new DefaultArtistService(artists, events, mock(CoverStore.class), mock(Albums.class),
             mock(Tracks.class), mock(TrackMapper.class), mock(AlbumMapper.class), mock(TuneCatalog.class));
 
     @BeforeEach
@@ -83,16 +83,16 @@ class ArtistServiceDetailsTest {
 
     @Test
     void a_membership_cannot_end_before_it_starts() {
-        refused(service.replaceMembers("lunasa", List.of(new ArtistService.MemberInput("Michael McGoldrick", 2008, 2003))));
+        refused(service.replaceMembers("lunasa", List.of(new DefaultArtistService.MemberInput("Michael McGoldrick", 2008, 2003))));
     }
 
     @Test
     void a_membership_year_must_be_a_year() {
-        refused(service.replaceMembers("lunasa", List.of(new ArtistService.MemberInput("Michael McGoldrick", 20, null))));
+        refused(service.replaceMembers("lunasa", List.of(new DefaultArtistService.MemberInput("Michael McGoldrick", 20, null))));
     }
 
     @Test
     void a_band_cannot_be_its_own_member() {
-        refused(service.replaceMembers("lunasa", List.of(new ArtistService.MemberInput(" lúnasa ", null, null))));
+        refused(service.replaceMembers("lunasa", List.of(new DefaultArtistService.MemberInput(" lúnasa ", null, null))));
     }
 }

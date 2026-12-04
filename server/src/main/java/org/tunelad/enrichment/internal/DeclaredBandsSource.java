@@ -3,7 +3,7 @@ package org.tunelad.enrichment.internal;
 import org.springframework.stereotype.Component;
 import org.tunelad.track.ArtistDTO;
 import org.tunelad.track.ArtistKind;
-import org.tunelad.track.TrackService;
+import org.tunelad.track.ArtistService;
 import reactor.core.publisher.Mono;
 
 /**
@@ -17,10 +17,10 @@ class DeclaredBandsSource implements EnrichmentSource {
 
     static final String ID = "declared-bands";
 
-    private final TrackService tracks;
+    private final ArtistService artistService;
 
-    DeclaredBandsSource(TrackService tracks) {
-        this.tracks = tracks;
+    DeclaredBandsSource(ArtistService artistService) {
+        this.artistService = artistService;
     }
 
     @Override
@@ -35,7 +35,7 @@ class DeclaredBandsSource implements EnrichmentSource {
 
     @Override
     public Mono<ArtistFinding> findArtist(String name) {
-        return tracks.findDeclaredBands(name)
+        return artistService.findDeclaredBands(name)
                 .filter(band -> !band.members().isEmpty())
                 .next()
                 .map(band -> new ArtistFinding(ArtistKind.BAND, band.members().stream().map(ArtistDTO.Ref::name).toList()));

@@ -2,6 +2,7 @@ package org.tunelad.enrichment.internal;
 
 import org.junit.jupiter.api.Test;
 import org.tunelad.infrastructure.Origin;
+import org.tunelad.track.ArtistService;
 import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.event.AlbumChanged;
@@ -32,6 +33,8 @@ class AutomaticEnrichmentQueueTest {
 
     private final TrackService tracks = mock(TrackService.class);
 
+    private final ArtistService artistService = mock(ArtistService.class);
+
     private final EnrichmentAttempts attempts = mock(EnrichmentAttempts.class);
 
     private final List<String> searched = Collections.synchronizedList(new ArrayList<>());
@@ -51,7 +54,7 @@ class AutomaticEnrichmentQueueTest {
         });
         var properties = new EnrichmentProperties(List.of("stub"), Duration.ofSeconds(10), new EnrichmentProperties.Cover(null, null, false),
                 new EnrichmentProperties.MusicBrainz("https://example.org"), Duration.ofSeconds(30), true, Duration.ofDays(7));
-        return new AutomaticEnrichment(albums, mock(ArtistEnrichment.class), mock(TuneEnrichment.class), tracks, mock(TuneCatalog.class), attempts,
+        return new AutomaticEnrichment(albums, mock(ArtistEnrichment.class), mock(TuneEnrichment.class), tracks, mock(ArtistService.class), mock(TuneCatalog.class), attempts,
                 properties, CAPACITY);
     }
 
@@ -109,7 +112,7 @@ class AutomaticEnrichmentQueueTest {
         });
         var properties = new EnrichmentProperties(List.of("stub"), Duration.ofSeconds(10), new EnrichmentProperties.Cover(null, null, false),
                 new EnrichmentProperties.MusicBrainz("https://example.org"), Duration.ofSeconds(30), false, Duration.ofDays(7));
-        var automatic = new AutomaticEnrichment(albums, mock(ArtistEnrichment.class), mock(TuneEnrichment.class), tracks, mock(TuneCatalog.class),
+        var automatic = new AutomaticEnrichment(albums, mock(ArtistEnrichment.class), mock(TuneEnrichment.class), tracks, mock(ArtistService.class), mock(TuneCatalog.class),
                 attempts, properties, CAPACITY);
 
         automatic.on(changed(1));

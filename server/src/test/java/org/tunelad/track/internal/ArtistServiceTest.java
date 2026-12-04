@@ -11,12 +11,12 @@ class ArtistServiceTest {
 
     @Test
     void ignores_blank_member_names_and_deduplicates_case_insensitively() {
-        assertThat(ArtistService.distinctMemberNames(Arrays.asList("A", " ", "a ", "", null, " B ")))
+        assertThat(DefaultArtistService.distinctMemberNames(Arrays.asList("A", " ", "a ", "", null, " B ")))
                 .containsExactly("A", "B");
     }
 
     @Test
     void missing_member_names_produce_an_empty_list() {
-        assertThat(ArtistService.distinctMemberNames(null)).isEqualTo(List.of());
+        assertThat(DefaultArtistService.distinctMemberNames(null)).isEqualTo(List.of());
     }
 }
