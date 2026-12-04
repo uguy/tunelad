@@ -114,6 +114,42 @@ public class Track {
         this.performances = performances;
     }
 
+    /** What {@link #applyTags} did: whether a text field changed, and the Artist name still to resolve. */
+    public record TagsApplied(boolean changed, java.util.Optional<String> artistName) {
+    }
+
+    /**
+     * Sets the title, description and Album the tags found, except the fields an Account declared, and reports whether
+     * any changed. The Artist is not set here: its name comes back, empty when the Artist is declared or absent, for the
+     * caller to look up.
+     */
+    public TagsApplied applyTags(Tags tags) {
+        var changed = false;
+        var title = blankToNull(tags.title());
+        if (title != null && !provenance.isDeclared(TextField.TITLE)) {
+            title = TrackTitle.cut(title);
+            changed |= !title.equals(this.title);
+            this.title = title;
+        }
+        var description = blankToNull(tags.description());
+        if (description != null && !provenance.isDeclared(TextField.DESCRIPTION)) {
+            changed |= !description.equals(this.description);
+            this.description = description;
+        }
+        var album = blankToNull(tags.album());
+        if (album != null && !provenance.isDeclared(TextField.ALBUM)) {
+            changed |= !album.equals(this.album);
+            this.album = album;
+        }
+        var artistName = blankToNull(tags.artist());
+        return new TagsApplied(changed, artistName == null || provenance.isDeclared(TextField.ARTIST)
+                ? java.util.Optional.empty() : java.util.Optional.of(artistName));
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
+    }
+
     /** Only its owner, or an administrator, may edit or delete a track. */
     public boolean isChangeableBy(AccountRef account) {
         return account.admin() || (owner != null && owner.id().equals(account.id()));

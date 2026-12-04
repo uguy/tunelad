@@ -452,28 +452,10 @@ class DefaultTrackService implements TrackService {
     public Mono<TrackDTO> execute(ApplyTags command) {
         return tracks.findByIdForUpdate(command.trackId())
                 .flatMap(track -> {
-                    var provenance = track.getProvenance();
-                    var changed = false;
-                    var title = blankToNull(command.title());
-                    if (title != null && !provenance.isDeclared(TextField.TITLE)) {
-                        title = TrackTitle.cut(title);
-                        changed |= !title.equals(track.getTitle());
-                        track.setTitle(title);
-                    }
-                    var description = blankToNull(command.description());
-                    if (description != null && !provenance.isDeclared(TextField.DESCRIPTION)) {
-                        changed |= !description.equals(track.getDescription());
-                        track.setDescription(description);
-                    }
-                    var album = blankToNull(command.album());
-                    if (album != null && !provenance.isDeclared(TextField.ALBUM)) {
-                        changed |= !album.equals(track.getAlbum());
-                        track.setAlbum(album);
-                    }
-                    var artistName = blankToNull(command.artist());
-                    var tagsChanged = changed;
-                    Mono<Boolean> artistStep = artistName == null || provenance.isDeclared(TextField.ARTIST) ? Mono.just(tagsChanged)
-                            : artistService.findOrCreate(artistName, Origin.UPLOAD).map(artist -> {
+                    var applied = track.applyTags(new Tags(command.title(), command.artist(), command.album(), command.description()));
+                    var tagsChanged = applied.changed();
+                    Mono<Boolean> artistStep = applied.artistName().isEmpty() ? Mono.just(tagsChanged)
+                            : artistService.findOrCreate(applied.artistName().get(), Origin.UPLOAD).map(artist -> {
                                 var artistChanged = track.getArtist() == null || !track.getArtist().id().equals(artist.id());
                                 track.setArtist(artist);
                                 return tagsChanged || artistChanged;

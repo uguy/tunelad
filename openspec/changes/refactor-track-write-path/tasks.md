@@ -26,9 +26,9 @@
 
 ## 5. applyTags
 
-- [ ] 5.1 Write `TrackApplyTagsTest` first: a declared field is skipped, a found field is set, the title is stripped and cut to 80, `changed` is false when the values are equal, the Artist name is returned only when the Artist is not declared; verify it fails, then passes after 5.2
-- [ ] 5.2 Add `Tags` and `Track.applyTags(tags)`; reduce `execute(ApplyTags)` to the lock, the Artist lookup, the hint, `storeAlbum`, the save and the event; verify `-Dit.test=ProvenanceIT,AlbumHintIT,AttachAudioIT,TrackApiIT` passes
-- [ ] 5.3 Commit `refactor(track): hold the rule of applying tags on the track`
+- [x] 5.1 Write `TrackApplyTagsTest` first: a declared field is skipped, a found field is set, the title is stripped and cut to 80, `changed` is false when the values are equal, the Artist name is returned only when the Artist is not declared; verify it fails, then passes after 5.2
+- [x] 5.2 Add `Tags` and `Track.applyTags(tags)`; reduce `execute(ApplyTags)` to the lock, the Artist lookup, the hint, `storeAlbum`, the save and the event; verify `-Dit.test=ProvenanceIT,AlbumHintIT,AttachAudioIT,TrackApiIT` passes
+- [x] 5.3 Commit `refactor(track): hold the rule of applying tags on the track`
 
 ## 6. Integration
 
