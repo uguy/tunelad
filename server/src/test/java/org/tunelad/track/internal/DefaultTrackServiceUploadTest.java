@@ -38,7 +38,7 @@ class DefaultTrackServiceUploadTest {
     private final Artists artists = mock(Artists.class);
     private final MediaStore mediaStore = mock(MediaStore.class);
     private final org.tunelad.set.SetCatalog sets = mock(org.tunelad.set.SetCatalog.class);
-    private final DefaultTrackService service = new DefaultTrackService(mock(TrackMapper.class), tracks, artists, mock(Albums.class), new DefaultArtistService(artists, mock(TransactionalEvents.class), mock(org.tunelad.media.CoverStore.class), mock(Albums.class), tracks, mock(TrackMapper.class), new AlbumMapper(), mock(org.tunelad.tune.TuneCatalog.class)), new AlbumMapper(), mediaStore,
+    private final DefaultTrackService service = new DefaultTrackService(mock(TrackMapper.class), tracks, artists, mock(Albums.class), new ArtistViews(artists, mock(TransactionalEvents.class)), new AlbumMapper(), mediaStore,
             sets, mock(TransactionalEvents.class), mock(ReactiveTransactionManager.class));
 
     private final AddTrackCommand command = new AddTrackCommand("Knees Up", "knees-up.flac", null, null, "A reel and a song",

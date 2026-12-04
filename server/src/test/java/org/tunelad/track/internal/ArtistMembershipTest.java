@@ -9,10 +9,8 @@ import org.tunelad.infrastructure.BadRequestException;
 import org.tunelad.infrastructure.NotFoundException;
 import org.tunelad.infrastructure.Origin;
 import org.tunelad.infrastructure.TransactionalEvents;
-import org.tunelad.media.CoverStore;
 import org.tunelad.track.ArtistKind;
 import org.tunelad.track.event.ArtistChanged;
-import org.tunelad.tune.TuneCatalog;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
@@ -34,13 +32,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** The rules of setting a Musician's Bands: no database, no Spring. */
-class ArtistServiceBandsTest {
+/** The rules of Band membership and of kinds: no database, no Spring. */
+class ArtistMembershipTest {
 
     private final Artists artists = mock(Artists.class);
     private final TransactionalEvents events = mock(TransactionalEvents.class);
-    private final DefaultArtistService service = new DefaultArtistService(artists, events, mock(CoverStore.class), mock(Albums.class),
-            mock(Tracks.class), mock(TrackMapper.class), mock(AlbumMapper.class), mock(TuneCatalog.class));
+    private final ArtistMembership service = new ArtistMembership(artists, new ArtistViews(artists, events));
 
     /** The Artists stored, by id; an Artist named for the first time is added unclassified. */
     private final Map<String, Artist> stored = new HashMap<>();
@@ -78,8 +75,8 @@ class ArtistServiceBandsTest {
         when(events.publish(any())).thenReturn(Mono.empty());
     }
 
-    private static DefaultArtistService.BandInput band(String name, Integer from, Integer until) {
-        return new DefaultArtistService.BandInput(name, from, until);
+    private static ArtistMembership.BandInput band(String name, Integer from, Integer until) {
+        return new ArtistMembership.BandInput(name, from, until);
     }
 
     private static Artists.Member member(String id, Integer from, Integer until) {
@@ -198,5 +195,25 @@ class ArtistServiceBandsTest {
     @Test
     void an_unknown_artist_is_not_found() {
         refused(service.replaceBands("nobody", List.of(band("Lúnasa", null, null))), NotFoundException.class);
+    }
+
+    private void refusedMembers(String id, ArtistMembership.MemberInput input) {
+        StepVerifier.create(service.replaceMembers(id, List.of(input))).expectError(BadRequestException.class).verify();
+        verify(artists, never()).replaceMembers(anyString(), any());
+    }
+
+    @Test
+    void a_members_years_cannot_end_before_they_start() {
+        refusedMembers("lúnasa", new ArtistMembership.MemberInput("Michael McGoldrick", 2008, 2003));
+    }
+
+    @Test
+    void a_members_year_must_be_a_year() {
+        refusedMembers("lúnasa", new ArtistMembership.MemberInput("Michael McGoldrick", 20, null));
+    }
+
+    @Test
+    void a_band_cannot_be_its_own_member() {
+        refusedMembers("lúnasa", new ArtistMembership.MemberInput(" lúnasa ", null, null));
     }
 }

@@ -40,7 +40,7 @@ public class AlbumService {
 
     private final Tracks tracks;
 
-    private final DefaultArtistService artistService;
+    private final ArtistViews artistViews;
 
     private final TrackMapper trackMapper;
 
@@ -58,7 +58,7 @@ public class AlbumService {
         if (title == null || title.isBlank()) {
             return Mono.error(new BadRequestException("An album needs a title."));
         }
-        return artistService.findOrCreate(artistName, Origin.ACCOUNT)
+        return artistViews.findOrCreate(artistName, Origin.ACCOUNT)
                 .switchIfEmpty(Mono.error(() -> new BadRequestException("An album needs an artist.")))
                 .flatMap(artist -> {
                     var album = new Album();
@@ -124,7 +124,7 @@ public class AlbumService {
             return Mono.error(new BadRequestException("The description is longer than " + MAX_DESCRIPTION + " characters."));
         }
         var cleaned = title.strip();
-        return existing(id).flatMap(album -> artistService.findOrCreate(artistName, Origin.ACCOUNT)
+        return existing(id).flatMap(album -> artistViews.findOrCreate(artistName, Origin.ACCOUNT)
                 .switchIfEmpty(Mono.error(() -> new BadRequestException("An album needs an artist.")))
                 .flatMap(artist -> albums.findByArtistAndTitle(artist.id(), cleaned)
                         .filter(other -> !other.getId().equals(id)).hasElement()

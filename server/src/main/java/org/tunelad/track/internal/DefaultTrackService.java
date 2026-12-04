@@ -58,7 +58,7 @@ class DefaultTrackService implements TrackService {
 
     private final Albums albums;
 
-    private final DefaultArtistService artistService;
+    private final ArtistViews artistViews;
 
     private final AlbumMapper albumMapper;
 
@@ -71,13 +71,13 @@ class DefaultTrackService implements TrackService {
     /** For uploads, whose transaction covers only part of the work; the other methods use the annotation. */
     private final TransactionalOperator transactionalOperator;
 
-    DefaultTrackService(TrackMapper trackMapper, Tracks tracks, Artists artists, Albums albums, DefaultArtistService artistService, AlbumMapper albumMapper, MediaStore mediaStore,
+    DefaultTrackService(TrackMapper trackMapper, Tracks tracks, Artists artists, Albums albums, ArtistViews artistViews, AlbumMapper albumMapper, MediaStore mediaStore,
                         SetCatalog sets, TransactionalEvents events, @Qualifier(ReactiveTransactional.MANAGER) ReactiveTransactionManager transactionManager) {
         this.trackMapper = trackMapper;
         this.tracks = tracks;
         this.artists = artists;
         this.albums = albums;
-        this.artistService = artistService;
+        this.artistViews = artistViews;
         this.albumMapper = albumMapper;
         this.mediaStore = mediaStore;
         this.sets = sets;
@@ -154,7 +154,7 @@ class DefaultTrackService implements TrackService {
         track.setAlbumHint(hintOf(command.albumHint()));
         var id = track.getId();
 
-        var saveAndAnnounce = artistService.findOrCreate(command.artist(), Origin.UPLOAD)
+        var saveAndAnnounce = artistViews.findOrCreate(command.artist(), Origin.UPLOAD)
                 .doOnNext(track::setArtist)
                 .then(Mono.defer(() -> storeAlbum(track, false)))
                 .flatMap(changed -> tracks.save(track).flatMap(saved -> announceAlbums(changed, Origin.UPLOAD).thenReturn(saved)))
@@ -351,7 +351,7 @@ class DefaultTrackService implements TrackService {
     public Mono<TrackDTO> execute(UpdateTrackCommand command) {
         return changeableTrack(command.id(), command.by())
                 .doOnNext(track -> changePerformances(track, command.performances()))
-                .flatMap(track -> artistService.findOrCreate(command.artist(), Origin.ACCOUNT)
+                .flatMap(track -> artistViews.findOrCreate(command.artist(), Origin.ACCOUNT)
                         // A blank name has no Artist: the track loses the one it had
                         .map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
                         .flatMap(artist -> {
@@ -443,7 +443,7 @@ class DefaultTrackService implements TrackService {
                     var applied = track.applyTags(new Tags(command.title(), command.artist(), command.album(), command.description()));
                     var tagsChanged = applied.changed();
                     Mono<Boolean> artistStep = applied.artistName().isEmpty() ? Mono.just(tagsChanged)
-                            : artistService.findOrCreate(applied.artistName().get(), Origin.UPLOAD).map(artist -> {
+                            : artistViews.findOrCreate(applied.artistName().get(), Origin.UPLOAD).map(artist -> {
                                 var artistChanged = track.getArtist() == null || !track.getArtist().id().equals(artist.id());
                                 track.setArtist(artist);
                                 return tagsChanged || artistChanged;

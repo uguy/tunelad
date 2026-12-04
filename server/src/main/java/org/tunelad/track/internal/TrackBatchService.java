@@ -23,7 +23,7 @@ public class TrackBatchService {
 
     private final Tracks tracks;
 
-    private final DefaultArtistService artistService;
+    private final ArtistViews artistViews;
 
     private final TrackMapper trackMapper;
 
@@ -53,7 +53,7 @@ public class TrackBatchService {
                 return Mono.<Void>error(new ForbiddenException("Account " + account.id() + " may not change track "
                         + refused.get().getId() + " (" + refused.get().getTitle() + ")"));
             }
-            return artistService.findOrCreate(artistName, Origin.ACCOUNT).flatMap(artist -> Flux.fromIterable(ids).concatMap(id -> {
+            return artistViews.findOrCreate(artistName, Origin.ACCOUNT).flatMap(artist -> Flux.fromIterable(ids).concatMap(id -> {
                 var track = found.get(id);
                 track.setArtist(artist);
                 track.setProvenance(track.getProvenance().declare(TextField.ARTIST));

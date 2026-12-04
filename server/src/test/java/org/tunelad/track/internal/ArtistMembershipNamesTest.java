@@ -7,16 +7,16 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class ArtistServiceTest {
+class ArtistMembershipNamesTest {
 
     @Test
     void ignores_blank_member_names_and_deduplicates_case_insensitively() {
-        assertThat(DefaultArtistService.distinctMemberNames(Arrays.asList("A", " ", "a ", "", null, " B ")))
+        assertThat(ArtistMembership.distinctMemberNames(Arrays.asList("A", " ", "a ", "", null, " B ")))
                 .containsExactly("A", "B");
     }
 
     @Test
     void missing_member_names_produce_an_empty_list() {
-        assertThat(DefaultArtistService.distinctMemberNames(null)).isEqualTo(List.of());
+        assertThat(ArtistMembership.distinctMemberNames(null)).isEqualTo(List.of());
     }
 }

@@ -32,6 +32,9 @@ import org.tunelad.track.ArtistDTO;
 import org.tunelad.track.ArtistPage;
 import org.tunelad.track.TrackPage;
 import org.tunelad.track.ArtistKind;
+import org.tunelad.track.internal.ArtistMembership;
+import org.tunelad.track.internal.ArtistPhotos;
+import org.tunelad.track.internal.ArtistQueries;
 import org.tunelad.track.internal.DefaultArtistService;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -45,6 +48,12 @@ import java.util.List;
 public class ArtistController {
 
     private final DefaultArtistService service;
+
+    private final ArtistQueries queries;
+
+    private final ArtistMembership membership;
+
+    private final ArtistPhotos photos;
 
     private final CurrentAccount currentAccount;
 
@@ -130,7 +139,7 @@ public class ArtistController {
         if (limit < 1 || limit > MAX_LIMIT) {
             return Mono.error(new BadRequestException("limit must be between 1 and " + MAX_LIMIT));
         }
-        return service.findPage(q, kind, instrument, needsInfo, sort, after, limit);
+        return queries.findPage(q, kind, instrument, needsInfo, sort, after, limit);
     }
 
     @GetMapping("{id}/albums")
@@ -141,7 +150,7 @@ public class ArtistController {
             @ApiResponse(responseCode = "404", description = "Artist not found", content = @Content)
     })
     public Flux<AlbumDTO> albums(@Parameter(description = "Artist ID", required = true) @PathVariable String id) {
-        return service.albums(id);
+        return queries.albums(id);
     }
 
     @GetMapping("{id}/tracks")
@@ -159,7 +168,7 @@ public class ArtistController {
         if (limit < 1 || limit > MAX_LIMIT) {
             return Mono.error(new BadRequestException("limit must be between 1 and " + MAX_LIMIT));
         }
-        return service.tracks(id, after, limit);
+        return queries.tracks(id, after, limit);
     }
 
     @GetMapping("{id}")
@@ -172,7 +181,7 @@ public class ArtistController {
             @ApiResponse(responseCode = "404", description = "Artist not found", content = @Content)
     })
     public Mono<ArtistDTO> get(@Parameter(description = "Artist ID", required = true) @PathVariable String id) {
-        return service.find(id);
+        return queries.find(id);
     }
 
     @PutMapping(value = "{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -190,7 +199,7 @@ public class ArtistController {
     })
     public Mono<ArtistDTO> setKind(@Parameter(description = "Artist ID", required = true) @PathVariable String id,
                                    @RequestBody KindEdit edit) {
-        return authenticated().then(Mono.defer(() -> service.setKind(id, edit.kind())));
+        return authenticated().then(Mono.defer(() -> membership.setKind(id, edit.kind())));
     }
 
     @PutMapping(value = "{id}/name", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -227,9 +236,9 @@ public class ArtistController {
     })
     public Mono<ArtistDTO> setMembers(@Parameter(description = "Artist ID of the band", required = true) @PathVariable String id,
                                       @RequestBody MembersEdit edit) {
-        return authenticated().then(Mono.defer(() -> service.replaceMembers(id, edit.members() == null ? List.of()
+        return authenticated().then(Mono.defer(() -> membership.replaceMembers(id, edit.members() == null ? List.of()
                 : edit.members().stream().map(member -> member == null ? null
-                        : new DefaultArtistService.MemberInput(member.name(), member.from(), member.until())).toList())));
+                        : new ArtistMembership.MemberInput(member.name(), member.from(), member.until())).toList())));
     }
 
     @PutMapping(value = "{id}/bands", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -250,9 +259,9 @@ public class ArtistController {
     })
     public Mono<ArtistDTO> setBands(@Parameter(description = "Artist ID of the musician", required = true) @PathVariable String id,
                                     @RequestBody BandsEdit edit) {
-        return authenticated().then(Mono.defer(() -> service.replaceBands(id, edit.bands() == null ? List.of()
+        return authenticated().then(Mono.defer(() -> membership.replaceBands(id, edit.bands() == null ? List.of()
                 : edit.bands().stream().map(band -> band == null ? null
-                        : new DefaultArtistService.BandInput(band.name(), band.from(), band.until())).toList())));
+                        : new ArtistMembership.BandInput(band.name(), band.from(), band.until())).toList())));
     }
 
     @PutMapping(value = "{id}/profile", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -291,7 +300,7 @@ public class ArtistController {
     public Mono<ResponseEntity<Void>> setPhoto(@Parameter(description = "Artist ID", required = true) @PathVariable String id,
                                                ServerHttpRequest request) {
         return authenticated().then(Mono.defer(() -> ImageUpload.read(request)))
-                .flatMap(image -> service.setPhoto(id, image.bytes(), image.contentType()))
+                .flatMap(image -> photos.setPhoto(id, image.bytes(), image.contentType()))
                 .then(Mono.fromSupplier(() -> ResponseEntity.noContent().<Void>build()));
     }
 
@@ -306,7 +315,7 @@ public class ArtistController {
             @ApiResponse(responseCode = "404", description = "Artist not found", content = @Content)
     })
     public Mono<ResponseEntity<Void>> removePhoto(@Parameter(description = "Artist ID", required = true) @PathVariable String id) {
-        return authenticated().then(Mono.defer(() -> service.removePhoto(id)))
+        return authenticated().then(Mono.defer(() -> photos.removePhoto(id)))
                 .then(Mono.fromSupplier(() -> ResponseEntity.noContent().<Void>build()));
     }
 
