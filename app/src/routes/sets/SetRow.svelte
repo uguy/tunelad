@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { abcPlayer } from '#lib/abcPlayer.svelte.js';
 	import AbcPlayButton from '#lib/ui/AbcPlayButton.svelte';
-	import { artworkGradient } from '#lib/artwork.js';
+	import { artworkInitials } from '#lib/artwork.js';
 	import { tracksHeard } from '#lib/heard.js';
 	import TuneService from '../tunes/Tunes.js';
 	import { setTitle, type TuneSet } from './Sets.js';
@@ -76,10 +76,11 @@
 	>
 		<div class="relative">
 			<div
-				class="aspect-square overflow-hidden rounded-md bg-nested"
-				style:background-image={artworkGradient(set.id)}
+				class="flex aspect-square items-center justify-center overflow-hidden rounded-md bg-nested text-4xl font-bold text-ink-muted"
 				aria-hidden="true"
-			></div>
+			>
+				{artworkInitials(title)}
+			</div>
 			<span
 				class="relative z-10 transition-opacity focus-within:opacity-100 pointer-coarse:opacity-100 {abcPlayer.isPlaying(
 					key

@@ -1,16 +1,13 @@
 /**
- * A CSS gradient standing in for a track's artwork: two hues taken from a hash of the track's id, so a track always
- * gets the same one, and neighbours most likely different ones.
+ * Up to two capital letters standing in for a cover: the first letters of the first two words of the title, so the
+ * tonal tile that replaces the artwork still tells neighbours apart. Empty when the title has no letter or digit.
  */
-export function artworkGradient(trackId: string): string {
-	let hash = 2166136261;
-	for (let i = 0; i < trackId.length; i++) {
-		hash ^= trackId.charCodeAt(i);
-		hash = Math.imul(hash, 16777619);
-	}
-	const hue = Math.abs(hash) % 360;
-	const second = (hue + 40 + (Math.abs(hash >> 9) % 80)) % 360;
-	return `linear-gradient(135deg, hsl(${hue} 70% 55%), hsl(${second} 75% 35%))`;
+export function artworkInitials(title: string | undefined): string {
+	const words = (title ?? '').match(/[\p{L}\p{N}]+/gu) ?? [];
+	return words
+		.slice(0, 2)
+		.map((word) => word[0].toLocaleUpperCase())
+		.join('');
 }
 
 /** Seconds as `m:ss` (or `h:mm:ss`); `0:00` for anything that is not a finite, non-negative number. */

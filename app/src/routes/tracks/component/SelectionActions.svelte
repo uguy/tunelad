@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { AlbumError, AlbumService, type Album } from '#lib/albums.svelte.js';
 	import ArtistService from '#lib/artists.js';
-	import { artworkGradient } from '#lib/artwork.js';
 	import { playlists } from '#lib/playlists.svelte.js';
 	import type { Selection } from '#lib/selection.svelte.js';
 	import {
@@ -216,11 +215,7 @@
 						disabled={busy}
 						onclick={() => addToAlbum(album, close)}
 					>
-						<span
-							class="h-9 w-9 shrink-0 rounded-sm"
-							style:background-image={artworkGradient(album.id)}
-							aria-hidden="true"
-						></span>
+						<span class="h-9 w-9 shrink-0 rounded-sm bg-nested" aria-hidden="true"></span>
 						<span class="min-w-0">
 							<span class="block truncate font-medium">{album.title}</span>
 							<span class="block truncate text-xs text-ink-muted">

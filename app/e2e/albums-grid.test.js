@@ -126,12 +126,9 @@ test('the albums are a grid of covers with title, year and artist, and a badge w
 	await expect(cards(page).nth(3)).toContainText('Dervish');
 	await expect(cards(page).nth(3)).not.toContainText('·');
 	await expect(cards(page).nth(0).locator('img')).toHaveAttribute('src', '/api/albums/arc/cover');
-	// no cover: the generated gradient stands in
+	// no cover: a flat tonal tile with the initials stands in
 	await expect(cards(page).nth(1).locator('img')).toHaveCount(0);
-	await expect(cards(page).nth(1).getByTestId('album-cover')).toHaveCSS(
-		'background-image',
-		/gradient/
-	);
+	await expect(cards(page).nth(1).getByTestId('album-cover')).toHaveCSS('background-image', 'none');
 	await expect(cards(page).nth(0).getByTestId('audio-badge')).toHaveCount(0);
 	await expect(cards(page).nth(1).getByTestId('audio-badge')).toHaveText('3 of 8 with audio');
 	await expect(cards(page).nth(2).getByTestId('audio-badge')).toHaveText('No audio yet');

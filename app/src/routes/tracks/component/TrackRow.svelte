@@ -8,7 +8,6 @@
 	import Icon from '#lib/Icon.svelte';
 	import Menu from '#lib/ui/Menu.svelte';
 	import { menuItemClass, menuItemDangerClass } from '#lib/ui/menuItem.js';
-	import { artworkGradient } from '#lib/artwork.js';
 	import { formatOffset } from '#lib/offset.js';
 	import { canChange } from '#lib/permissions.js';
 	import { session } from '#lib/session.svelte.js';
@@ -282,7 +281,11 @@
 		}}
 	>
 		{#if selectable}
-			<label class="grid cursor-pointer place-items-center {compact ? 'h-9 w-6' : 'h-11 w-6'}">
+			<label
+				class="grid cursor-pointer place-items-center max-sm:w-11 pointer-coarse:w-11 {compact
+					? 'h-9 max-sm:h-11 pointer-coarse:h-11'
+					: 'h-11'} w-6"
+			>
 				<input
 					type="checkbox"
 					class="h-5 w-5 rounded-sm border-line text-accent-strong focus:ring-accent {selecting
@@ -324,8 +327,7 @@
 
 		{#if !compact}
 			<div
-				class="hidden h-12 w-12 shrink-0 rounded-sm sm:block"
-				style:background-image={artworkGradient(track.id)}
+				class="hidden h-12 w-12 shrink-0 rounded-sm bg-nested sm:block"
 				aria-hidden="true"
 				data-testid="track-artwork"
 			></div>
@@ -418,7 +420,7 @@
 			{#if track.catalogue && onattach && session.account}
 				<button
 					type="button"
-					class="hit rounded-full border border-line px-3 text-sm font-medium hover:bg-canvas disabled:opacity-50"
+					class="hit shrink-0 rounded-full border border-line px-3 text-sm font-medium whitespace-nowrap hover:bg-canvas disabled:opacity-50"
 					aria-label="Attach audio to {track.title}"
 					disabled={attaching}
 					onclick={() => attachInput?.click()}
@@ -524,7 +526,7 @@
 								{#if performance.tuneId}
 									<a
 										href={resolve('/tunes/[id]', { id: performance.tuneId })}
-										class="font-medium text-accent-ink hover:underline"
+										class="font-medium text-ink underline decoration-ink-muted underline-offset-2 hover:decoration-ink focus-visible:decoration-ink"
 									>
 										{name}
 									</a>

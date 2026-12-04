@@ -51,14 +51,17 @@
 	<div class="col-span-full flex flex-col gap-0.5 text-sm sm:col-span-1">
 		<div class="flex items-center gap-2">
 			<span
-				class="h-1 w-20 overflow-hidden rounded-full bg-chip"
+				class="h-1 w-20 overflow-hidden rounded-full bg-line"
 				role="progressbar"
 				aria-label="Profile of {artist.name}"
 				aria-valuemin="0"
 				aria-valuemax="100"
 				aria-valuenow={percent}
 			>
-				<span class="block h-1 bg-accent" style:width="{percent}%"></span>
+				<span
+					class="block h-1 {percent < 50 ? 'bg-accent' : 'bg-ink-muted'}"
+					style:width="{percent}%"
+				></span>
 			</span>
 			<span class="text-ink-muted tabular-nums" data-testid="artist-profile">{percent}%</span>
 		</div>

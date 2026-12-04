@@ -103,7 +103,7 @@
 				<div
 					class="flex flex-1 items-center justify-center sm:flex-none sm:items-stretch sm:justify-start"
 				>
-					<a href={resolve('/')} class="flex shrink-0 items-center gap-2">
+					<a href={resolve('/')} class="flex min-h-11 min-w-11 shrink-0 items-center gap-2">
 						<img
 							src="/images/icon-72x72.png"
 							alt="Tune Lad"

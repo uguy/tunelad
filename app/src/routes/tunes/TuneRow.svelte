@@ -2,7 +2,8 @@
 	import { resolve } from '$app/paths';
 	import { abcPlayer } from '#lib/abcPlayer.svelte.js';
 	import AbcPlayButton from '#lib/ui/AbcPlayButton.svelte';
-	import { artworkGradient } from '#lib/artwork.js';
+	import { artworkInitials } from '#lib/artwork.js';
+	import { formatKey } from '#lib/keys.js';
 	import { tracksHeard } from '#lib/heard.js';
 	import type { Tune } from './Tunes.js';
 
@@ -41,7 +42,9 @@
 		<p class="truncate text-sm text-ink-muted capitalize" data-testid="tune-dance">
 			{tune.danceType}
 		</p>
-		<p class="truncate text-sm text-ink-muted" data-testid="tune-key">{tune.key ?? '—'}</p>
+		<p class="truncate text-sm text-ink-muted" data-testid="tune-key">
+			{tune.key ? formatKey(tune.key) : '—'}
+		</p>
 		{#if showCount}<p class="text-sm text-ink-muted tabular-nums" data-testid="tune-tracks">
 				{heard ?? '—'}
 			</p>{/if}
@@ -54,10 +57,11 @@
 	>
 		<div class="relative">
 			<div
-				class="aspect-square overflow-hidden rounded-md bg-nested"
-				style:background-image={artworkGradient(tune.id)}
+				class="flex aspect-square items-center justify-center overflow-hidden rounded-md bg-nested text-4xl font-bold text-ink-muted"
 				aria-hidden="true"
-			></div>
+			>
+				{artworkInitials(tune.name)}
+			</div>
 			<span
 				class="absolute right-2 bottom-2 z-10 transition-opacity focus-within:opacity-100 pointer-coarse:opacity-100 {abcPlayer.isPlaying(
 					key
@@ -85,7 +89,7 @@
 		</h2>
 		<p class="truncate text-sm text-ink-muted" data-testid="tune-meta">
 			<span class="capitalize">{tune.danceType}</span>{#if tune.key}
-				<span aria-hidden="true" class="mx-1">·</span>{tune.key}{/if}{#if heard !== null}
+				<span aria-hidden="true" class="mx-1">·</span>{formatKey(tune.key)}{/if}{#if heard !== null}
 				<span aria-hidden="true" class="mx-1">·</span>{heard}{/if}
 		</p>
 	</li>

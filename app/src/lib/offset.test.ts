@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatOffset, parseOffset } from './offset.js';
+import { formatOffset, hasOffset, parseOffset } from './offset.js';
 
 describe('formatOffset', () => {
 	it('writes minutes and seconds', () => {
@@ -9,6 +9,19 @@ describe('formatOffset', () => {
 	});
 	it('adds hours from an hour on', () => {
 		expect(formatOffset(3723)).toBe('1:02:03');
+	});
+});
+
+describe('hasOffset', () => {
+	it('is true for a finite, non-negative number of seconds', () => {
+		expect(hasOffset(0)).toBe(true);
+		expect(hasOffset(95.5)).toBe(true);
+	});
+	it('is false for an absent or unusable offset', () => {
+		expect(hasOffset(undefined)).toBe(false);
+		expect(hasOffset(null)).toBe(false);
+		expect(hasOffset(NaN)).toBe(false);
+		expect(hasOffset(-1)).toBe(false);
 	});
 });
 

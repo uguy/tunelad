@@ -8,7 +8,7 @@
 	import FavouriteButton from '#lib/FavouriteButton.svelte';
 	import Icon from '#lib/Icon.svelte';
 	import Waveform from '#lib/Waveform.svelte';
-	import { artworkGradient, formatTime } from '#lib/artwork.js';
+	import { artworkInitials, formatTime } from '#lib/artwork.js';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
 	import { formatOffset } from '#lib/offset.js';
@@ -147,11 +147,12 @@
 			<div class="flex min-w-0 flex-col gap-6">
 				<header class="flex flex-col gap-4 sm:flex-row sm:items-end">
 					<div
-						class="h-32 w-32 shrink-0 rounded-md sm:h-44 sm:w-44"
-						style:background-image={artworkGradient(track.id)}
+						class="flex h-32 w-32 shrink-0 items-center justify-center rounded-md bg-nested text-4xl font-bold text-ink-muted sm:h-44 sm:w-44 sm:text-5xl"
 						aria-hidden="true"
 						data-testid="track-artwork"
-					></div>
+					>
+						{artworkInitials(track.title)}
+					</div>
 					<div class="min-w-0">
 						<p class="text-xs font-medium text-ink-muted">Track</p>
 						<h1 class="text-3xl font-bold tracking-tight break-words sm:text-4xl">{track.title}</h1>
@@ -160,7 +161,7 @@
 								{#if track.artistId}
 									<a
 										href={resolve(`/artists/${encodeURIComponent(track.artistId)}` as '/')}
-										class="font-semibold text-accent-ink hover:underline"
+										class="font-semibold text-ink underline decoration-ink-muted underline-offset-2 hover:decoration-ink focus-visible:decoration-ink"
 									>
 										{track.artist}
 									</a>
@@ -190,7 +191,7 @@
 								Set:
 								<a
 									href={resolve('/sets/[id]', { id: track.set.id })}
-									class="font-semibold text-accent-ink hover:underline"
+									class="font-semibold text-ink underline decoration-ink-muted underline-offset-2 hover:decoration-ink focus-visible:decoration-ink"
 								>
 									{setTitle(track.set)}
 								</a>
@@ -292,7 +293,7 @@
 										{#if performance.tuneId}
 											<a
 												href={resolve('/tunes/[id]', { id: performance.tuneId })}
-												class="font-medium text-accent-ink hover:underline"
+												class="font-medium text-ink underline decoration-ink-muted underline-offset-2 hover:decoration-ink focus-visible:decoration-ink"
 											>
 												{name}
 											</a>
@@ -390,11 +391,7 @@
 									aria-label="Play {queued.title}"
 									onclick={() => player.playFrom(player.queue, i)}
 								>
-									<span
-										class="h-9 w-9 shrink-0 rounded-sm"
-										style:background-image={artworkGradient(queued.id)}
-										aria-hidden="true"
-									></span>
+									<span class="h-9 w-9 shrink-0 rounded-sm bg-nested" aria-hidden="true"></span>
 									<span class="min-w-0 leading-tight">
 										<span
 											class="block truncate text-sm font-medium {player.isLoaded(queued.id)
