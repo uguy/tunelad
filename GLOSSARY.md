@@ -86,7 +86,7 @@ The Sets an Account created plus the Sets it added by reference. This is what ot
 A release by one Artist grouping Tracks, with a title and optionally a cover and a release date. Imported from thesession.org recordings or created by hand.
 
 **Provenance**:
-Who set a stored value: an Account (declared) or a Source (found). A found value fills an empty one but never replaces a declared one, and an Account's edit always wins over a later import. Kept on an Album's cover and release date, an Artist's kind and a Band's members.
+Who set a stored value: an Account (declared) or a Source (found). A found value fills an empty one but never replaces a declared one, and an Account's edit always wins over a later import. Kept on an Album's cover and release date, an Artist's kind, a Band's members and a Track's title, description, Artist and Album: what an Account gave or edited is declared, what the audio's tags say is found.
 _Avoid_: Origin, author
 
 **Source**:

@@ -51,7 +51,6 @@ import java.util.Optional;
 @Service
 class DefaultTrackService implements TrackService {
 
-    private static final int TITLE_MAX = 80;
 
     private final TrackMapper trackMapper;
 
@@ -108,14 +107,14 @@ class DefaultTrackService implements TrackService {
     private Mono<Track> catalogueTrackToTake(AddTrackCommand command) {
         var artist = blankToNull(command.artist());
         var album = blankToNull(command.album());
-        var wanted = normalisedTitle(titleOf(command));
-        if (!command.matchCatalogue() || command.sessionRecording() || artist == null || album == null || wanted.isEmpty()) {
+        var title = TrackTitle.of(command);
+        if (!command.matchCatalogue() || command.sessionRecording() || artist == null || album == null || TitleMatch.isNumberlessBlank(title)) {
             return Mono.empty();
         }
         return artists.findByName(artist)
                 .flatMap(found -> albums.findByArtistAndTitle(found.id(), album.strip()))
                 .flatMapMany(found -> tracks.findByAlbumId(found.getId()))
-                .filter(track -> track.isCatalogue() && track.getFormat() == null && wanted.equals(normalisedTitle(track.getTitle())))
+                .filter(track -> track.isCatalogue() && track.getFormat() == null && TitleMatch.isNumberlessMatch(title, track.getTitle()))
                 .collectList()
                 .filter(candidates -> candidates.size() == 1)
                 .map(candidates -> candidates.get(0));
@@ -142,17 +141,15 @@ class DefaultTrackService implements TrackService {
                 return Mono.error(new BadRequestException("The set has " + set.tunes().size() + " tunes: one performance each."));
             }
             inputs.forEach(PerformanceInput::validate);
-            track.setSetId(set.id());
-            track.setTuneSet(set);
-            track.setPerformances(performancesOf(set, inputs));
+            track.attachSet(set, performancesOf(set, inputs));
         }
 
         // Known up front, so the audio can be stored under the track's id before the track exists
         track.setId(java.util.UUID.randomUUID().toString());
-        track.setTitle(titleOf(command));
+        track.setTitle(TrackTitle.of(command));
         track.setAlbum(blankToNull(command.album()));
         track.setDescription(blankToNull(command.description()));
-        track.setProvidedTextFields(providedTextFields(command));
+        track.setProvenance(provenanceOf(command));
         track.setFormat(command.format());
         track.setOwner(command.owner());
         track.setSessionRecording(command.sessionRecording());
@@ -219,12 +216,10 @@ class DefaultTrackService implements TrackService {
                     track.setAlbumId(album.getId());
                     track.setAlbumPosition(position);
                     track.setArtist(album.getArtist());
-                    track.setProvidedTextFields(new java.util.ArrayList<>());
-                    track.setPerformances(performancesListed(listed));
-                    set.ifPresent(found -> {
-                        track.setSetId(found.id());
-                        track.setTuneSet(found);
-                    });
+                    track.setProvenance(Provenance.none());
+                    var listedPerformances = performancesListed(listed);
+                    set.ifPresentOrElse(found -> track.attachSet(found, listedPerformances),
+                            () -> track.setPerformances(listedPerformances));
                     return tracks.save(track)
                             .onErrorMap(org.springframework.dao.DuplicateKeyException.class, error ->
                                     new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
@@ -252,27 +247,21 @@ class DefaultTrackService implements TrackService {
                     var titles = new java.util.HashSet<String>();
                     var places = new java.util.HashSet<Integer>();
                     existing.forEach(track -> {
-                        titles.add(normalised(track.getTitle()));
-                        // A file uploaded as its own Track is titled "01 Five and Drive": a listed "Five and Drive" is that Track
-                        titles.add(normalisedTitle(track.getTitle()));
+                        TitleMatch.rememberExisting(titles, track.getTitle());
                         if (track.getAlbumPosition() != null) {
                             places.add(track.getAlbumPosition());
                         }
                     });
-                    titles.remove("");
                     return Flux.fromIterable(command.tracks())
                             .concatMap(entry -> Mono.defer(() -> {
-                                var title = normalised(entry.title());
-                                var numberless = normalisedTitle(entry.title());
-                                if (!title.isEmpty() && titles.contains(title) || !numberless.isEmpty() && titles.contains(numberless)
-                                        || places.contains(entry.position())) {
+                                if (TitleMatch.isKnownIn(titles, entry.title()) || places.contains(entry.position())) {
                                     return Mono.<TrackDTO>empty();
                                 }
                                 return transactionalOperator.transactional(addCatalogue(album, entry.position(), entry.title(), entry.tunes(), command.by(), false, Origin.ENRICHMENT))
                                         // The place was taken by a run meanwhile: that listed track is already there
                                         .onErrorResume(DefaultTrackService::isConflict, error -> Mono.empty())
                                         .doOnNext(added -> {
-                                            titles.add(title);
+                                            TitleMatch.rememberAdded(titles, entry.title());
                                             places.add(entry.position());
                                         });
                             }))
@@ -297,11 +286,9 @@ class DefaultTrackService implements TrackService {
                 .filter(track -> track.isCatalogue() && albumId.equals(track.getAlbumId()) && track.getPerformances().isEmpty())
                 .flatMap(track -> resolvedSet(by, listed).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
                         .flatMap(set -> {
-                            track.setPerformances(performancesListed(listed));
-                            set.ifPresent(found -> {
-                                track.setSetId(found.id());
-                                track.setTuneSet(found);
-                            });
+                            var listedPerformances = performancesListed(listed);
+                            set.ifPresentOrElse(found -> track.attachSet(found, listedPerformances),
+                                    () -> track.setPerformances(listedPerformances));
                             return tracks.save(track);
                         }))
                 .map(trackMapper::toDto)
@@ -341,26 +328,13 @@ class DefaultTrackService implements TrackService {
                 .toList());
     }
 
-    /** The title given, else the file name without its extension, cut to the title limit; "Untitled" when nothing is left. */
-    static String titleOf(AddTrackCommand command) {
-        var given = blankToNull(command.title());
-        if (given != null) {
-            return given;
-        }
-        var name = command.fileName() == null ? "" : command.fileName().strip();
-        name = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
-        var dot = name.lastIndexOf('.');
-        name = (dot > 0 ? name.substring(0, dot) : name).strip();
-        return name.isEmpty() ? "Untitled" : name.substring(0, Math.min(name.length(), TITLE_MAX));
-    }
-
-    private static List<String> providedTextFields(AddTrackCommand command) {
-        var provided = new java.util.ArrayList<String>();
-        if (blankToNull(command.title()) != null) provided.add("title");
-        if (blankToNull(command.description()) != null) provided.add("description");
-        if (blankToNull(command.artist()) != null) provided.add("artist");
-        if (blankToNull(command.album()) != null) provided.add("album");
-        return provided;
+    private static Provenance provenanceOf(AddTrackCommand command) {
+        var provenance = Provenance.none();
+        if (blankToNull(command.title()) != null) provenance = provenance.declare(TextField.TITLE);
+        if (blankToNull(command.description()) != null) provenance = provenance.declare(TextField.DESCRIPTION);
+        if (blankToNull(command.artist()) != null) provenance = provenance.declare(TextField.ARTIST);
+        if (blankToNull(command.album()) != null) provenance = provenance.declare(TextField.ALBUM);
+        return provenance;
     }
 
     /** The hint without surrounding whitespace, and with inner runs of whitespace as one space; null when blank. */
@@ -398,7 +372,7 @@ class DefaultTrackService implements TrackService {
                             track.setArtist(artist.orElse(null));
                             track.setAlbum(blankToNull(command.album()));
                             // Whatever an edit leaves, tags read from the audio must not take it back
-                            track.setProvidedTextFields(new java.util.ArrayList<>(List.of("title", "description", "artist", "album")));
+                            track.setProvenance(Provenance.all());
                             return storeAlbum(track, false)
                                     .flatMap(changed -> tracks.save(track).flatMap(saved -> announceAlbums(changed, Origin.ACCOUNT).thenReturn(saved)));
                         }))
@@ -451,9 +425,7 @@ class DefaultTrackService implements TrackService {
                             var performances = performancesOf(set, defaults(set.tunes().size())).stream()
                                     .map(p -> p.proposed(command.startOffsets().get(p.position() - 1)))
                                     .toList();
-                            track.setSetId(set.id());
-                            track.setTuneSet(set);
-                            track.setPerformances(new java.util.ArrayList<>(performances));
+                            track.attachSet(set, new java.util.ArrayList<>(performances));
                             return tracks.save(track);
                         }))
                 .map(trackMapper::toDto)
@@ -480,28 +452,10 @@ class DefaultTrackService implements TrackService {
     public Mono<TrackDTO> execute(ApplyTags command) {
         return tracks.findByIdForUpdate(command.trackId())
                 .flatMap(track -> {
-                    var provided = track.getProvidedTextFields();
-                    var changed = false;
-                    var title = blankToNull(command.title());
-                    if (title != null && !provided.contains("title")) {
-                        title = title.strip().substring(0, Math.min(title.strip().length(), TITLE_MAX));
-                        changed |= !title.equals(track.getTitle());
-                        track.setTitle(title);
-                    }
-                    var description = blankToNull(command.description());
-                    if (description != null && !provided.contains("description")) {
-                        changed |= !description.equals(track.getDescription());
-                        track.setDescription(description);
-                    }
-                    var album = blankToNull(command.album());
-                    if (album != null && !provided.contains("album")) {
-                        changed |= !album.equals(track.getAlbum());
-                        track.setAlbum(album);
-                    }
-                    var artistName = blankToNull(command.artist());
-                    var tagsChanged = changed;
-                    Mono<Boolean> artistStep = artistName == null || provided.contains("artist") ? Mono.just(tagsChanged)
-                            : artistService.findOrCreate(artistName, Origin.UPLOAD).map(artist -> {
+                    var applied = track.applyTags(new Tags(command.title(), command.artist(), command.album(), command.description()));
+                    var tagsChanged = applied.changed();
+                    Mono<Boolean> artistStep = applied.artistName().isEmpty() ? Mono.just(tagsChanged)
+                            : artistService.findOrCreate(applied.artistName().get(), Origin.UPLOAD).map(artist -> {
                                 var artistChanged = track.getArtist() == null || !track.getArtist().id().equals(artist.id());
                                 track.setArtist(artist);
                                 return tagsChanged || artistChanged;
@@ -570,7 +524,7 @@ class DefaultTrackService implements TrackService {
      * recording. An Album needs no Artist.
      */
     private static boolean hintApplies(Track track) {
-        return track.getAlbumHint() != null && !track.isSessionRecording() && !track.getProvidedTextFields().contains("album")
+        return track.getAlbumHint() != null && !track.isSessionRecording() && !track.getProvenance().isDeclared(TextField.ALBUM)
                 && track.getAlbum() == null && track.getAlbumId() == null;
     }
 
@@ -659,10 +613,8 @@ class DefaultTrackService implements TrackService {
                     track.setFormat(command.format());
                     track.setOwner(command.owner());
                     // Tags read from the audio must not replace what the Catalogue Track already says
-                    var provided = new java.util.ArrayList<>(track.getProvidedTextFields());
-                    provided.add("title");
-                    if (track.getArtist() != null) provided.add("artist");
-                    track.setProvidedTextFields(provided.stream().distinct().collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new)));
+                    track.setProvenance(track.getProvenance().declare(TextField.TITLE));
+                    if (track.getArtist() != null) track.setProvenance(track.getProvenance().declare(TextField.ARTIST));
                     // The Track now says the title of the Album it is on, as a tagged upload's does: Enrichment asks sources by it
                     return (track.getAlbumId() == null ? Mono.just(track) : albums.findById(track.getAlbumId())
                             .doOnNext(album -> track.setAlbum(album.getTitle())).thenReturn(track))
@@ -696,26 +648,15 @@ class DefaultTrackService implements TrackService {
         return tracks.findById(trackId)
                 .switchIfEmpty(Mono.error(() -> new NotFoundException("No track found for id: " + trackId)))
                 .flatMapMany(track -> {
-                    var wanted = normalised(track.getTitle());
-                    if (track.isCatalogue() || track.getArtist() == null || wanted.isEmpty()) {
+                    if (track.isCatalogue() || track.getArtist() == null || TitleMatch.isBlank(track.getTitle())) {
                         return Flux.<Track>empty();
                     }
                     return tracks.findCatalogueByArtistId(track.getArtist().id())
-                            .filter(candidate -> wanted.equals(normalised(candidate.getTitle()))
-                                    || wanted.equals(normalised(candidate.getPerformances().stream()
-                                    .map(p -> p.listedName() == null ? "" : p.listedName()).collect(java.util.stream.Collectors.joining()))));
+                            .filter(candidate -> TitleMatch.isExactMatch(track.getTitle(), candidate.getTitle())
+                                    || TitleMatch.isExactMatch(track.getTitle(), candidate.getPerformances().stream()
+                                    .map(p -> p.listedName() == null ? "" : p.listedName()).collect(java.util.stream.Collectors.joining())));
                 })
                 .map(trackMapper::toDto);
-    }
-
-    /** Lower case, with everything but letters and digits removed: ignores case, punctuation and whitespace. */
-    private static String normalised(String text) {
-        return text == null ? "" : text.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
-    }
-
-    /** Like {@link #normalised}, after dropping a leading track number ("01 ", "2. ", "03 - "), as file names have. */
-    private static String normalisedTitle(String text) {
-        return normalised(text == null ? null : text.replaceFirst("^\\s*\\d{1,3}(?:\\s*[-.):]\\s*|\\s+)(?=\\S)", ""));
     }
 
     /** Replaces the values of the track's Performances; null leaves them. Fails with 400 before anything changes. */

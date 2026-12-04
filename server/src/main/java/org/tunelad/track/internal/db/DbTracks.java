@@ -9,6 +9,7 @@ import org.tunelad.track.TunePerformanceDTO;
 import org.tunelad.track.internal.Artist;
 import org.tunelad.track.internal.Artists;
 import org.tunelad.track.internal.Performance;
+import org.tunelad.track.internal.Provenance;
 import org.tunelad.track.internal.Track;
 import org.tunelad.track.internal.Tracks;
 import reactor.core.publisher.Flux;
@@ -172,7 +173,7 @@ class DbTracks implements Tracks {
         var set = track.getTuneSet();
         var setId = track.getSetId();
         var performances = track.getPerformances();
-        var provided = track.getProvidedTextFields();
+        var provenance = track.getProvenance();
         var catalogue = track.isCatalogue();
         var albumId = track.getAlbumId();
         var albumPosition = track.getAlbumPosition();
@@ -186,7 +187,7 @@ class DbTracks implements Tracks {
                         .then(storeAlbumPlace(saved.getId(), catalogue, albumId, albumPosition))
                         .then(storeContentHash(saved.getId(), contentHash))
                         .then(storeDeclared(saved.getId(), sessionRecording, albumHint))
-                        .then(storeProvidedFields(saved.getId(), provided))
+                        .then(storeProvidedFields(saved.getId(), provenance))
                         .then(replacePerformances(saved.getId(), performances))
                         .then(createdAt(saved.getId())).doOnNext(saved::setCreatedAt).thenReturn(saved))
                 .doOnNext(saved -> {
@@ -202,7 +203,7 @@ class DbTracks implements Tracks {
                     saved.setArtist(artist);
                     saved.setTuneSet(set);
                     saved.setPerformances(performances);
-                    saved.setProvidedTextFields(provided);
+                    saved.setProvenance(provenance);
                 });
     }
 
@@ -346,16 +347,16 @@ class DbTracks implements Tracks {
                 .all().collectMap(Map.Entry::getKey, Map.Entry::getValue);
     }
 
-    private Mono<Void> storeProvidedFields(String trackId, List<String> provided) {
+    private Mono<Void> storeProvidedFields(String trackId, Provenance provenance) {
         return client.sql("UPDATE track_tracks SET provided_text_fields = :fields WHERE id = :track")
-                .bind("track", trackId).bind("fields", provided.toArray(new String[0])).then();
+                .bind("track", trackId).bind("fields", provenance.toColumn().toArray(new String[0])).then();
     }
 
-    private Mono<Map<String, List<String>>> providedFieldsOf(List<String> trackIds) {
+    private Mono<Map<String, Provenance>> providedFieldsOf(List<String> trackIds) {
         return client.sql("SELECT id, provided_text_fields FROM track_tracks WHERE id IN (:ids)")
                 .bind("ids", trackIds)
                 .map(row -> Map.entry(row.get("id", String.class),
-                        (List<String>) new ArrayList<>(List.of(row.get("provided_text_fields", String[].class)))))
+                        Provenance.fromColumn(List.of(row.get("provided_text_fields", String[].class)))))
                 .all().collectMap(Map.Entry::getKey, Map.Entry::getValue);
     }
 
@@ -415,7 +416,7 @@ class DbTracks implements Tracks {
                             track.setIdentificationFailed(place.identificationFailed());
                             // Only audio has a duration: a Catalogue Track has none
                             track.setDurationSeconds(place.catalogue() ? null : loaded.getT6().get(track.getId()));
-                            track.setProvidedTextFields(loaded.getT4().getOrDefault(track.getId(), new ArrayList<>()));
+                            track.setProvenance(loaded.getT4().getOrDefault(track.getId(), Provenance.none()));
                         });
                         return list;
                     })).flatMapMany(Flux::fromIterable);
