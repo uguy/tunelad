@@ -46,8 +46,7 @@ class DbTracks implements Tracks {
         this.client = client;
     }
 
-    @Override
-    public Mono<java.time.Instant> createdAt(String id) {
+    private Mono<java.time.Instant> createdAt(String id) {
         return client.sql("SELECT created_at FROM track_tracks WHERE id = :id").bind("id", id)
                 .map(row -> row.get("created_at", java.time.Instant.class)).one();
     }

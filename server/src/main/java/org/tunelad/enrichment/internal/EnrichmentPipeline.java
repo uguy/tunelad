@@ -4,7 +4,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import org.tunelad.account.AccountRef;
 import org.tunelad.media.CoverStore;
 import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.ArtistKind;
@@ -165,7 +164,7 @@ class EnrichmentPipeline {
         if (track.sessionRecording() || track.owner() == null || track.albumPosition() == null || album == null || album.isBlank()) {
             return Mono.empty();
         }
-        var owner = new AccountRef(track.owner().id(), track.owner().displayName(), false);
+        var owner = track.owner().asAccount();
         int position = track.albumPosition();
         return needsTunes(track)
                 .filter(needed -> needed)
