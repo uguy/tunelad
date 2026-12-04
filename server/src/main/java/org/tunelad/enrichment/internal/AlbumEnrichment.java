@@ -80,7 +80,7 @@ public class AlbumEnrichment {
         return tracks.findAlbum(albumId)
                 .switchIfEmpty(Mono.error(() -> new NotFoundException("No album found for id: " + albumId)))
                 .flatMap(album -> {
-                    if (album.artistId() == null || album.artist() == null || album.artist().isBlank() || album.title() == null || album.title().isBlank()) {
+                    if (!EnrichmentPolicy.searchable(album)) {
                         return Mono.error(new ResponseStatusException(HttpStatus.CONFLICT, "The album needs an artist and a title to be searched."));
                     }
                     return inFlight.guard("album:" + albumId, () -> run(album, by));

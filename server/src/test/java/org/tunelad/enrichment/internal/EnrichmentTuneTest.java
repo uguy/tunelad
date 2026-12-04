@@ -49,7 +49,11 @@ class EnrichmentTuneTest {
     }
 
     private static TuneDTO tune(String id, String author, String abc) {
-        return new TuneDTO(id, "The Kesh", List.of(), author, DanceType.JIG, null, 27, abc);
+        return tune(id, author, abc, null);
+    }
+
+    private static TuneDTO tune(String id, String author, String abc, String key) {
+        return new TuneDTO(id, "The Kesh", List.of(), author, DanceType.JIG, key, 27, abc);
     }
 
     private static PerformanceDTO performance(String tuneId) {
@@ -120,8 +124,22 @@ class EnrichmentTuneTest {
     }
 
     @Test
-    void tunes_with_an_author_and_a_transcription_are_not_looked_up() {
+    void a_tune_missing_only_its_key_is_looked_up() {
         when(catalog.findAllById(any())).thenReturn(Flux.just(tune("k1", "Trad.", ABC)));
+        when(catalog.findOrImport(any(), eq(27))).thenReturn(Mono.just(tune("k1", "Trad.", ABC)));
+        var asked = new java.util.concurrent.atomic.AtomicInteger();
+
+        enrich(track(performance("k1")), listing("thesession", Flux.defer(() -> {
+            asked.incrementAndGet();
+            return Flux.just(new TuneFinding(27, "Other", ABC));
+        })));
+
+        assertThat(asked.get()).isEqualTo(1);
+    }
+
+    @Test
+    void tunes_with_an_author_a_transcription_and_a_key_are_not_looked_up() {
+        when(catalog.findAllById(any())).thenReturn(Flux.just(tune("k1", "Trad.", ABC, "D")));
         var asked = new java.util.concurrent.atomic.AtomicInteger();
 
         enrich(track(performance("k1")), listing("thesession", Flux.defer(() -> {

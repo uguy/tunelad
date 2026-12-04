@@ -186,11 +186,7 @@ class EnrichmentPipeline {
             return Mono.just(true);
         }
         var ids = track.performances().stream().map(performance -> performance.tuneId()).distinct().toList();
-        return tuneCatalog.findAllById(ids).any(EnrichmentPipeline::lacksDetails);
-    }
-
-    private static boolean lacksDetails(TuneDTO tune) {
-        return tune.author() == null || tune.author().isBlank() || tune.abc() == null || tune.abc().isBlank();
+        return tuneCatalog.findAllById(ids).any(EnrichmentPolicy::incomplete);
     }
 
     record Answer<T>(EnrichmentSource source, T finding) {

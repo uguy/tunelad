@@ -86,11 +86,11 @@ public class TuneEnrichment {
 
     private Mono<Void> search(TuneDTO before, Run run, Map<String, String> filledBy) {
         return Flux.fromIterable(pipeline.sources())
-                .concatMap(source -> current(before.id()).filter(TuneEnrichment::lacks)
+                .concatMap(source -> current(before.id()).filter(EnrichmentPolicy::incomplete)
                         .flatMap(tune -> pipeline.ask(source, s -> s.findTune(tune.sourceId(), tune.name(), tune.danceType()), run)
                                 .flatMap(finding -> fill(tune, new FillTune(tune.id(), finding.author(), finding.abc(), finding.key()), source, filledBy))))
                 .thenMany(Flux.fromIterable(pipeline.sources()))
-                .concatMap(source -> current(before.id()).filter(tune -> blank(tune.key()))
+                .concatMap(source -> current(before.id()).filter(tune -> EnrichmentPolicy.blank(tune.key()))
                         .flatMap(tune -> pipeline.ask(source, s -> s.findKey(tune.name(), tune.danceType()), run)
                                 .flatMap(key -> fill(tune, new FillTune(tune.id(), null, null, key), source, filledBy))))
                 .then();
@@ -100,18 +100,10 @@ public class TuneEnrichment {
     private Mono<TuneDTO> fill(TuneDTO tune, FillTune finding, EnrichmentSource source, Map<String, String> filledBy) {
         return tunes.execute(finding).doOnNext(after -> {
             var names = new ArrayList<String>();
-            if (blank(tune.author()) && !blank(after.author())) names.add("author");
-            if (blank(tune.abc()) && !blank(after.abc())) names.add("abc");
-            if (blank(tune.key()) && !blank(after.key())) names.add("key");
+            if (EnrichmentPolicy.blank(tune.author()) && !EnrichmentPolicy.blank(after.author())) names.add("author");
+            if (EnrichmentPolicy.blank(tune.abc()) && !EnrichmentPolicy.blank(after.abc())) names.add("abc");
+            if (EnrichmentPolicy.blank(tune.key()) && !EnrichmentPolicy.blank(after.key())) names.add("key");
             names.forEach(name -> filledBy.put(name, source.id()));
         });
-    }
-
-    private static boolean lacks(TuneDTO tune) {
-        return blank(tune.author()) || blank(tune.abc()) || blank(tune.key());
-    }
-
-    private static boolean blank(String value) {
-        return value == null || value.isBlank();
     }
 }

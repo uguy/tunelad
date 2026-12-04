@@ -152,38 +152,25 @@ class AutomaticEnrichment {
 
     private Mono<Void> album(String id) {
         return tracks.findAlbum(id)
-                .filter(album -> !blank(album.artist()) && !blank(album.title()))
-                .filterWhen(album -> attempts.claim("album", id, album.artist() + "\n" + album.title(),
-                        album.releaseDate() == null || blank(album.coverUrl())))
+                .filter(EnrichmentPolicy::searchable)
+                .filterWhen(album -> attempts.claim("album", id, album.artist() + "\n" + album.title(), EnrichmentPolicy.incomplete(album)))
                 .flatMap(album -> albums.enrich(id, SYSTEM))
                 .then();
     }
 
     private Mono<Void> artist(String id) {
         return artistService.findArtistById(id)
-                .filter(artist -> !blank(artist.name()))
-                .filterWhen(artist -> attempts.claim("artist", id, artist.name(), incomplete(artist)))
+                .filter(artist -> !EnrichmentPolicy.blank(artist.name()))
+                .filterWhen(artist -> attempts.claim("artist", id, artist.name(), EnrichmentPolicy.incomplete(artist)))
                 .flatMap(artist -> artists.enrich(id))
                 .then();
     }
 
     private Mono<Void> tune(String id) {
         return tuneCatalog.findAllById(List.of(id)).next()
-                .filter(tune -> !blank(tune.name()) && tune.danceType() != null)
-                .filterWhen(tune -> attempts.claim("tune", id, tune.name() + "\n" + tune.danceType(), incomplete(tune)))
+                .filter(tune -> !EnrichmentPolicy.blank(tune.name()) && tune.danceType() != null)
+                .filterWhen(tune -> attempts.claim("tune", id, tune.name() + "\n" + tune.danceType(), EnrichmentPolicy.incomplete(tune)))
                 .flatMap(tune -> tunes.enrich(id))
                 .then();
-    }
-
-    private static boolean incomplete(ArtistDTO artist) {
-        return artist.kind() == null || blank(artist.origin()) || artist.activeSince() == null || blank(artist.bio()) || blank(artist.photoUrl());
-    }
-
-    private static boolean incomplete(TuneDTO tune) {
-        return blank(tune.author()) || blank(tune.abc()) || blank(tune.key());
-    }
-
-    private static boolean blank(String value) {
-        return value == null || value.isBlank();
     }
 }
