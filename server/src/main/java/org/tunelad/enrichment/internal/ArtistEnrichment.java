@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import org.tunelad.infrastructure.NotFoundException;
 import org.tunelad.track.ArtistDTO;
 import org.tunelad.track.ArtistKind;
-import org.tunelad.track.TrackService;
+import org.tunelad.track.ArtistService;
 import org.tunelad.track.command.ClassifyArtist;
 import org.tunelad.track.command.FillArtistPhoto;
 import reactor.core.publisher.Flux;
@@ -40,7 +40,7 @@ public class ArtistEnrichment {
 
     private static final List<String> DETAILS = List.of("origin", "activeSince", "instruments", "website", "photo", "bio");
 
-    private final TrackService tracks;
+    private final ArtistService artistService;
 
     private final EnrichmentPipeline pipeline;
 
@@ -50,8 +50,8 @@ public class ArtistEnrichment {
 
     private final Duration deadline;
 
-    ArtistEnrichment(TrackService tracks, EnrichmentPipeline pipeline, CoverFetcher covers, InFlight inFlight, EnrichmentProperties properties) {
-        this.tracks = tracks;
+    ArtistEnrichment(ArtistService artistService, EnrichmentPipeline pipeline, CoverFetcher covers, InFlight inFlight, EnrichmentProperties properties) {
+        this.artistService = artistService;
         this.pipeline = pipeline;
         this.covers = covers;
         this.inFlight = inFlight;
@@ -60,7 +60,7 @@ public class ArtistEnrichment {
 
     /** Searches for the Artist and stores what is found. Fails with 404 for an unknown Artist and 409 for one already being searched. */
     public Mono<Result> enrich(String id) {
-        return tracks.findArtistById(id)
+        return artistService.findArtistById(id)
                 .switchIfEmpty(Mono.error(() -> new NotFoundException("No artist " + id)))
                 .flatMap(before -> inFlight.guard("artist:" + id, () -> run(before)));
     }
@@ -83,14 +83,14 @@ public class ArtistEnrichment {
                     log.warn("Searching artist {} failed: {}", before.id(), error.toString());
                     return Mono.empty();
                 })
-                .then(Mono.defer(() -> tracks.findArtistById(before.id())))
+                .then(Mono.defer(() -> artistService.findArtistById(before.id())))
                 .map(after -> new Result(after, filled(before, after), state.complete ? run.unreachable() : run.unreachableAtDeadline()));
     }
 
     private Mono<Void> search(ArtistDTO before, Run run, State state) {
         return Flux.fromIterable(pipeline.sources())
                 // Nothing left to ask for once the details are all there
-                .concatMap(source -> tracks.findArtistById(before.id()).filter(current -> !complete(current))
+                .concatMap(source -> artistService.findArtistById(before.id()).filter(current -> !complete(current))
                         .flatMap(current -> pipeline.ask(source, s -> s.findArtist(current.name()), run)
                                 .filter(finding -> !finding.isEmpty())
                                 .flatMap(finding -> store(current, source, finding, state))))
@@ -110,7 +110,7 @@ public class ArtistEnrichment {
         var outranks = pipeline.outranked(source);
         var years = finding.memberYears().entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
                 entry -> new ClassifyArtist.Years(entry.getValue().from(), entry.getValue().until()), (first, second) -> first));
-        return tracks.execute(new ClassifyArtist(artist.name(), finding.kind(), finding.members(), finding.origin(), finding.activeSince(),
+        return artistService.execute(new ClassifyArtist(artist.name(), finding.kind(), finding.members(), finding.origin(), finding.activeSince(),
                         finding.instruments(), null, null, finding.website() == null ? null : finding.website().toString(), years,
                         source.id(), outranks))
                 .flatMap(current -> photo(current, source, finding, outranks))
@@ -127,7 +127,7 @@ public class ArtistEnrichment {
             return Mono.empty();
         }
         return covers.fetch(finding.photo())
-                .flatMap(image -> tracks.execute(new FillArtistPhoto(artist.name(), image.bytes(), source.id(), outranks)))
+                .flatMap(image -> artistService.execute(new FillArtistPhoto(artist.name(), image.bytes(), source.id(), outranks)))
                 .then();
     }
 
@@ -137,19 +137,19 @@ public class ArtistEnrichment {
      * generated bio is replaced by an extract, and written again when the details it states changed.
      */
     private Mono<Void> bio(String id, Run run, State state) {
-        return tracks.findArtistById(id)
+        return artistService.findArtistById(id)
                 .filter(artist -> artist.bio() == null || GENERATED.equals(artist.detailSources().get("bio")))
                 .flatMap(artist -> pipeline.firstAnswer(source -> source.findBio(artist.name(), state.article), found -> found != null, run)
-                        .flatMap(answer -> tracks.execute(new ClassifyArtist(artist.name(), null, null, null, null, null,
+                        .flatMap(answer -> artistService.execute(new ClassifyArtist(artist.name(), null, null, null, null, null,
                                 answer.finding().text(), answer.finding().url().toString(), null, null, answer.source().id(), Set.of(GENERATED))))
                         .switchIfEmpty(Mono.defer(() -> generated(id))))
                 .then();
     }
 
     private Mono<ArtistDTO> generated(String id) {
-        return tracks.findArtistById(id)
+        return artistService.findArtistById(id)
                 .flatMap(artist -> Mono.justOrEmpty(ArtistBios.generate(artist))
-                        .flatMap(text -> tracks.execute(new ClassifyArtist(artist.name(), null, null, null, null, null, text, null, null, null,
+                        .flatMap(text -> artistService.execute(new ClassifyArtist(artist.name(), null, null, null, null, null, text, null, null, null,
                                 GENERATED, Set.of(GENERATED)))));
     }
 

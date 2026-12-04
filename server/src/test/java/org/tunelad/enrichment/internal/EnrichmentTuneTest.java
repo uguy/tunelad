@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.tunelad.account.AccountRef;
+import org.tunelad.track.ArtistService;
 import org.tunelad.track.PerformanceDTO;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.track.TrackOwner;
@@ -35,13 +36,15 @@ class EnrichmentTuneTest {
     private static final String ABC = "X:1\nT:The Kesh\nM:6/8\nL:1/8\nK:G\nGAB|";
 
     private final TrackService tracks = mock(TrackService.class);
+
+    private final ArtistService artistService = mock(ArtistService.class);
     private final TuneCatalog catalog = mock(TuneCatalog.class);
 
     @BeforeEach
     void commandsSucceed() {
         when(tracks.execute(any(FillAlbum.class))).thenReturn(Mono.empty());
-        when(tracks.execute(any(ClassifyArtist.class))).thenReturn(Mono.empty());
-        when(tracks.findArtist(any())).thenReturn(Mono.empty());
+        when(artistService.execute(any(ClassifyArtist.class))).thenReturn(Mono.empty());
+        when(artistService.findArtist(any())).thenReturn(Mono.empty());
         when(catalog.execute(any(FillTune.class))).thenReturn(Mono.empty());
     }
 
@@ -80,7 +83,7 @@ class EnrichmentTuneTest {
     }
 
     private void enrich(TrackDTO track, EnrichmentSource... sources) {
-        new EnrichmentPipeline(List.of(sources), tracks, null, null, catalog, Duration.ofMillis(300)).enrich(track).block();
+        new EnrichmentPipeline(List.of(sources), tracks, artistService, null, null, catalog, Duration.ofMillis(300)).enrich(track).block();
     }
 
     @Test

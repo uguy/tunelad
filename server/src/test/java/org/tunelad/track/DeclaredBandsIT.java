@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DeclaredBandsIT extends AbstractApiTest {
 
     @Autowired
-    TrackService tracks;
+    ArtistService artistService;
 
     private void putJson(String uri, Object body, Object... vars) {
         client.put().uri(uri, vars).headers(h -> h.setBearerAuth(UPLOADER_TOKEN)).contentType(MediaType.APPLICATION_JSON)
@@ -25,7 +25,7 @@ class DeclaredBandsIT extends AbstractApiTest {
 
     /** A Band whose kind (and members) an Account set. */
     private ArtistDTO declaredBand(String name, String... members) {
-        var artist = tracks.execute(new ClassifyArtist(name, null, null, "thesession", Set.of())).block();
+        var artist = artistService.execute(new ClassifyArtist(name, null, null, "thesession", Set.of())).block();
         putJson("/api/artists/{id}", Map.of("kind", "band"), artist.id());
         if (members.length > 0) {
             putJson("/api/artists/{id}/members", Map.of("members", List.of(members)), artist.id());
@@ -37,7 +37,7 @@ class DeclaredBandsIT extends AbstractApiTest {
     void found_ignoring_a_leading_the() {
         var band = declaredBand("The Bothy Band", "Matt Molloy", "Paddy Keenan");
 
-        var found = tracks.findDeclaredBands("Bothy Band").collectList().block();
+        var found = artistService.findDeclaredBands("Bothy Band").collectList().block();
 
         assertThat(found).hasSize(1);
         assertThat(found.get(0).id()).isEqualTo(band.id());
@@ -48,16 +48,16 @@ class DeclaredBandsIT extends AbstractApiTest {
     void found_ignoring_case_whitespace_and_punctuation() {
         declaredBand("The Bothy  Band!", "Matt Molloy");
 
-        assertThat(tracks.findDeclaredBands("  bothy band ").collectList().block()).hasSize(1);
-        assertThat(tracks.findDeclaredBands("the BOTHY band.").collectList().block()).hasSize(1);
-        assertThat(tracks.findDeclaredBands("Bothy").collectList().block()).isEmpty();
+        assertThat(artistService.findDeclaredBands("  bothy band ").collectList().block()).hasSize(1);
+        assertThat(artistService.findDeclaredBands("the BOTHY band.").collectList().block()).hasSize(1);
+        assertThat(artistService.findDeclaredBands("Bothy").collectList().block()).isEmpty();
     }
 
     @Test
     void a_declared_band_without_members_is_answered_empty_handed() {
         declaredBand("Dervish");
 
-        var found = tracks.findDeclaredBands("dervish").collectList().block();
+        var found = artistService.findDeclaredBands("dervish").collectList().block();
 
         assertThat(found).hasSize(1);
         assertThat(found.get(0).members()).isEmpty();
@@ -65,26 +65,26 @@ class DeclaredBandsIT extends AbstractApiTest {
 
     @Test
     void a_found_band_is_not_declared() {
-        tracks.execute(new ClassifyArtist("The Bothy Band", ArtistKind.BAND, List.of("Matt Molloy"), "thesession", Set.of())).block();
+        artistService.execute(new ClassifyArtist("The Bothy Band", ArtistKind.BAND, List.of("Matt Molloy"), "thesession", Set.of())).block();
 
-        assertThat(tracks.findDeclaredBands("Bothy Band").collectList().block()).isEmpty();
+        assertThat(artistService.findDeclaredBands("Bothy Band").collectList().block()).isEmpty();
     }
 
     @Test
     void a_musician_or_unclassified_artist_is_not_a_band() {
-        var musician = tracks.execute(new ClassifyArtist("Bothy Band", null, null, "thesession", Set.of())).block();
+        var musician = artistService.execute(new ClassifyArtist("Bothy Band", null, null, "thesession", Set.of())).block();
         putJson("/api/artists/{id}", Map.of("kind", "musician"), musician.id());
-        tracks.execute(new ClassifyArtist("The Bothy Band", null, null, "thesession", Set.of())).block();
+        artistService.execute(new ClassifyArtist("The Bothy Band", null, null, "thesession", Set.of())).block();
 
-        assertThat(tracks.findDeclaredBands("Bothy Band").collectList().block()).isEmpty();
+        assertThat(artistService.findDeclaredBands("Bothy Band").collectList().block()).isEmpty();
     }
 
     @Test
     void a_blank_name_finds_nothing() {
         declaredBand("The Bothy Band");
 
-        assertThat(tracks.findDeclaredBands("  ").collectList().block()).isEmpty();
-        assertThat(tracks.findDeclaredBands("!!").collectList().block()).isEmpty();
-        assertThat(tracks.findDeclaredBands(null).collectList().block()).isEmpty();
+        assertThat(artistService.findDeclaredBands("  ").collectList().block()).isEmpty();
+        assertThat(artistService.findDeclaredBands("!!").collectList().block()).isEmpty();
+        assertThat(artistService.findDeclaredBands(null).collectList().block()).isEmpty();
     }
 }

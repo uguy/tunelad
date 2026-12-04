@@ -8,6 +8,7 @@ import org.tunelad.account.AccountRef;
 import org.tunelad.infrastructure.Origin;
 import org.tunelad.infrastructure.SlowModuleListener;
 import org.tunelad.track.ArtistDTO;
+import org.tunelad.track.ArtistService;
 import org.tunelad.track.TrackService;
 import org.tunelad.track.event.AlbumChanged;
 import org.tunelad.track.event.ArtistChanged;
@@ -63,6 +64,8 @@ class AutomaticEnrichment {
 
     private final TrackService tracks;
 
+    private final ArtistService artistService;
+
     private final TuneCatalog tuneCatalog;
 
     private final EnrichmentAttempts attempts;
@@ -76,17 +79,18 @@ class AutomaticEnrichment {
     private final Disposable lane;
 
     @Autowired
-    AutomaticEnrichment(AlbumEnrichment albums, ArtistEnrichment artists, TuneEnrichment tunes, TrackService tracks,
+    AutomaticEnrichment(AlbumEnrichment albums, ArtistEnrichment artists, TuneEnrichment tunes, TrackService tracks, ArtistService artistService,
                         TuneCatalog tuneCatalog, EnrichmentAttempts attempts, EnrichmentProperties properties) {
-        this(albums, artists, tunes, tracks, tuneCatalog, attempts, properties, QUEUE_CAPACITY);
+        this(albums, artists, tunes, tracks, artistService, tuneCatalog, attempts, properties, QUEUE_CAPACITY);
     }
 
-    AutomaticEnrichment(AlbumEnrichment albums, ArtistEnrichment artists, TuneEnrichment tunes, TrackService tracks,
+    AutomaticEnrichment(AlbumEnrichment albums, ArtistEnrichment artists, TuneEnrichment tunes, TrackService tracks, ArtistService artistService,
                         TuneCatalog tuneCatalog, EnrichmentAttempts attempts, EnrichmentProperties properties, int capacity) {
         this.albums = albums;
         this.artists = artists;
         this.tunes = tunes;
         this.tracks = tracks;
+        this.artistService = artistService;
         this.tuneCatalog = tuneCatalog;
         this.attempts = attempts;
         this.automatic = properties.automatic();
@@ -156,7 +160,7 @@ class AutomaticEnrichment {
     }
 
     private Mono<Void> artist(String id) {
-        return tracks.findArtistById(id)
+        return artistService.findArtistById(id)
                 .filter(artist -> !blank(artist.name()))
                 .filterWhen(artist -> attempts.claim("artist", id, artist.name(), incomplete(artist)))
                 .flatMap(artist -> artists.enrich(id))

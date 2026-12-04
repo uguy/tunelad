@@ -40,7 +40,7 @@ public class AlbumService {
 
     private final Tracks tracks;
 
-    private final ArtistService artistService;
+    private final DefaultArtistService artistService;
 
     private final TrackMapper trackMapper;
 

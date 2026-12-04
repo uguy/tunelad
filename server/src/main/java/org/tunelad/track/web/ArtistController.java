@@ -32,7 +32,7 @@ import org.tunelad.track.ArtistDTO;
 import org.tunelad.track.ArtistPage;
 import org.tunelad.track.TrackPage;
 import org.tunelad.track.ArtistKind;
-import org.tunelad.track.internal.ArtistService;
+import org.tunelad.track.internal.DefaultArtistService;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -44,7 +44,7 @@ import java.util.List;
 @RequestMapping(value = "api/artists", produces = MediaType.APPLICATION_JSON_VALUE)
 public class ArtistController {
 
-    private final ArtistService service;
+    private final DefaultArtistService service;
 
     private final CurrentAccount currentAccount;
 
@@ -229,7 +229,7 @@ public class ArtistController {
                                       @RequestBody MembersEdit edit) {
         return authenticated().then(Mono.defer(() -> service.replaceMembers(id, edit.members() == null ? List.of()
                 : edit.members().stream().map(member -> member == null ? null
-                        : new ArtistService.MemberInput(member.name(), member.from(), member.until())).toList())));
+                        : new DefaultArtistService.MemberInput(member.name(), member.from(), member.until())).toList())));
     }
 
     @PutMapping(value = "{id}/bands", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -252,7 +252,7 @@ public class ArtistController {
                                     @RequestBody BandsEdit edit) {
         return authenticated().then(Mono.defer(() -> service.replaceBands(id, edit.bands() == null ? List.of()
                 : edit.bands().stream().map(band -> band == null ? null
-                        : new ArtistService.BandInput(band.name(), band.from(), band.until())).toList())));
+                        : new DefaultArtistService.BandInput(band.name(), band.from(), band.until())).toList())));
     }
 
     @PutMapping(value = "{id}/profile", consumes = MediaType.APPLICATION_JSON_VALUE)

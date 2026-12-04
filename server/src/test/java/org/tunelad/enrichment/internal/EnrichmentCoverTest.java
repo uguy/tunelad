@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.tunelad.media.CoverStore;
+import org.tunelad.track.ArtistService;
 import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.TrackDTO;
 import org.tunelad.track.TrackService;
@@ -30,13 +31,15 @@ class EnrichmentCoverTest {
     private static final byte[] BYTES = {1, 2, 3};
 
     private final TrackService tracks = mock(TrackService.class);
+
+    private final ArtistService artistService = mock(ArtistService.class);
     private final CoverFetcher fetcher = mock(CoverFetcher.class);
     private final CoverStore store = mock(CoverStore.class);
 
     @BeforeEach
     void commandsSucceed() {
-        when(tracks.execute(any(ClassifyArtist.class))).thenReturn(Mono.empty());
-        when(tracks.findArtist(any())).thenReturn(Mono.empty());
+        when(artistService.execute(any(ClassifyArtist.class))).thenReturn(Mono.empty());
+        when(artistService.findArtist(any())).thenReturn(Mono.empty());
         when(store.store(any(), any(), any())).thenReturn(Mono.empty());
         when(fetcher.fetch(SOURCE_URL)).thenReturn(Mono.just(new CoverFetcher.Image(BYTES, "image/jpeg")));
     }
@@ -66,7 +69,7 @@ class EnrichmentCoverTest {
     }
 
     private void enrich(EnrichmentSource... sources) {
-        new EnrichmentPipeline(List.of(sources), tracks, fetcher, store, null, Duration.ofSeconds(1))
+        new EnrichmentPipeline(List.of(sources), tracks, artistService, fetcher, store, null, Duration.ofSeconds(1))
                 .enrich(new TrackDTO("t1", "Reels", "Dervish", "Live in Palma", null, null, null, null, List.of(), false, "a1", null, false))
                 .block();
     }

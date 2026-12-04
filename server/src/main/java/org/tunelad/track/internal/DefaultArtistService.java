@@ -13,6 +13,7 @@ import org.tunelad.infrastructure.TransactionalEvents;
 import org.tunelad.media.CoverStore;
 import org.tunelad.track.AlbumDTO;
 import org.tunelad.track.ArtistDTO;
+import org.tunelad.track.ArtistService;
 import org.tunelad.track.ArtistKind;
 import org.tunelad.track.ArtistPage;
 import org.tunelad.track.TrackPage;
@@ -42,7 +43,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @RequiredArgsConstructor
-public class ArtistService {
+public class DefaultArtistService implements ArtistService {
 
     private final Artists artists;
 
@@ -173,8 +174,33 @@ public class ArtistService {
         return artists.findByName(name).flatMap(this::toDto);
     }
 
+    @Override
+    @ReactiveTransactional(readOnly = true)
+    public Mono<ArtistDTO> findArtist(String name) {
+        return findByName(name);
+    }
+
+    @Override
+    @ReactiveTransactional(readOnly = true)
+    public Mono<ArtistDTO> findArtistById(String id) {
+        return find(id).onErrorResume(NotFoundException.class, error -> Mono.empty());
+    }
+
+    @Override
+    @ReactiveTransactional
+    public Mono<ArtistDTO> execute(ClassifyArtist command) {
+        return classify(command);
+    }
+
+    @Override
+    @ReactiveTransactional
+    public Mono<ArtistDTO> execute(FillArtistPhoto command) {
+        return fillPhoto(command);
+    }
+
     /** The Bands an Account declared whose name matches this one ignoring case, whitespace, punctuation and a leading "The". */
     @ReactiveTransactional(readOnly = true)
+    @Override
     public Flux<ArtistDTO> findDeclaredBands(String name) {
         return artists.findDeclaredBands(name).concatMap(this::toDto);
     }

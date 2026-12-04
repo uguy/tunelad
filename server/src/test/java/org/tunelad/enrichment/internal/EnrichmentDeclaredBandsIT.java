@@ -7,10 +7,10 @@ import org.springframework.http.MediaType;
 import org.tunelad.AbstractApiTest;
 import org.tunelad.enrichment.internal.TestEnrichmentSourceConfiguration.TestEnrichmentSource;
 import org.tunelad.media.TestAudio;
+import org.tunelad.track.ArtistService;
 import org.tunelad.track.ArtistDTO;
 import org.tunelad.track.ArtistKind;
 import org.tunelad.track.TrackDTO;
-import org.tunelad.track.TrackService;
 import org.tunelad.track.command.ClassifyArtist;
 
 import java.time.Duration;
@@ -26,7 +26,7 @@ import static org.awaitility.Awaitility.await;
 class EnrichmentDeclaredBandsIT extends AbstractApiTest {
 
     @Autowired
-    TrackService tracks;
+    ArtistService artistService;
 
     @Autowired
     TestEnrichmentSource stubSource;
@@ -42,7 +42,7 @@ class EnrichmentDeclaredBandsIT extends AbstractApiTest {
     }
 
     private void declare(String name, String kind, String... members) {
-        var artist = tracks.execute(new ClassifyArtist(name, null, null, "stub", Set.of())).block();
+        var artist = artistService.execute(new ClassifyArtist(name, null, null, "stub", Set.of())).block();
         putJson("/api/artists/{id}", Map.of("kind", kind), artist.id());
         if (members.length > 0) {
             putJson("/api/artists/{id}/members", Map.of("members", List.of(members)), artist.id());

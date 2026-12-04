@@ -32,6 +32,9 @@ class ArtistDetailsIT extends AbstractApiTest {
     @Autowired
     TrackService tracks;
 
+    @Autowired
+    ArtistService artistService;
+
     private final List<Disposable> streams = new ArrayList<>();
 
     @AfterEach
@@ -183,7 +186,7 @@ class ArtistDetailsIT extends AbstractApiTest {
     // --- Details record where they come from -----------------------------------------------------
 
     private ArtistDTO found(String name, String origin, Integer activeSince, List<String> instruments, String bio, String source, Set<String> outranks) {
-        return tracks.execute(new ClassifyArtist(name, null, List.of(), origin, activeSince, instruments, bio, null, source, outranks)).block();
+        return artistService.execute(new ClassifyArtist(name, null, List.of(), origin, activeSince, instruments, bio, null, source, outranks)).block();
     }
 
     @Test
@@ -243,7 +246,7 @@ class ArtistDetailsIT extends AbstractApiTest {
 
     @Test
     void an_invalid_found_year_or_website_is_left_out() {
-        var id = tracks.execute(new ClassifyArtist("Altan", null, List.of(), null, 90, null, null, "javascript:alert(1)", "wikipedia", Set.of())).block().id();
+        var id = artistService.execute(new ClassifyArtist("Altan", null, List.of(), null, 90, null, null, "javascript:alert(1)", "wikipedia", Set.of())).block().id();
 
         var stored = get(id);
         assertThat(stored.activeSince()).isNull();

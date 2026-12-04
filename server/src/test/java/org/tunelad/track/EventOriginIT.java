@@ -35,6 +35,9 @@ class EventOriginIT extends AbstractApiTest {
     @Autowired
     TrackService tracks;
 
+    @Autowired
+    ArtistService artistService;
+
     private static List<Origin> origins(List<AlbumChanged> events) {
         return events.stream().map(AlbumChanged::origin).toList();
     }
@@ -107,10 +110,10 @@ class EventOriginIT extends AbstractApiTest {
         // Created by the command, found or filled: never the Account's or an upload's
         var created = tracks.execute(new FillAlbum(null, "Altan", "Harvest Storm", null, null, "A 1992 album", "wikipedia", Set.of()))
                 .block(Duration.ofSeconds(30));
-        var artist = tracks.findArtist("Altan").block(Duration.ofSeconds(30));
-        tracks.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of(), "Donegal", 1987, null, null, null, "wikipedia", Set.of()))
+        var artist = artistService.findArtist("Altan").block(Duration.ofSeconds(30));
+        artistService.execute(new ClassifyArtist("Altan", ArtistKind.BAND, List.of(), "Donegal", 1987, null, null, null, "wikipedia", Set.of()))
                 .block(Duration.ofSeconds(30));
-        tracks.execute(new FillArtistPhoto("Altan", PNG, "wikipedia", Set.of())).block(Duration.ofSeconds(30));
+        artistService.execute(new FillArtistPhoto("Altan", PNG, "wikipedia", Set.of())).block(Duration.ofSeconds(30));
         tracks.execute(new AddCatalogueTrack(created.id(), "Humours of Lissadell", 1, List.of(), accountOf(UPLOADER_TOKEN)))
                 .block(Duration.ofSeconds(30));
         tracks.execute(new AddCatalogueTracks(created.id(), List.of(new AddCatalogueTracks.Entry(2, "Donegal Set", List.of())), List.of(), false,

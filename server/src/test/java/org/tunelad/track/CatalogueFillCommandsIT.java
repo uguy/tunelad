@@ -23,6 +23,9 @@ import static org.awaitility.Awaitility.await;
  */
 class CatalogueFillCommandsIT extends AlbumTestSupport {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    ArtistService artistService;
+
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
 
     private AddCatalogueTracks.Result add(AlbumDTO album, List<Entry> entries, List<TunesFor> tunes) {
@@ -172,7 +175,7 @@ class CatalogueFillCommandsIT extends AlbumTestSupport {
     // --- Artist details ----------------------------------------------------------------------------------------------
 
     private ArtistDTO found(ClassifyArtist command) {
-        return trackService.execute(command).block(Duration.ofSeconds(30));
+        return artistService.execute(command).block(Duration.ofSeconds(30));
     }
 
     @Test
@@ -223,24 +226,24 @@ class CatalogueFillCommandsIT extends AlbumTestSupport {
     void a_found_photo_is_checked_like_an_upload_and_never_replaces_a_declared_one() {
         var id = found(new ClassifyArtist("Altan", null, List.of(), null, null, List.of(), null, null, "musicbrainz", Set.of())).id();
 
-        assertThat(trackService.execute(new FillArtistPhoto("Altan", "not an image".getBytes(), "wikipedia", Set.of())).block()).isNull();
-        assertThat(trackService.execute(new FillArtistPhoto("Altan", new byte[3 * 1024 * 1024], "wikipedia", Set.of())).block()).isNull();
-        assertThat(trackService.execute(new FillArtistPhoto("Nobody", PNG, "wikipedia", Set.of())).block()).isNull();
-        assertThat(trackService.findArtistById(id).block().photoUrl()).isNull();
+        assertThat(artistService.execute(new FillArtistPhoto("Altan", "not an image".getBytes(), "wikipedia", Set.of())).block()).isNull();
+        assertThat(artistService.execute(new FillArtistPhoto("Altan", new byte[3 * 1024 * 1024], "wikipedia", Set.of())).block()).isNull();
+        assertThat(artistService.execute(new FillArtistPhoto("Nobody", PNG, "wikipedia", Set.of())).block()).isNull();
+        assertThat(artistService.findArtistById(id).block().photoUrl()).isNull();
 
-        var stored = trackService.execute(new FillArtistPhoto("Altan", PNG, "wikipedia", Set.of())).block();
+        var stored = artistService.execute(new FillArtistPhoto("Altan", PNG, "wikipedia", Set.of())).block();
         assertThat(stored.photoUrl()).isEqualTo("/api/artists/" + id + "/photo");
         assertThat(stored.detailSources()).containsEntry("photo", "wikipedia");
         client.get().uri("/api/artists/{id}/photo", id).exchange().expectStatus().isOk().expectBody(byte[].class).isEqualTo(PNG);
 
         // Not outranked: the photo stays; outranked: it is replaced
-        assertThat(trackService.execute(new FillArtistPhoto("Altan", PNG, "musicbrainz", Set.of())).block()).isNull();
-        assertThat(trackService.execute(new FillArtistPhoto("Altan", PNG, "musicbrainz", Set.of("wikipedia"))).block().detailSources())
+        assertThat(artistService.execute(new FillArtistPhoto("Altan", PNG, "musicbrainz", Set.of())).block()).isNull();
+        assertThat(artistService.execute(new FillArtistPhoto("Altan", PNG, "musicbrainz", Set.of("wikipedia"))).block().detailSources())
                 .containsEntry("photo", "musicbrainz");
 
         client.put().uri("/api/artists/{id}/photo", id).headers(h -> h.setBearerAuth(UPLOADER_TOKEN)).contentType(org.springframework.http.MediaType.IMAGE_PNG)
                 .bodyValue(PNG).exchange().expectStatus().isNoContent();
-        assertThat(trackService.execute(new FillArtistPhoto("Altan", PNG, "musicbrainz", Set.of("wikipedia", "musicbrainz"))).block()).isNull();
-        assertThat(trackService.findArtistById(id).block().detailSources()).containsEntry("photo", "declared");
+        assertThat(artistService.execute(new FillArtistPhoto("Altan", PNG, "musicbrainz", Set.of("wikipedia", "musicbrainz"))).block()).isNull();
+        assertThat(artistService.findArtistById(id).block().detailSources()).containsEntry("photo", "declared");
     }
 }
