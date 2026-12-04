@@ -35,7 +35,7 @@
 - [x] 6.1 Run `./mvnw clean verify` and verify it passes, including `ModularApplicationTests`
 - [ ] 6.2 Verify the REST contract did not move: save the OpenAPI description (`GET /v3/api-docs`) from `main` and from the branch against the local stack and confirm `diff` is empty; confirm `grep -rn -i "provenance\|providedTextFields" app/src app/e2e` finds nothing; `OpenApiAlbumIT` and `OpenApiArtistIT` pass in 6.1
 - [x] 6.3 Confirm no README feature changes (nothing is user-visible) and that `GLOSSARY.md` is committed with the Provenance entry
-- [ ] 6.4 Push and open a PR titled `refactor(track): deepen the track write rules`, only after 6.1 passes
+- [x] 6.4 Push and open a PR titled `refactor(track): deepen the track write rules`, only after 6.1 passes
 
 ## Workflow follow-up
 
