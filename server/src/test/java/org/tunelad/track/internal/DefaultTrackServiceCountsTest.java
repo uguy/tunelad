@@ -26,8 +26,7 @@ class DefaultTrackServiceCountsTest {
     private final Artists artists = mock(Artists.class);
     private final TransactionalEvents events = mock(TransactionalEvents.class);
     private final DefaultTrackService service = new DefaultTrackService(new TrackMapper(), tracks, artists, mock(Albums.class),
-            new DefaultArtistService(artists, events, mock(org.tunelad.media.CoverStore.class), mock(Albums.class), tracks,
-                    new TrackMapper(), new AlbumMapper(), mock(org.tunelad.tune.TuneCatalog.class)),
+            new ArtistViews(artists, events),
             new AlbumMapper(), mock(MediaStore.class), mock(org.tunelad.set.SetCatalog.class), events,
             mock(ReactiveTransactionManager.class));
 

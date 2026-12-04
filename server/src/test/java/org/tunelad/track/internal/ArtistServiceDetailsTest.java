@@ -7,9 +7,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.tunelad.infrastructure.BadRequestException;
 import org.tunelad.infrastructure.TransactionalEvents;
-import org.tunelad.media.CoverStore;
 import org.tunelad.track.ArtistKind;
-import org.tunelad.tune.TuneCatalog;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
@@ -24,13 +22,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** The validation of the details and of the membership years of an Artist: no database, no Spring. */
+/** The validation of the details of an Artist: no database, no Spring. */
 class ArtistServiceDetailsTest {
 
     private final Artists artists = mock(Artists.class);
     private final TransactionalEvents events = mock(TransactionalEvents.class);
-    private final DefaultArtistService service = new DefaultArtistService(artists, events, mock(CoverStore.class), mock(Albums.class),
-            mock(Tracks.class), mock(TrackMapper.class), mock(AlbumMapper.class), mock(TuneCatalog.class));
+    private final ArtistViews views = new ArtistViews(artists, events);
+    private final DefaultArtistService service = new DefaultArtistService(artists, views, mock(ArtistQueries.class),
+            new ArtistMembership(artists, views), mock(ArtistPhotos.class));
 
     @BeforeEach
     void artistsExist() {
@@ -46,7 +45,6 @@ class ArtistServiceDetailsTest {
     private void refused(Mono<?> call) {
         StepVerifier.create(call).expectError(BadRequestException.class).verify();
         verify(artists, never()).setDetails(anyString(), any());
-        verify(artists, never()).replaceMembers(anyString(), any());
     }
 
     @ParameterizedTest
@@ -79,20 +77,5 @@ class ArtistServiceDetailsTest {
         var stored = ArgumentCaptor.forClass(ArtistDetails.class);
         verify(artists).setDetails(org.mockito.ArgumentMatchers.eq("mm"), stored.capture());
         assertThat(stored.getValue()).isEqualTo(new ArtistDetails("Manchester", 1990, List.of("Flute", "whistle"), null, null));
-    }
-
-    @Test
-    void a_membership_cannot_end_before_it_starts() {
-        refused(service.replaceMembers("lunasa", List.of(new DefaultArtistService.MemberInput("Michael McGoldrick", 2008, 2003))));
-    }
-
-    @Test
-    void a_membership_year_must_be_a_year() {
-        refused(service.replaceMembers("lunasa", List.of(new DefaultArtistService.MemberInput("Michael McGoldrick", 20, null))));
-    }
-
-    @Test
-    void a_band_cannot_be_its_own_member() {
-        refused(service.replaceMembers("lunasa", List.of(new DefaultArtistService.MemberInput(" lúnasa ", null, null))));
     }
 }

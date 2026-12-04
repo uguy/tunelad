@@ -13,10 +13,8 @@ import org.tunelad.infrastructure.BadRequestException;
 import org.tunelad.infrastructure.NotFoundException;
 import org.tunelad.infrastructure.Origin;
 import org.tunelad.infrastructure.TransactionalEvents;
-import org.tunelad.media.CoverStore;
 import org.tunelad.track.ArtistKind;
 import org.tunelad.track.event.ArtistChanged;
-import org.tunelad.tune.TuneCatalog;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
@@ -34,8 +32,9 @@ class ArtistServiceRenameTest {
 
     private final Artists artists = mock(Artists.class);
     private final TransactionalEvents events = mock(TransactionalEvents.class);
-    private final DefaultArtistService service = new DefaultArtistService(artists, events, mock(CoverStore.class), mock(Albums.class),
-            mock(Tracks.class), mock(TrackMapper.class), mock(AlbumMapper.class), mock(TuneCatalog.class));
+    private final ArtistViews views = new ArtistViews(artists, events);
+    private final DefaultArtistService service = new DefaultArtistService(artists, views, mock(ArtistQueries.class),
+            new ArtistMembership(artists, views), mock(ArtistPhotos.class));
 
     /** What the store holds: the name is what the last rename wrote. */
     private String stored = "Lunasa";
