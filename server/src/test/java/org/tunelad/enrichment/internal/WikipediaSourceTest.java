@@ -72,7 +72,12 @@ class WikipediaSourceTest {
         server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         server.createContext("/w/api.php", this::api);
         server.start();
-        source = new WikipediaSource("http://localhost:" + server.getAddress().getPort(), Duration.ofSeconds(2));
+        source = new WikipediaSource("http://localhost:" + server.getAddress().getPort(), Duration.ofSeconds(10));
+    }
+
+    /** A source that gives up before the stub's slow answer; the shared one waits long enough for a starved CI runner. */
+    private WikipediaSource impatient() {
+        return new WikipediaSource("http://localhost:" + server.getAddress().getPort(), Duration.ofMillis(500));
     }
 
     @AfterEach
@@ -212,7 +217,7 @@ class WikipediaSourceTest {
 
     @Test
     void a_slow_answer_fails_so_that_the_source_is_skipped() {
-        assertThatThrownBy(() -> source.findArtist("Slow").block()).hasMessageContaining("Timeout");
+        assertThatThrownBy(() -> impatient().findArtist("Slow").block()).hasMessageContaining("Timeout");
     }
 
     @Test
@@ -247,7 +252,7 @@ class WikipediaSourceTest {
     @Test
     void an_album_lookup_that_fails_fails_so_that_the_source_is_skipped() {
         assertThatThrownBy(() -> source.findAlbum("Dervish", "Broken").block()).isNotNull();
-        assertThatThrownBy(() -> source.findAlbum("Dervish", "Slow").block()).hasMessageContaining("Timeout");
+        assertThatThrownBy(() -> impatient().findAlbum("Dervish", "Slow").block()).hasMessageContaining("Timeout");
     }
 
     @Test
