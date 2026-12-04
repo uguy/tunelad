@@ -6,6 +6,7 @@
 	import Comments from '#lib/Comments.svelte';
 	import { AlbumService, type Album } from '#lib/albums.svelte.js';
 	import RecordedBy from '#lib/RecordedBy.svelte';
+	import { formatKey } from '#lib/keys.js';
 	import { foundMessage } from '#lib/enrichment.js';
 	import { session } from '#lib/session.svelte.js';
 	import FoundBy from '#lib/ui/FoundBy.svelte';
@@ -85,7 +86,7 @@
 				</div>
 				{#if tune.key}<div class="flex gap-1">
 						<dt>Key</dt>
-						<dd class="text-ink">{tune.key} <FoundBy source={foundSources.key} /></dd>
+						<dd class="text-ink">{formatKey(tune.key)} <FoundBy source={foundSources.key} /></dd>
 					</div>{/if}
 				{#if tune.author}<div class="flex gap-1">
 						<dt>Author</dt>
@@ -144,7 +145,7 @@
 							</span>{/if}
 					</h2>
 					<p class="text-sm text-ink-muted">
-						{#if performance.key}Key {performance.key} ·
+						{#if performance.key}Key {formatKey(performance.key)} ·
 						{/if}<a
 							class="underline hover:text-ink"
 							href={resolve(

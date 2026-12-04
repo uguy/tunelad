@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { artworkGradient, formatTime } from './artwork.js';
+import { artworkInitials, formatTime } from './artwork.js';
 
-describe('artworkGradient', () => {
-	it('is the same for the same track, and differs between tracks', () => {
-		expect(artworkGradient('track-1')).toBe(artworkGradient('track-1'));
-		expect(artworkGradient('track-1')).not.toBe(artworkGradient('track-2'));
-		expect(artworkGradient('track-1')).toMatch(/^linear-gradient\(135deg, hsl\(\d+ /);
+describe('artworkInitials', () => {
+	it('takes the first letters of the first two words', () => {
+		expect(artworkInitials('The Silver Spear')).toBe('TS');
+		expect(artworkInitials('éire')).toBe('É');
+	});
+
+	it('is empty without a title or a letter', () => {
+		expect(artworkInitials(undefined)).toBe('');
+		expect(artworkInitials(' - ')).toBe('');
 	});
 });
 

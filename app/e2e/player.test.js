@@ -149,7 +149,7 @@ test('playback continues across pages', async ({ page }) => {
 
 	await page.getByRole('banner').getByRole('link', { name: 'Tune Lad' }).first().click();
 
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome to Tune Lad !');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome to Tune Lad!');
 	await expect(playerBar(page)).toBeVisible();
 	const before = await audioTime(page);
 	await expect.poll(() => audioTime(page)).toBeGreaterThan(before + 0.5);

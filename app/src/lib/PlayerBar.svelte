@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import Icon from './Icon.svelte';
 	import FavouriteButton from './FavouriteButton.svelte';
-	import { artworkGradient, formatTime } from './artwork.js';
+	import { formatTime } from './artwork.js';
 	import { player, type MediaSource } from './player.svelte.js';
 	import { live } from './live.svelte.js';
 	import { refreshOnLive } from './liveRefresh.js';
@@ -95,7 +95,7 @@
 	}
 
 	const iconButton =
-		'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:text-accent-ink disabled:opacity-30 disabled:hover:text-ink';
+		'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink max-sm:relative max-sm:after:absolute max-sm:after:-inset-1 max-sm:after:content-[""] transition-colors hover:text-accent-ink disabled:opacity-30 disabled:hover:text-ink';
 </script>
 
 <!-- The app's one audio element: the controls below drive it through the player state -->
@@ -140,7 +140,7 @@
 			</button>
 			<button
 				type="button"
-				class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent transition-colors hover:bg-accent-strong disabled:opacity-40"
+				class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent max-sm:relative max-sm:after:absolute max-sm:after:-inset-0.5 max-sm:after:content-[''] transition-colors hover:bg-accent-strong disabled:opacity-40"
 				aria-label={player.paused ? 'Play' : 'Pause'}
 				disabled={!player.source}
 				onclick={() => player.toggle()}
@@ -214,8 +214,7 @@
 					tabindex="-1"
 					aria-hidden="true"
 					data-testid="player-artwork"
-					class="block h-10 w-10 shrink-0 rounded-sm"
-					style:background-image={artworkGradient(trackId)}
+					class="block h-10 w-10 shrink-0 rounded-sm bg-nested"
 				></a>
 			{/if}
 			<div class="min-w-0 leading-tight">

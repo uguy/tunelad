@@ -1,6 +1,5 @@
 <script lang="ts">
 	import Icon from './Icon.svelte';
-	import { artworkGradient } from './artwork.js';
 	import { dropIndex, inLowerHalf, moveItem } from './playlistOrder.js';
 	import { player } from './player.svelte.js';
 	import type { Selection } from './selection.svelte.js';
@@ -107,11 +106,7 @@
 			<span class="w-5 shrink-0 text-right text-sm text-ink-muted tabular-nums" aria-hidden="true">
 				{index + 1}
 			</span>
-			<div
-				class="hidden h-10 w-10 shrink-0 rounded-sm sm:block"
-				style:background-image={artworkGradient(track.id)}
-				aria-hidden="true"
-			></div>
+			<div class="hidden h-10 w-10 shrink-0 rounded-sm bg-nested sm:block" aria-hidden="true"></div>
 			<div class="min-w-0 flex-1 leading-tight">
 				{#if track.owner}
 					<p class="truncate text-sm text-ink-muted">{track.owner.displayName}</p>

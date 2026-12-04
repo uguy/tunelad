@@ -18,7 +18,7 @@
 			type="button"
 			aria-pressed={viewMode.choice === choice.id}
 			class="hit px-4 transition-colors {viewMode.choice === choice.id
-				? 'bg-accent-soft text-accent-ink'
+				? 'bg-ink text-surface'
 				: 'text-ink hover:bg-canvas'}"
 			onclick={() => viewMode.set(choice.id)}
 		>

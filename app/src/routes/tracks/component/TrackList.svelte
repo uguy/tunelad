@@ -51,12 +51,17 @@
 
 	const selectable = $derived(!!selection && !!session.account);
 
+	/** The actions column grows when a row offers "Attach audio", so the button keeps its label on one line. */
+	const actionsWidth = $derived(
+		onattach && session.account && tracks.some((track) => track.catalogue) ? '15rem' : '11rem'
+	);
+
 	/** The grid of the header and of every row, one share per column; the first is the checkbox of a selectable list. */
 	const columns = $derived(
 		(selectable ? '1.5rem ' : '') +
 			(compact
-				? `2.5rem minmax(0,2fr) minmax(0,1.2fr) minmax(0,2.5fr)${showAlbum ? ' minmax(0,1.2fr)' : ''}${showTime ? ' 3.5rem' : ''} 11rem`
-				: `2.75rem 3rem minmax(0,1fr)${showAlbum ? ' minmax(0,12rem)' : ''}${showAdded ? ' 7rem' : ''}${showTime ? ' 3.5rem' : ''} 11rem`)
+				? `2.5rem minmax(0,2fr) minmax(0,1.2fr) minmax(0,2.5fr)${showAlbum ? ' minmax(0,1.2fr)' : ''}${showTime ? ' 3.5rem' : ''} ${actionsWidth}`
+				: `2.75rem 3rem minmax(0,1fr)${showAlbum ? ' minmax(0,12rem)' : ''}${showAdded ? ' 7rem' : ''}${showTime ? ' 3.5rem' : ''} ${actionsWidth}`)
 	);
 	/** The phone's grid: the play control and the title, with the actions under the title. */
 	const columnsNarrow = $derived(`${selectable ? 'auto ' : ''}auto minmax(0,1fr)`);

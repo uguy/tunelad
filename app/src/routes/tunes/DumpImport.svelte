@@ -1,18 +1,12 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { request } from '#lib/api.js';
+	import { dumpCounts, type DumpRun } from './dumpImport.js';
 
 	/** Called when a run has finished, so that the list shows the new tunes. */
 	let { ondone }: { ondone: () => void } = $props();
 
-	interface Run {
-		state: 'idle' | 'running' | 'done' | 'failed';
-		created: number;
-		skipped: number;
-		reason: string | null;
-	}
-
-	let run = $state.raw<Run | null>(null);
+	let run = $state.raw<DumpRun | null>(null);
 	let problem = $state('');
 	let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -56,7 +50,7 @@
 
 	const message = $derived.by(() => {
 		if (!run || run.state === 'idle') return '';
-		const counts = `${run.created} created, ${run.skipped} skipped`;
+		const counts = dumpCounts(run);
 		if (run.state === 'running') return `Importing: ${counts}…`;
 		if (run.state === 'failed')
 			return `Import failed (${run.reason ?? 'unknown reason'}): ${counts}.`;

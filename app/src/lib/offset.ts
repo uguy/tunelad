@@ -35,3 +35,8 @@ export function parseOffset(text: string): number | null {
 	if (parts.length > 2 && parts[1] >= 60) return NaN;
 	return seconds > MAX_OFFSET ? NaN : seconds;
 }
+
+/** Whether a Performance has a start offset the player can seek to; an absent one must not print as "NaN:NaN". */
+export function hasOffset(seconds: number | null | undefined): seconds is number {
+	return typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0;
+}

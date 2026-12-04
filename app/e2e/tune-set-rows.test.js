@@ -110,7 +110,7 @@ test('tunes are rows with a play button, name, Dance type and usual key', async 
 	await expect(cooleys.getByRole('link', { name: "Cooley's" })).toBeVisible();
 	await expect(cooleys.getByRole('button', { name: "Play Cooley's" })).toBeEnabled();
 	await expect(cooleys).toContainText('reel');
-	await expect(cooleys).toContainText('Edorian');
+	await expect(cooleys).toContainText('E dorian');
 	await expect(page.getByRole('heading', { level: 1, name: 'Tunes' })).toBeVisible();
 });
 
@@ -120,7 +120,7 @@ test('the List and Compact switch is the Tracks page one, and is remembered', as
 	await expect(page.getByTestId('tune-key')).toHaveCount(0);
 
 	await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Compact' }).click();
-	await expect(page.getByTestId('tune-key').first()).toHaveText('Edorian');
+	await expect(page.getByTestId('tune-key').first()).toHaveText('E dorian');
 	await expect(page.getByTestId('tune-dance').first()).toHaveText('reel');
 
 	await page.goto('/sets');

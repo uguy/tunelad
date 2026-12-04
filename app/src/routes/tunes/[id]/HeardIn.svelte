@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
-	import { formatOffset } from '#lib/offset.js';
+	import { formatOffset, hasOffset } from '#lib/offset.js';
 	import { PagedList } from '#lib/paging.svelte.js';
 	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
 	import TuneService from '../Tunes.js';
@@ -53,10 +53,12 @@
 							<a
 								class="text-sm font-medium text-accent-ink underline"
 								href={resolve(
-									`/tracks?play=${encodeURIComponent(track.id)}&t=${track.startOffsetSeconds}`
+									`/tracks?play=${encodeURIComponent(track.id)}${hasOffset(track.startOffsetSeconds) ? `&t=${track.startOffsetSeconds}` : ''}`
 								)}
 							>
-								Play from {formatOffset(track.startOffsetSeconds)}<span class="sr-only">
+								{hasOffset(track.startOffsetSeconds)
+									? `Play from ${formatOffset(track.startOffsetSeconds)}`
+									: 'Play'}<span class="sr-only">
 									in {track.title}
 								</span>
 							</a>
