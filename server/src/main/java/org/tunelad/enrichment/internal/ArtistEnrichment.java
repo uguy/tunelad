@@ -90,17 +90,12 @@ public class ArtistEnrichment {
     private Mono<Void> search(ArtistDTO before, Run run, State state) {
         return Flux.fromIterable(pipeline.sources())
                 // Nothing left to ask for once the details are all there
-                .concatMap(source -> artistService.findArtistById(before.id()).filter(current -> !complete(current))
+                .concatMap(source -> artistService.findArtistById(before.id()).filter(current -> !EnrichmentPolicy.complete(current))
                         .flatMap(current -> pipeline.ask(source, s -> s.findArtist(current.name()), run)
                                 .filter(finding -> !finding.isEmpty())
                                 .flatMap(finding -> store(current, source, finding, state))))
                 .then(Mono.defer(() -> bio(before.id(), run, state)))
                 .doOnSuccess(done -> state.complete = true);
-    }
-
-    private static boolean complete(ArtistDTO artist) {
-        return artist.kind() != null && artist.origin() != null && artist.activeSince() != null && !artist.instruments().isEmpty()
-                && artist.website() != null && artist.photoUrl() != null && (artist.kind() != ArtistKind.BAND || !artist.members().isEmpty());
     }
 
     private Mono<Void> store(ArtistDTO artist, EnrichmentSource source, ArtistFinding finding, State state) {
