@@ -19,10 +19,10 @@
 
 ## 4. TitleMatch
 
-- [ ] 4.1 Write `TitleMatchTest` first, one case per current call site: number-less match ("01 Five and Drive" matches "Five and Drive"), exact match (punctuation and case ignored, number kept), `isKnownIn` accepts either form, blank never matches; verify it fails, then passes after 4.2
-- [ ] 4.2 Add `TitleMatch`, make `normalised` and `normalisedTitle` private to it, and use it in `catalogueTrackToTake`, `AddCatalogueTracks` and `catalogueSuggestions` without changing their rules; verify `-Dit.test=MatchCatalogueIT,CatalogueFillCommandsIT,AttachAudioIT` passes
-- [ ] 4.3 Move `titleOf` and the title limit to one place, retarget `DefaultTrackServiceTitleTest` at it, and verify `-Dtest=DefaultTrackServiceTitleTest` passes
-- [ ] 4.4 Commit `refactor(track): name the title matching rules once`
+- [x] 4.1 Write `TitleMatchTest` first, one case per current call site: number-less match ("01 Five and Drive" matches "Five and Drive"), exact match (punctuation and case ignored, number kept), `isKnownIn` accepts either form, blank never matches; verify it fails, then passes after 4.2
+- [x] 4.2 Add `TitleMatch`, make `normalised` and `normalisedTitle` private to it, and use it in `catalogueTrackToTake`, `AddCatalogueTracks` and `catalogueSuggestions` without changing their rules; verify `-Dit.test=MatchCatalogueIT,CatalogueFillCommandsIT,AttachAudioIT` passes
+- [x] 4.3 Move `titleOf` and the title limit to one place, retarget `DefaultTrackServiceTitleTest` at it, and verify `-Dtest=DefaultTrackServiceTitleTest` passes
+- [x] 4.4 Commit `refactor(track): name the title matching rules once`
 
 ## 5. applyTags
 

@@ -51,7 +51,6 @@ import java.util.Optional;
 @Service
 class DefaultTrackService implements TrackService {
 
-    private static final int TITLE_MAX = 80;
 
     private final TrackMapper trackMapper;
 
@@ -108,14 +107,14 @@ class DefaultTrackService implements TrackService {
     private Mono<Track> catalogueTrackToTake(AddTrackCommand command) {
         var artist = blankToNull(command.artist());
         var album = blankToNull(command.album());
-        var wanted = normalisedTitle(titleOf(command));
-        if (!command.matchCatalogue() || command.sessionRecording() || artist == null || album == null || wanted.isEmpty()) {
+        var title = TrackTitle.of(command);
+        if (!command.matchCatalogue() || command.sessionRecording() || artist == null || album == null || TitleMatch.isNumberlessBlank(title)) {
             return Mono.empty();
         }
         return artists.findByName(artist)
                 .flatMap(found -> albums.findByArtistAndTitle(found.id(), album.strip()))
                 .flatMapMany(found -> tracks.findByAlbumId(found.getId()))
-                .filter(track -> track.isCatalogue() && track.getFormat() == null && wanted.equals(normalisedTitle(track.getTitle())))
+                .filter(track -> track.isCatalogue() && track.getFormat() == null && TitleMatch.isNumberlessMatch(title, track.getTitle()))
                 .collectList()
                 .filter(candidates -> candidates.size() == 1)
                 .map(candidates -> candidates.get(0));
@@ -147,7 +146,7 @@ class DefaultTrackService implements TrackService {
 
         // Known up front, so the audio can be stored under the track's id before the track exists
         track.setId(java.util.UUID.randomUUID().toString());
-        track.setTitle(titleOf(command));
+        track.setTitle(TrackTitle.of(command));
         track.setAlbum(blankToNull(command.album()));
         track.setDescription(blankToNull(command.description()));
         track.setProvenance(provenanceOf(command));
@@ -248,27 +247,21 @@ class DefaultTrackService implements TrackService {
                     var titles = new java.util.HashSet<String>();
                     var places = new java.util.HashSet<Integer>();
                     existing.forEach(track -> {
-                        titles.add(normalised(track.getTitle()));
-                        // A file uploaded as its own Track is titled "01 Five and Drive": a listed "Five and Drive" is that Track
-                        titles.add(normalisedTitle(track.getTitle()));
+                        TitleMatch.rememberExisting(titles, track.getTitle());
                         if (track.getAlbumPosition() != null) {
                             places.add(track.getAlbumPosition());
                         }
                     });
-                    titles.remove("");
                     return Flux.fromIterable(command.tracks())
                             .concatMap(entry -> Mono.defer(() -> {
-                                var title = normalised(entry.title());
-                                var numberless = normalisedTitle(entry.title());
-                                if (!title.isEmpty() && titles.contains(title) || !numberless.isEmpty() && titles.contains(numberless)
-                                        || places.contains(entry.position())) {
+                                if (TitleMatch.isKnownIn(titles, entry.title()) || places.contains(entry.position())) {
                                     return Mono.<TrackDTO>empty();
                                 }
                                 return transactionalOperator.transactional(addCatalogue(album, entry.position(), entry.title(), entry.tunes(), command.by(), false, Origin.ENRICHMENT))
                                         // The place was taken by a run meanwhile: that listed track is already there
                                         .onErrorResume(DefaultTrackService::isConflict, error -> Mono.empty())
                                         .doOnNext(added -> {
-                                            titles.add(title);
+                                            TitleMatch.rememberAdded(titles, entry.title());
                                             places.add(entry.position());
                                         });
                             }))
@@ -333,19 +326,6 @@ class DefaultTrackService implements TrackService {
                         inputs.get(i).cleanKey(), inputs.get(i).cleanNotes(), inputs.get(i).cleanAbc(),
                         org.tunelad.track.IdentificationState.PENDING))
                 .toList());
-    }
-
-    /** The title given, else the file name without its extension, cut to the title limit; "Untitled" when nothing is left. */
-    static String titleOf(AddTrackCommand command) {
-        var given = blankToNull(command.title());
-        if (given != null) {
-            return given;
-        }
-        var name = command.fileName() == null ? "" : command.fileName().strip();
-        name = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
-        var dot = name.lastIndexOf('.');
-        name = (dot > 0 ? name.substring(0, dot) : name).strip();
-        return name.isEmpty() ? "Untitled" : name.substring(0, Math.min(name.length(), TITLE_MAX));
     }
 
     private static Provenance provenanceOf(AddTrackCommand command) {
@@ -476,7 +456,7 @@ class DefaultTrackService implements TrackService {
                     var changed = false;
                     var title = blankToNull(command.title());
                     if (title != null && !provenance.isDeclared(TextField.TITLE)) {
-                        title = title.strip().substring(0, Math.min(title.strip().length(), TITLE_MAX));
+                        title = TrackTitle.cut(title);
                         changed |= !title.equals(track.getTitle());
                         track.setTitle(title);
                     }
@@ -686,26 +666,15 @@ class DefaultTrackService implements TrackService {
         return tracks.findById(trackId)
                 .switchIfEmpty(Mono.error(() -> new NotFoundException("No track found for id: " + trackId)))
                 .flatMapMany(track -> {
-                    var wanted = normalised(track.getTitle());
-                    if (track.isCatalogue() || track.getArtist() == null || wanted.isEmpty()) {
+                    if (track.isCatalogue() || track.getArtist() == null || TitleMatch.isBlank(track.getTitle())) {
                         return Flux.<Track>empty();
                     }
                     return tracks.findCatalogueByArtistId(track.getArtist().id())
-                            .filter(candidate -> wanted.equals(normalised(candidate.getTitle()))
-                                    || wanted.equals(normalised(candidate.getPerformances().stream()
-                                    .map(p -> p.listedName() == null ? "" : p.listedName()).collect(java.util.stream.Collectors.joining()))));
+                            .filter(candidate -> TitleMatch.isExactMatch(track.getTitle(), candidate.getTitle())
+                                    || TitleMatch.isExactMatch(track.getTitle(), candidate.getPerformances().stream()
+                                    .map(p -> p.listedName() == null ? "" : p.listedName()).collect(java.util.stream.Collectors.joining())));
                 })
                 .map(trackMapper::toDto);
-    }
-
-    /** Lower case, with everything but letters and digits removed: ignores case, punctuation and whitespace. */
-    private static String normalised(String text) {
-        return text == null ? "" : text.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
-    }
-
-    /** Like {@link #normalised}, after dropping a leading track number ("01 ", "2. ", "03 - "), as file names have. */
-    private static String normalisedTitle(String text) {
-        return normalised(text == null ? null : text.replaceFirst("^\\s*\\d{1,3}(?:\\s*[-.):]\\s*|\\s+)(?=\\S)", ""));
     }
 
     /** Replaces the values of the track's Performances; null leaves them. Fails with 400 before anything changes. */

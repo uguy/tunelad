@@ -8,7 +8,7 @@ import reactor.core.publisher.Flux;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class DefaultTrackServiceTitleTest {
+class TrackTitleTest {
 
     @Test
     void uses_the_filename_without_its_directory_or_extension() {
@@ -38,6 +38,6 @@ class DefaultTrackServiceTitleTest {
     private static String titleFrom(String title, String fileName) {
         var command = new AddTrackCommand(title, fileName, null, null, null, null, null, Flux.empty(),
                 TrackFormat.MP3, new TrackOwner("account-alice", "Alice Liddell"));
-        return DefaultTrackService.titleOf(command);
+        return TrackTitle.of(command);
     }
 }
