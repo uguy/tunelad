@@ -4,6 +4,7 @@
 	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import { countLabel, pill } from '#lib/ui/lists.js';
 	import { playlists } from '#lib/playlists.svelte.js';
 	import { session } from '#lib/session.svelte.js';
 
@@ -29,8 +30,13 @@
 	<title>Tune Lad - Playlists</title>
 </svelte:head>
 
-<section class="flex flex-col gap-6">
-	<PageHeader title="Playlists" subtitle="Your tracks, in the order you want to hear them." />
+<section class="flex flex-col gap-4">
+	<PageHeader
+		title="Playlists"
+		count={session.account && playlists.loaded && playlists.items.length > 0
+			? countLabel(playlists.items.length, playlists.list.hasMore, 'playlist', 'playlists')
+			: undefined}
+	/>
 
 	{#if !session.loaded}
 		<!-- Who is logged in is not known yet -->
@@ -45,13 +51,13 @@
 			<label class="sr-only" for="new-playlist-name">Name of the new playlist</label>
 			<input
 				id="new-playlist-name"
-				class="min-w-0 flex-1 rounded-full px-4 py-2 text-sm shadow-sm sm:max-w-sm"
+				class="{pill} min-w-0 flex-1 py-2 sm:max-w-sm"
 				placeholder="Name your new playlist"
 				maxlength="80"
 				required
 				bind:value={name}
 			/>
-			<button type="submit" class="btn-accent" disabled={creating}>Create playlist</button>
+			<button type="submit" class="btn-quiet" disabled={creating}>Create playlist</button>
 		</form>
 
 		{#if playlists.loaded && playlists.items.length === 0}

@@ -32,7 +32,7 @@
 	let failedSource = $state.raw<MediaSource | null>(null);
 	const unplayable = $derived(player.source !== null && failedSource === player.source);
 
-	const title = $derived(player.track?.title ?? 'Loading…');
+	const title = $derived(player.source ? (player.track?.title ?? 'Loading…') : 'Nothing playing');
 	const owner = $derived(player.track?.owner?.displayName);
 	const artist = $derived(player.track?.artist);
 	const artistId = $derived(player.track?.artistId);
@@ -140,8 +140,9 @@
 			</button>
 			<button
 				type="button"
-				class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent transition-colors hover:bg-accent-strong"
+				class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent transition-colors hover:bg-accent-strong disabled:opacity-40"
 				aria-label={player.paused ? 'Play' : 'Pause'}
+				disabled={!player.source}
 				onclick={() => player.toggle()}
 			>
 				<Icon name={player.paused ? 'play' : 'pause'} class="h-5 w-5" />
@@ -162,17 +163,22 @@
 				{formatTime(player.currentTime)}
 			</span>
 			<div class="min-w-0 flex-1">
-				<Waveform
-					compact
-					peaks={waveformWatch.peaks}
-					label={title}
-					name="Seek"
-					valuetext={seekValueText(player.currentTime, duration, starts)}
-					progress={duration > 0 ? player.currentTime / duration : 0}
-					{duration}
-					starts={starts.map((s) => s.seconds)}
-					onseek={(fraction) => player.seek(fraction * duration)}
-				/>
+				{#if player.source}
+					<Waveform
+						compact
+						peaks={waveformWatch.peaks}
+						label={title}
+						name="Seek"
+						valuetext={seekValueText(player.currentTime, duration, starts)}
+						progress={duration > 0 ? player.currentTime / duration : 0}
+						{duration}
+						starts={starts.map((s) => s.seconds)}
+						onseek={(fraction) => player.seek(fraction * duration)}
+					/>
+				{:else}
+					<!-- Nothing to seek in: a flat line where the waveform will be -->
+					<div class="h-px bg-line" aria-hidden="true"></div>
+				{/if}
 			</div>
 			<span class="w-12 text-xs tabular-nums text-ink-muted" data-testid="duration">
 				{formatTime(duration)}
@@ -260,6 +266,7 @@
 				class={iconButton}
 				aria-label="Copy link at current time"
 				title="Copy link at current time"
+				disabled={!player.source}
 				onclick={copyLinkAtCurrentTime}
 			>
 				<Icon name="link" />

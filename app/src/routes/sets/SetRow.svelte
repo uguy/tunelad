@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { abcPlayer } from '#lib/abcPlayer.svelte.js';
 	import AbcPlayButton from '#lib/ui/AbcPlayButton.svelte';
+	import { artworkGradient } from '#lib/artwork.js';
 	import { tracksHeard } from '#lib/heard.js';
 	import TuneService from '../tunes/Tunes.js';
 	import { setTitle, type TuneSet } from './Sets.js';
@@ -47,41 +48,71 @@
 	</span>
 {/snippet}
 
-<li
-	class="relative grid items-center gap-x-3 rounded-md px-2 transition-colors hover:bg-surface {compact
-		? 'min-h-9 [grid-template-columns:var(--cols)]'
-		: 'grid-cols-[auto_minmax(0,1fr)] py-2'}"
-	data-testid="set-row"
->
-	<!-- The whole row opens the set; the tune links and the play button sit above it, as anchors cannot nest. -->
-	<a
-		href={resolve('/sets/[id]', { id: set.id })}
-		class="absolute inset-0 rounded-md"
-		aria-label="open the set {title}"
-	></a>
-	<span class="relative">
-		<AbcPlayButton label="the set {title}" soundKey={key} abcs={transcriptions} {compact} />
-	</span>
-	{#if compact}
+{#if compact}
+	<li
+		class="relative grid min-h-9 items-center gap-x-3 rounded-md px-2 transition-colors hover:bg-surface [grid-template-columns:var(--cols)]"
+		data-testid="set-row"
+	>
+		<!-- The whole row opens the set; the tune links and the play button sit above it, as anchors cannot nest. -->
+		<a
+			href={resolve('/sets/[id]', { id: set.id })}
+			class="absolute inset-0 rounded-md"
+			aria-label="open the set {title}"
+		></a>
+		<span class="relative">
+			<AbcPlayButton label="the set {title}" soundKey={key} abcs={transcriptions} compact />
+		</span>
 		<h2 class="min-w-0 truncate text-sm font-medium">{@render names()}</h2>
 		<p class="truncate text-sm text-ink-muted capitalize" data-testid="set-dances">{dances}</p>
 		{#if showCount}
 			<p class="text-sm text-ink-muted tabular-nums" data-testid="set-tracks">{heard ?? '—'}</p>
 		{/if}
-	{:else}
-		<div class="min-w-0 leading-tight">
-			<h2 class="line-clamp-2 text-base font-semibold break-words">{@render names()}</h2>
-			<p class="truncate text-sm text-ink-muted" data-testid="set-meta">
-				<span class="capitalize">{dances}</span>{#if heard !== null}<span
-						aria-hidden="true"
-						class="mx-1"
-					>
-						·
-					</span>{heard}{/if}
-			</p>
+	</li>
+{:else}
+	<!-- A card like an Album's: the generated cover with the play button on it, the tunes and what is known below -->
+	<li
+		class="group/card relative rounded-md p-2 transition-colors focus-within:bg-surface hover:bg-surface"
+		data-testid="set-row"
+	>
+		<div class="relative">
+			<div
+				class="aspect-square overflow-hidden rounded-md bg-nested"
+				style:background-image={artworkGradient(set.id)}
+				aria-hidden="true"
+			></div>
+			<span
+				class="relative z-10 transition-opacity focus-within:opacity-100 pointer-coarse:opacity-100 {abcPlayer.isPlaying(
+					key
+				) || abcPlayer.isStarting(key)
+					? 'opacity-100'
+					: 'opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100'}"
+			>
+				<span class="absolute right-2 bottom-2">
+					<AbcPlayButton label="the set {title}" soundKey={key} abcs={transcriptions} />
+				</span>
+			</span>
 		</div>
-	{/if}
-</li>
+		<!-- The whole card opens the set; the tune links and the play button sit above it, as anchors cannot nest. -->
+		<a
+			href={resolve('/sets/[id]', { id: set.id })}
+			class="absolute inset-0 rounded-md"
+			aria-label="open the set {title}"
+		></a>
+		<h2 class="relative mt-2 line-clamp-2 text-base font-semibold break-words">
+			{@render names()}
+		</h2>
+		<p class="relative truncate text-sm text-ink-muted" data-testid="set-meta">
+			<span class="capitalize">{dances}</span>{#if heard !== null}<span
+					aria-hidden="true"
+					class="mx-1"
+				>
+					·
+				</span>{heard}{/if}
+		</p>
+	</li>
+{/if}
 {#if abcPlayer.failure?.key === key}
-	<li role="alert" class="px-2 pb-2 text-sm text-danger">{abcPlayer.failure.message}</li>
+	<li role="alert" class="col-span-full px-2 pb-2 text-sm text-danger">
+		{abcPlayer.failure.message}
+	</li>
 {/if}

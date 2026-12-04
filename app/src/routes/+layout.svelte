@@ -2,17 +2,16 @@
 	import '../app.css';
 
 	import Header from '#lib/Header.svelte';
-	import Footer from '#lib/Footer.svelte';
 
 	import PlayerBar from '#lib/PlayerBar.svelte';
 	import Toast from '#lib/ui/Toast.svelte';
-	import { player } from '#lib/player.svelte.js';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
 	import { session } from '#lib/session.svelte.js';
 	import { favourites } from '#lib/favourites.svelte.js';
 	import { playlists } from '#lib/playlists.svelte.js';
 	import { theme } from '#lib/theme.svelte.js';
+	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
 
 	import { pwaInfo } from 'virtual:pwa-info';
@@ -20,6 +19,19 @@
 	let { children } = $props();
 
 	const webManifest = pwaInfo ? pwaInfo.webManifest.linkTag : '';
+
+	/** The pages of lists use the whole width, for their columns. */
+	const wide = $derived(
+		[
+			'/tracks',
+			'/tracks/favourites',
+			'/tracks/playlists',
+			'/tunes',
+			'/sets',
+			'/albums',
+			'/artists'
+		].includes(page.route.id ?? '')
+	);
 
 	// Keeps the theme applied, and follows the system's while the user has not chosen
 	onMount(() => theme.start());
@@ -64,19 +76,16 @@
 
 <Header />
 <!-- Room at the bottom for the player bar, so it never covers the end of the page -->
-<div class={player.source ? 'pb-20' : ''}>
-	<main class="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+<div class="pb-20">
+	<main class="mx-auto w-full px-4 py-8 sm:px-6 lg:px-8 {wide ? '' : 'max-w-6xl'}">
 		{@render children()}
 	</main>
-	<Footer />
 </div>
 
 <Toast />
 
-<!-- In the root layout, so it stays mounted, and keeps playing, while the user moves between pages -->
-{#if player.source}
-	<PlayerBar />
-{/if}
+<!-- In the root layout, so it stays mounted, and keeps playing, while the user moves between pages; idle until a track is played -->
+<PlayerBar />
 
 {#await import('#lib/ReloadPrompt.svelte') then { default: ReloadPrompt }}
 	<ReloadPrompt />

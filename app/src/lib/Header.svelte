@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import AccountMenu from '#lib/AccountMenu.svelte';
 	import Icon from '#lib/Icon.svelte';
 	import ThemeSwitch from '#lib/ThemeSwitch.svelte';
 	import { session } from '#lib/session.svelte.js';
+	import { trackSearch } from '#lib/trackSearch.svelte.js';
+	import { pageSearch, searchTarget } from '#lib/pageSearch.svelte.js';
+	import { goto } from '$app/navigation';
 
 	// Who is logged in, for the account menus (desktop and mobile)
 	onMount(() => {
@@ -13,7 +16,6 @@
 	});
 
 	const links = [
-		{ path: '/', label: 'Home' },
 		{ path: '/tracks', label: 'Tracks' },
 		{ path: '/tunes', label: 'Tunes' },
 		{ path: '/albums', label: 'Albums' },
@@ -24,7 +26,33 @@
 	/** The Tracks link also stands for the pages of the collections below it. */
 	function isCurrent(path: string) {
 		const here = page.url.pathname;
-		return path === '/' ? here === '/' : here === path || here.startsWith(`${path}/`);
+		return here === path || here.startsWith(`${path}/`);
+	}
+
+	const target = $derived(searchTarget(page.url.pathname));
+
+	// What was typed for a page's list is not meant for the next page's
+	let lastScope = untrack(() => target?.scope);
+	$effect(() => {
+		const scope = target?.scope;
+		if (scope === lastScope) return;
+		lastScope = scope;
+		pageSearch.text = '';
+	});
+
+	const text = $derived(target?.scope === 'tracks' ? trackSearch.text : pageSearch.text);
+
+	function typed(value: string) {
+		if (target?.scope === 'tracks') trackSearch.text = value;
+		else pageSearch.text = value;
+	}
+
+	function search(event: SubmitEvent) {
+		event.preventDefault();
+		// The other pages filter as it is typed
+		if (target?.scope !== 'tracks') return;
+		trackSearch.submit();
+		if (page.url.pathname !== '/tracks') void goto(resolve('/tracks'));
 	}
 
 	let mobileMenuVisible = $state(false);
@@ -35,6 +63,26 @@
 		mobileMenuVisible = false;
 	});
 </script>
+
+{#snippet searchField(id: string, className: string)}
+	{#if target}
+		<form role="search" class={className} onsubmit={search}>
+			<label for={id} class="sr-only">{target.label}</label>
+			<Icon
+				name="search"
+				class="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+			/>
+			<input
+				{id}
+				type="search"
+				placeholder={target.placeholder}
+				value={text}
+				oninput={(e) => typed(e.currentTarget.value)}
+				class="block h-9 w-full rounded-full border-0 bg-surface text-ink ring-1 ring-line ps-10 pe-4 text-sm placeholder:text-ink-muted focus:ring-2 focus:ring-accent"
+			/>
+		</form>
+	{/if}
+{/snippet}
 
 <header class="sticky top-0 z-50">
 	<nav class="border-b border-on-header/10 bg-header shadow-md">
@@ -52,7 +100,9 @@
 						<Icon name={mobileMenuVisible ? 'close' : 'menu'} class="h-6 w-6" />
 					</button>
 				</div>
-				<div class="flex flex-1 items-center justify-center sm:items-stretch sm:justify-start">
+				<div
+					class="flex flex-1 items-center justify-center sm:flex-none sm:items-stretch sm:justify-start"
+				>
 					<a href={resolve('/')} class="flex shrink-0 items-center gap-2">
 						<img
 							src="/images/icon-72x72.png"
@@ -82,7 +132,11 @@
 						</div>
 					</div>
 				</div>
-				<div class="hidden sm:ml-6 sm:flex sm:items-center sm:gap-2">
+				{@render searchField(
+					'search-input',
+					'relative mx-4 hidden max-w-md min-w-0 flex-1 sm:block'
+				)}
+				<div class="hidden sm:flex sm:items-center sm:gap-2">
 					<ThemeSwitch />
 					<AccountMenu />
 				</div>
@@ -92,6 +146,9 @@
 		<!-- Mobile menu, show/hide based on menu state. -->
 		<div class={mobileMenuVisible ? 'sm:hidden' : 'hidden'} id="mobile-menu">
 			<div class="space-y-1 px-2 pt-2 pb-3">
+				{#if mobileMenuVisible}
+					{@render searchField('search-input-mobile', 'relative mb-2')}
+				{/if}
 				{#each links as link (link.path)}
 					{@const current = isCurrent(link.path)}
 					<a

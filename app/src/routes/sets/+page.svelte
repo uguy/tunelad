@@ -11,6 +11,8 @@
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
 	import ViewSwitch from '#lib/ui/ViewSwitch.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import { countLabel } from '#lib/ui/lists.js';
 	import SetRow from './SetRow.svelte';
 	import SetService from './Sets.js';
 
@@ -48,13 +50,19 @@
 	<title>Tune Lad - Sets</title>
 </svelte:head>
 
-<section class="mx-auto flex w-full max-w-5xl flex-col gap-6">
-	<div class="flex items-center justify-between gap-3">
-		<h1 class="text-3xl font-bold tracking-tight">Sets</h1>
-		{#if session.account}
-			<a href={resolve('/sets/new')} class="btn-accent">Build a set</a>
-		{/if}
-	</div>
+<section class="flex w-full flex-col gap-4">
+	<PageHeader
+		title="Sets"
+		count={list.status === 'ready' && list.items.length > 0
+			? countLabel(list.items.length, list.hasMore, 'set', 'sets')
+			: undefined}
+	>
+		{#snippet actions()}
+			{#if session.account}
+				<a href={resolve('/sets/new')} class="btn-quiet">Build a set</a>
+			{/if}
+		{/snippet}
+	</PageHeader>
 
 	<div class="flex justify-end"><ViewSwitch /></div>
 
@@ -83,7 +91,12 @@
 					{#if showCount}<span>Tracks</span>{/if}
 				</div>
 			{/if}
-			<ul aria-label="sets">
+			<ul
+				aria-label="sets"
+				class={compact
+					? undefined
+					: 'grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6'}
+			>
 				{#each list.items as set (set.id)}
 					<SetRow {set} {compact} {showCount} count={heard.counts[set.id]} />
 				{/each}

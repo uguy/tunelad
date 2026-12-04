@@ -197,9 +197,7 @@
 		{:else}
 			<PageHeader
 				title={playlist.name}
-				subtitle={[playlist.description, plural(playlist.tracks.length)]
-					.filter(Boolean)
-					.join(' · ')}
+				count={[playlist.description, plural(playlist.tracks.length)].filter(Boolean).join(' · ')}
 			>
 				{#snippet actions()}
 					<button

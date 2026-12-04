@@ -109,7 +109,13 @@
 	const secondLine = $derived(
 		[
 			{ testid: 'track-artist', text: track.artist ?? '', title: undefined, href: artistHref },
-			{ testid: 'track-dances', text: dances.join(' · '), title: undefined, href: undefined },
+			{
+				testid: 'track-dances',
+				text: dances.join(' · '),
+				title: undefined,
+				href: undefined,
+				accent: true
+			},
 			{ testid: 'track-tunes', text: preview, title: names.join(', '), href: undefined }
 		].filter((part) => part.text)
 	);
@@ -257,59 +263,63 @@
 {/snippet}
 
 <div data-testid="track-{track.id}" class="group/row" bind:this={row} {@attach whenVisible}>
+	<!-- The row opens on a click anywhere but on a control; the chevron is the same action for the keyboard -->
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 	<article
-		class="grid items-center gap-x-3 rounded-md px-2 transition-colors hover:bg-surface {track.catalogue
+		class="grid cursor-pointer items-center gap-x-3 rounded-md px-2 transition-colors hover:bg-surface {track.catalogue
 			? 'border border-dashed border-line'
 			: ''} {compact
 			? 'min-h-9 [grid-template-columns:var(--cols)]'
-			: 'grid-cols-[auto_auto_minmax(0,1fr)] py-2 sm:[grid-template-columns:var(--cols)]'} {loaded ||
-		selected
+			: 'grid-cols-(--cols-narrow) py-2 sm:[grid-template-columns:var(--cols)]'} {loaded || selected
 			? 'bg-accent-soft hover:bg-accent-soft'
 			: ''}"
 		data-loaded={loaded || undefined}
+		onclick={(event) => {
+			if (
+				!(event.target as Element).closest('button, a, input, label, [role=menu], [role=menuitem]')
+			)
+				toggle();
+		}}
 	>
 		{#if selectable}
-			<label
-				class="relative grid cursor-pointer place-items-center {compact ? 'h-9 w-10' : 'h-11 w-11'}"
-			>
+			<label class="grid cursor-pointer place-items-center {compact ? 'h-9 w-6' : 'h-11 w-6'}">
 				<input
 					type="checkbox"
-					class="peer h-5 w-5 rounded-sm border-line text-accent-strong focus:ring-accent {selecting
+					class="h-5 w-5 rounded-sm border-line text-accent-strong focus:ring-accent {selecting
 						? ''
 						: 'opacity-0 group-hover/row:opacity-100 pointer-coarse:opacity-100'} focus-visible:opacity-100"
 					aria-label="Select {track.title}"
 					checked={selected}
 					onclick={(event) => onselect(event.shiftKey)}
 				/>
-				<span
-					aria-hidden="true"
-					class="pointer-events-none absolute text-sm text-ink-muted tabular-nums {selecting
-						? 'opacity-0'
-						: 'group-hover/row:opacity-0 pointer-coarse:opacity-0'} peer-focus-visible:opacity-0"
-				>
-					{index + 1}
-				</span>
 			</label>
-		{:else}
-			<span
-				aria-hidden="true"
-				class="grid place-items-center text-sm text-ink-muted tabular-nums {compact
-					? 'h-9 w-10'
-					: 'h-11 w-11'}"
-			>
-				{index + 1}
-			</span>
 		{/if}
 
+		<!-- The number is the play control: it shows the state of the track, and a play icon on hover and focus -->
 		<button
 			id="play-track-{track.id}-btn"
 			type="button"
 			aria-label="{playing ? 'pause' : 'play'} track {track.title} button"
-			class="inline-flex shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-sm transition-colors hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50 {control}"
+			class="group/play relative grid place-items-center rounded-full text-sm tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-50 {loaded
+				? 'text-accent-ink'
+				: 'text-ink-muted hover:text-ink'} {compact ? 'h-9 w-10' : 'h-11 w-11'}"
 			disabled={!playable}
 			onclick={onplay}
 		>
-			<Icon name={playing ? 'pause' : 'play'} class={compact ? 'h-5 w-5' : 'h-6 w-6'} />
+			<span
+				aria-hidden="true"
+				class={loaded
+					? 'hidden'
+					: 'group-hover/play:hidden group-focus-visible/play:hidden group-hover/row:hidden pointer-coarse:hidden'}
+			>
+				{index + 1}
+			</span>
+			<Icon
+				name={playing ? 'pause' : 'play'}
+				class="h-5 w-5 {loaded
+					? ''
+					: 'hidden group-hover/row:block group-focus-visible/play:block pointer-coarse:block'}"
+			/>
 		</button>
 
 		{#if !compact}
@@ -400,7 +410,11 @@
 			</p>
 		{/if}
 
-		<div class="flex items-center {compact ? '' : 'col-start-3 sm:col-start-auto'}">
+		<div
+			class="flex items-center justify-end {compact
+				? ''
+				: 'col-start-(--title-col) sm:col-start-auto'}"
+		>
 			{#if track.catalogue && onattach && session.account}
 				<button
 					type="button"
@@ -449,6 +463,9 @@
 						Delete
 					</button>
 				</Menu>
+			{:else if session.account}
+				<!-- Keeps the other controls where they are in every row -->
+				<span aria-hidden="true" class="shrink-0 {control}"></span>
 			{/if}
 			<button
 				type="button"

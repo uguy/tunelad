@@ -42,16 +42,6 @@ test('a member does not see the import', async ({ page }) => {
 	await open(page, ALICE);
 	await page.goto('/tunes');
 
-	await expect(page.getByRole('heading', { name: 'Tunes' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Tunes', exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: /Import tunes/ })).toHaveCount(0);
-});
-
-test('the thesession.org credit is on every page', async ({ page }) => {
-	await open(page, ALICE);
-	await page.goto('/tunes');
-
-	await expect(page.getByRole('link', { name: 'Data from thesession.org' })).toHaveAttribute(
-		'href',
-		'https://thesession.org'
-	);
 });

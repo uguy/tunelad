@@ -277,7 +277,7 @@ test('play all, then the next track', async ({ page }) => {
 	await loggedIn(page, [{ id: 'p1', name: 'Reels', tracks: [MOSSY_BANKS, KNEES_UP] }]);
 	await page.goto('/tracks/playlists/p1');
 
-	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await page.getByRole('main').getByRole('button', { name: 'Play', exact: true }).click();
 	await expect(page.getByTestId('player-title')).toHaveText('Mossy Banks');
 
 	await page.getByRole('button', { name: 'Next track' }).click();

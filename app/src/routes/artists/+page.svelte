@@ -6,9 +6,11 @@
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import InfiniteScroll from '#lib/ui/InfiniteScroll.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import { chip, chipOn, chipOff, pill, countLabel } from '#lib/ui/lists.js';
+	import { pageSearch } from '#lib/pageSearch.svelte.js';
 	import ArtistRow from './ArtistRow.svelte';
 
-	const chips: { id: ArtistChip; label: string }[] = [
+	const options: { id: ArtistChip; label: string }[] = [
 		{ id: 'all', label: 'All' },
 		{ id: 'band', label: 'Bands' },
 		{ id: 'musician', label: 'Musicians' },
@@ -44,6 +46,16 @@
 		timer = setTimeout(() => void artists.load(), TYPING_DELAY);
 	}
 
+	// The filter by name is the header's field
+	let searched = pageSearch.text;
+	$effect(() => {
+		if (pageSearch.text === searched) return;
+		searched = pageSearch.text;
+		artists.name = pageSearch.text;
+		typed();
+	});
+	onMount(() => () => (pageSearch.text = ''));
+
 	// A pending search must not fire after the visitor has left
 	$effect(() => () => clearTimeout(timer));
 
@@ -54,54 +66,42 @@
 	<title>Tune Lad - Artists</title>
 </svelte:head>
 
-<section class="mx-auto flex w-full max-w-6xl flex-col gap-6">
-	<PageHeader title="Artists" subtitle="Bands and musicians, and what is known about them." />
+<section class="flex w-full flex-col gap-4">
+	<PageHeader
+		title="Artists"
+		count={artists.list.status === 'ready' && count > 0
+			? countLabel(count, artists.list.hasMore, 'artist', 'artists')
+			: undefined}
+	/>
 
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<div role="group" aria-label="Show artists" class="flex flex-wrap gap-2">
-			{#each chips as chip (chip.id)}
+			{#each options as option (option.id)}
 				<button
 					type="button"
-					class="hit rounded-full px-4 text-sm font-medium transition-colors {artists.chip ===
-					chip.id
-						? 'bg-accent-soft text-accent-ink'
-						: 'bg-chip text-ink-muted hover:text-ink'}"
-					aria-pressed={artists.chip === chip.id}
+					class="{chip} {artists.chip === option.id ? chipOn : chipOff}"
+					aria-pressed={artists.chip === option.id}
 					onclick={() => {
-						artists.chip = chip.id;
+						artists.chip = option.id;
 						changed();
 					}}
 				>
-					{chip.label}
+					{option.label}
 				</button>
 			{/each}
 		</div>
 		<div role="search" class="flex w-full flex-wrap gap-2 sm:w-auto">
-			<label class="sr-only" for="artist-name-filter">Filter by name</label>
-			<input
-				id="artist-name-filter"
-				class="block min-w-0 flex-1 rounded-full border-line px-4 text-sm focus:border-accent focus:ring-accent sm:w-48 sm:flex-none"
-				type="search"
-				placeholder="Filter by name"
-				bind:value={artists.name}
-				oninput={typed}
-			/>
 			<label class="sr-only" for="artist-instrument-filter">Filter by instrument</label>
 			<input
 				id="artist-instrument-filter"
-				class="block min-w-0 flex-1 rounded-full border-line px-4 text-sm focus:border-accent focus:ring-accent sm:w-48 sm:flex-none"
+				class="{pill} block min-w-0 flex-1 sm:w-48 sm:flex-none"
 				type="search"
 				placeholder="Filter by instrument"
 				bind:value={artists.instrument}
 				oninput={typed}
 			/>
 			<label class="sr-only" for="artist-sort">Sort by</label>
-			<select
-				id="artist-sort"
-				class="rounded-full border-line px-4 text-sm focus:border-accent focus:ring-accent"
-				bind:value={artists.sort}
-				onchange={changed}
-			>
+			<select id="artist-sort" class={pill} bind:value={artists.sort} onchange={changed}>
 				{#each sorts as sort (sort.id)}
 					<option value={sort.id}>Sort: {sort.label}</option>
 				{/each}
@@ -124,6 +124,7 @@
 					type="button"
 					class="btn-quiet"
 					onclick={() => {
+						pageSearch.text = '';
 						artists.clearFilters();
 						changed();
 					}}

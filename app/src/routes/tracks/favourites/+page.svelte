@@ -8,6 +8,7 @@
 	import { Selection } from '#lib/selection.svelte.js';
 	import SelectionActions from '../component/SelectionActions.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import { countLabel } from '#lib/ui/lists.js';
 	import { favourites } from '#lib/favourites.svelte.js';
 	import { PagedList } from '#lib/paging.svelte.js';
 	import { session } from '#lib/session.svelte.js';
@@ -38,8 +39,13 @@
 	<title>Tune Lad - Favourites</title>
 </svelte:head>
 
-<section class="flex flex-col gap-6">
-	<PageHeader title="Favourites" subtitle="The tracks you marked, the latest first." />
+<section class="flex flex-col gap-4">
+	<PageHeader
+		title="Favourites"
+		count={session.account && list.status === 'ready' && shown.length > 0
+			? countLabel(shown.length, list.hasMore, 'track', 'tracks')
+			: undefined}
+	/>
 
 	{#if !session.loaded}
 		<!-- Who is logged in is not known yet -->

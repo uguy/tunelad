@@ -3,21 +3,22 @@
 
 	let {
 		title,
-		subtitle,
+		count,
 		actions
 	}: {
 		title: string;
-		subtitle?: string;
+		/** What the list holds, said small beside the title: "5 recordings". */
+		count?: string;
 		/** Controls at the end of the title row: a button or a link. */
 		actions?: Snippet;
 	} = $props();
 </script>
 
-<div class="flex flex-wrap items-end justify-between gap-4">
-	<div class="min-w-0">
+<div class="flex items-end justify-between gap-4">
+	<div class="flex min-w-0 flex-wrap items-baseline gap-x-3">
 		<h1 class="text-3xl font-bold tracking-tight text-balance">{title}</h1>
-		{#if subtitle}
-			<p class="mt-1 text-ink-muted">{subtitle}</p>
+		{#if count}
+			<p class="text-ink-muted" data-testid="page-count">{count}</p>
 		{/if}
 	</div>
 	{#if actions}

@@ -1,6 +1,9 @@
 <script lang="ts">
 	import TrackList from './component/TrackList.svelte';
-	import CollectionTabs from './component/CollectionTabs.svelte';
+	import Icon from '#lib/Icon.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import { chip, chipOn, chipOff, countLabel } from '#lib/ui/lists.js';
+	import { trackSearch } from '#lib/trackSearch.svelte.js';
 	import { player } from '#lib/player.svelte.js';
 	import { session } from '#lib/session.svelte.js';
 	import { live } from '#lib/live.svelte.js';
@@ -21,9 +24,9 @@
 
 	const trackService = new TrackService();
 	const selection = trackSelection;
-	let query = $state('');
-	// The search text of the tracks shown, which is not the text typed since: live updates reload with this one
-	let shownQuery = $state('');
+	// The search text of the tracks shown, which is not the text typed since: live updates reload with this one.
+	// It is typed in the header; a search made on another page is waiting here.
+	let shownQuery = $state(trackSearch.submitted);
 	// The review queue (tracks lacking an album or a set) replaces the search results while on
 	let reviewing = $state(false);
 	const list = new PagedList((after) =>
@@ -70,11 +73,36 @@
 		void list.reset();
 	}
 
-	function search() {
+	// The header's search field was submitted
+	let submissions = trackSearch.submissions;
+	$effect(() => {
+		if (trackSearch.submissions === submissions) return;
+		submissions = trackSearch.submissions;
 		selection.clear();
 		reviewing = false;
-		shownQuery = query;
+		shownQuery = trackSearch.submitted;
 		void list.reset();
+	});
+
+	function showAll() {
+		if (!reviewing) return;
+		selection.clear();
+		reviewing = false;
+		void list.reset();
+	}
+
+	function playAll() {
+		if (tracks.length) player.playFrom(tracks, 0);
+	}
+
+	/** Plays the tracks listed in a random order; the list itself keeps its order. */
+	function shuffle() {
+		const order = [...tracks];
+		for (let i = order.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			[order[i], order[j]] = [order[j], order[i]];
+		}
+		if (order.length) player.playFrom(order, 0);
 	}
 
 	// Other users' uploads, edits and deletions, and what was missed while the live connection was down: the pages
@@ -96,13 +124,12 @@
 	}
 
 	function clearSearch() {
-		query = '';
-		search();
+		trackSearch.clear();
 	}
 
 	function searchTag(tag: string) {
-		query = tag;
-		search();
+		trackSearch.text = tag;
+		trackSearch.submit();
 	}
 </script>
 
@@ -110,64 +137,22 @@
 	<title>Tune Lad - Tracks</title>
 </svelte:head>
 
-<section class="flex w-full flex-col gap-6">
-	<div class="flex flex-col gap-4">
-		<div class="flex items-center justify-between gap-4">
-			<h1 class="text-3xl font-bold tracking-tight">Tracks</h1>
-			<div class="shrink-0">
-				{#if session.account}
-					<a href={resolve('/tracks/upload')} class="btn-accent">Upload</a>
-				{:else}
-					<!-- Served by the server, not the SPA router: it lists the login providers -->
-					<a href="/login" rel="external" class="btn-quiet">Log in to upload</a>
-				{/if}
-			</div>
-		</div>
-		<div><CollectionTabs /></div>
-	</div>
-
-	<form
-		role="search"
-		onsubmit={(event) => {
-			event.preventDefault();
-			search();
-		}}
+<section class="flex w-full flex-col gap-4">
+	<PageHeader
+		title="Tracks"
+		count={list.status === 'ready' && tracks.length > 0
+			? countLabel(tracks.length, list.hasMore, 'recording', 'recordings')
+			: undefined}
 	>
-		<label for="search-input" class="sr-only">Search</label>
-		<div class="relative">
-			<div class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-4">
-				<svg
-					class="h-4 w-4 text-ink-muted"
-					aria-hidden="true"
-					xmlns="http://www.w3.org/2000/svg"
-					fill="none"
-					viewBox="0 0 24 24"
-				>
-					<path
-						stroke="currentColor"
-						stroke-linecap="round"
-						stroke-width="2"
-						d="m21 21-3.5-3.5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"
-					/>
-				</svg>
-			</div>
-			<input
-				id="search-input"
-				class="block w-full rounded-md border-line bg-surface py-2 ps-10 pe-24 text-sm placeholder:text-ink-muted focus:border-accent focus:ring-accent"
-				type="search"
-				placeholder="search for tracks ..."
-				bind:value={query}
-			/>
-			<button
-				id="search-track-btn"
-				aria-label="search-track-btn"
-				type="submit"
-				class="btn-quiet absolute end-1 top-1/2 -translate-y-1/2 rounded-md px-3 py-1 text-xs"
-			>
-				Search
-			</button>
-		</div>
-	</form>
+		{#snippet actions()}
+			{#if session.account}
+				<a href={resolve('/tracks/upload')} class="btn-quiet">Upload</a>
+			{:else}
+				<!-- Served by the server, not the SPA router: it lists the login providers -->
+				<a href="/login" rel="external" class="btn-quiet">Log in to upload</a>
+			{/if}
+		{/snippet}
+	</PageHeader>
 
 	<!-- The action bar takes the toolbar's place while Tracks are selected -->
 	{#if selection.count > 0}
@@ -177,19 +162,47 @@
 			{/snippet}
 		</SelectionBar>
 	{:else}
-		<div class="flex flex-wrap items-center justify-between gap-3">
+		<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 			<button
-				id="review-toggle"
 				type="button"
-				aria-pressed={reviewing}
-				class="hit rounded-full px-4 py-1.5 text-sm font-medium ring-1 ring-line transition-colors {reviewing
-					? 'bg-accent-strong text-on-accent'
-					: 'bg-surface text-ink hover:bg-accent-soft'}"
-				onclick={toggleReview}
+				class="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-sm transition-colors hover:bg-accent-strong disabled:opacity-50"
+				aria-label="Play the tracks"
+				disabled={tracks.length === 0}
+				onclick={playAll}
 			>
-				To review
+				<Icon name="play" class="h-6 w-6" />
 			</button>
-			<ViewSwitch />
+			<button type="button" class="btn-quiet" disabled={tracks.length === 0} onclick={shuffle}>
+				Shuffle
+			</button>
+			<div role="group" aria-label="Show" class="flex flex-wrap items-center gap-2">
+				<button
+					type="button"
+					aria-pressed={!reviewing}
+					class="{chip} {reviewing ? chipOff : chipOn}"
+					onclick={showAll}
+				>
+					All
+				</button>
+				<nav aria-label="collections" class="contents">
+					<a href={resolve('/tracks/favourites')} class="{chip} {chipOff} inline-flex items-center">
+						Favourites
+					</a>
+					<a href={resolve('/tracks/playlists')} class="{chip} {chipOff} inline-flex items-center">
+						Playlists
+					</a>
+				</nav>
+				<button
+					id="review-toggle"
+					type="button"
+					aria-pressed={reviewing}
+					class="{chip} {reviewing ? chipOn : chipOff}"
+					onclick={toggleReview}
+				>
+					To review
+				</button>
+			</div>
+			<div class="ms-auto"><ViewSwitch /></div>
 		</div>
 	{/if}
 
