@@ -142,9 +142,7 @@ class DefaultTrackService implements TrackService {
                 return Mono.error(new BadRequestException("The set has " + set.tunes().size() + " tunes: one performance each."));
             }
             inputs.forEach(PerformanceInput::validate);
-            track.setSetId(set.id());
-            track.setTuneSet(set);
-            track.setPerformances(performancesOf(set, inputs));
+            track.attachSet(set, performancesOf(set, inputs));
         }
 
         // Known up front, so the audio can be stored under the track's id before the track exists
@@ -220,11 +218,9 @@ class DefaultTrackService implements TrackService {
                     track.setAlbumPosition(position);
                     track.setArtist(album.getArtist());
                     track.setProvenance(Provenance.none());
-                    track.setPerformances(performancesListed(listed));
-                    set.ifPresent(found -> {
-                        track.setSetId(found.id());
-                        track.setTuneSet(found);
-                    });
+                    var listedPerformances = performancesListed(listed);
+                    set.ifPresentOrElse(found -> track.attachSet(found, listedPerformances),
+                            () -> track.setPerformances(listedPerformances));
                     return tracks.save(track)
                             .onErrorMap(org.springframework.dao.DuplicateKeyException.class, error ->
                                     new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
@@ -297,11 +293,9 @@ class DefaultTrackService implements TrackService {
                 .filter(track -> track.isCatalogue() && albumId.equals(track.getAlbumId()) && track.getPerformances().isEmpty())
                 .flatMap(track -> resolvedSet(by, listed).map(java.util.Optional::of).defaultIfEmpty(java.util.Optional.empty())
                         .flatMap(set -> {
-                            track.setPerformances(performancesListed(listed));
-                            set.ifPresent(found -> {
-                                track.setSetId(found.id());
-                                track.setTuneSet(found);
-                            });
+                            var listedPerformances = performancesListed(listed);
+                            set.ifPresentOrElse(found -> track.attachSet(found, listedPerformances),
+                                    () -> track.setPerformances(listedPerformances));
                             return tracks.save(track);
                         }))
                 .map(trackMapper::toDto)
@@ -451,9 +445,7 @@ class DefaultTrackService implements TrackService {
                             var performances = performancesOf(set, defaults(set.tunes().size())).stream()
                                     .map(p -> p.proposed(command.startOffsets().get(p.position() - 1)))
                                     .toList();
-                            track.setSetId(set.id());
-                            track.setTuneSet(set);
-                            track.setPerformances(new java.util.ArrayList<>(performances));
+                            track.attachSet(set, new java.util.ArrayList<>(performances));
                             return tracks.save(track);
                         }))
                 .map(trackMapper::toDto)

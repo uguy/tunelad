@@ -107,6 +107,13 @@ public class Track {
     @Transient
     private Provenance provenance = Provenance.none();
 
+    /** The Set, its id and the Performances of its Tunes go together: a Performance names a position of the Set. */
+    public void attachSet(SetDTO set, List<Performance> performances) {
+        this.setId = set.id();
+        this.tuneSet = set;
+        this.performances = performances;
+    }
+
     /** Only its owner, or an administrator, may edit or delete a track. */
     public boolean isChangeableBy(AccountRef account) {
         return account.admin() || (owner != null && owner.id().equals(account.id()));

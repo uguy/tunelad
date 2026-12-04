@@ -9,13 +9,13 @@
 - [x] 2.1 Write `ProvenanceTest` first: declare, `isDeclared`, `all()`, `none()`, `toColumn` / `fromColumn` round trip, an unknown stored name ignored; verify it fails to compile, then passes after 2.2
 - [x] 2.2 Add `TextField` and `Provenance` in `track/internal`
 - [x] 2.3 Replace `providedTextFields` on `Track` by `Provenance`; update `DbTracks` (load at `:418`, save at `:175-205` and `:350-358`), `TrackBatchService:59-62`, `TrackMapper` if it reads the list, and every use in `DefaultTrackService` (`providedTextFields(command)`, `execute(UpdateTrackCommand)`, `attach`, `hintApplies`, `execute(ApplyTags)`); verify `./mvnw -o verify -pl server -DskipFrontend -Dtest=NoSuch -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=ProvenanceIT,ArtistDetailsMigrationIT,TrackArtistBatchIT,AttachAudioIT,TrackApiIT -Dfailsafe.failIfNoSpecifiedTests=false` passes
-- [ ] 2.4 Commit `refactor(track): type the provenance of a track's text fields` (with the `GLOSSARY.md` Provenance edit)
+- [x] 2.4 Commit `refactor(track): type the provenance of a track's text fields` (with the `GLOSSARY.md` Provenance edit)
 
 ## 3. Set attachment
 
-- [ ] 3.1 Write `TrackAttachSetTest` first: `attachSet` sets the Set id, the Set and the Performances together; verify it fails, then passes after 3.2
-- [ ] 3.2 Add `Track.attachSet(set, performances)` and call it from `store`, `addCatalogue`, `giveTunes` and `execute(AttachSet)`; verify `-Dit.test=TrackPerformancesIT,CatalogueFillCommandsIT,PerformanceIdentificationIT,TrackApiIT` passes
-- [ ] 3.3 Commit `refactor(track): attach a set to a track in one place`
+- [x] 3.1 Write `TrackAttachSetTest` first: `attachSet` sets the Set id, the Set and the Performances together; verify it fails, then passes after 3.2
+- [x] 3.2 Add `Track.attachSet(set, performances)` and call it from `store`, `addCatalogue`, `giveTunes` and `execute(AttachSet)`; verify `-Dit.test=TrackPerformancesIT,CatalogueFillCommandsIT,PerformanceIdentificationIT,TrackApiIT` passes
+- [x] 3.3 Commit `refactor(track): attach a set to a track in one place`
 
 ## 4. TitleMatch
 
