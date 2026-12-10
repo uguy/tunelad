@@ -1,0 +1,6 @@
+root = Stack([title, card])
+rows = Query("top_artists", {}, [])
+title = Heading("Artists by Tracks", 1)
+card = Card("Tracks per Artist", [chart, table], "The Artists with the most Tracks.")
+chart = Chart("bar", rows.Artist, [{name: "Tracks", values: rows.Tracks}])
+table = Table(["Artist", "Tracks"], @Each(rows, "r", [r.Artist, r.Tracks]), "", @Each(rows, "r", r.href))

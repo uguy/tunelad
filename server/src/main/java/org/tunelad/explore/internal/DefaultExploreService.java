@@ -13,7 +13,6 @@ import reactor.core.publisher.Mono;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -30,20 +29,8 @@ class DefaultExploreService implements ExploreService {
 
 	@Override
 	public Mono<DashboardDTO> dashboard(AccountRef account, String id) {
-		return Mono.justOrEmpty(Dashboards.find(id)).flatMap(definition ->
-				Flux.fromIterable(definition.queries().entrySet())
-						.flatMap(entry -> registry.run(account, entry.getValue().query(), entry.getValue().args())
-								.map(result -> Map.entry(entry.getKey(), result)))
-						.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue))
-						.map(results -> {
-							// A fixed Dashboard that fails its own validation is a bug, not a bad request
-							var columns = new LinkedHashMap<String, java.util.List<String>>();
-							results.forEach((name, result) -> columns.put(name, result.columns()));
-							var errors = LayoutValidator.validate(definition.layout(), columns);
-							if (!errors.isEmpty()) throw new IllegalStateException("Dashboard " + id + " is invalid: " + errors);
-							return new DashboardDTO(definition.id(), definition.title(), definition.description(),
-									LayoutResolver.resolve(definition.layout(), results));
-						}));
+		return Mono.justOrEmpty(Dashboards.find(id))
+				.map(d -> new DashboardDTO(d.id(), d.title(), d.description(), d.program()));
 	}
 
 	@Override

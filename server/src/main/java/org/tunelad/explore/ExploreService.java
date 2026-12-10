@@ -13,10 +13,7 @@ public interface ExploreService {
 	/** The Dashboards, in a stable order. */
 	Flux<DashboardSummary> dashboards();
 
-	/**
-	 * The Dashboard with this id, its layout resolved with the figures it shows; empty when there is none. The Account is
-	 * the one whose private lists a figure could count: no Dashboard does yet.
-	 */
+	/** The Dashboard with this id, with its program; empty when there is none. */
 	Mono<DashboardDTO> dashboard(AccountRef account, String id);
 
 	/**

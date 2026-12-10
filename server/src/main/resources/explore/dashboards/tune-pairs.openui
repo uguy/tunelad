@@ -1,0 +1,5 @@
+root = Stack([title, intro, table])
+rows = Query("tune_pairs", {}, [])
+title = Heading("Tunes played together", 1)
+intro = Text("Pairs of Tunes played one right after the other, counted once per Set.")
+table = Table(["First tune", "Second tune", "Sets"], @Each(rows, "r", [r["First tune"], r["Second tune"], r.Sets]), "", @Each(rows, "r", r.href))

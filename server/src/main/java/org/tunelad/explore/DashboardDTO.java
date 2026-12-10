@@ -2,6 +2,7 @@ package org.tunelad.explore;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** A Dashboard with its layout, whose figures are already in it. */
-@Schema(description = "A dashboard: a tree of components with the data they show")
-public record DashboardDTO(String id, String title, String description, LayoutNode layout) {}
+/** A Dashboard with its program; the browser runs the queries the program names. */
+@Schema(description = "A dashboard: an OpenUI Lang program whose figures come from Query calls to the queries endpoint")
+public record DashboardDTO(String id, String title, String description,
+		@Schema(description = "OpenUI Lang source text, written in the fixed component library") String program) {}

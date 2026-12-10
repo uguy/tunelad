@@ -1,0 +1,6 @@
+root = Stack([title, card])
+rows = Query("keys", {}, [])
+title = Heading("Keys", 1)
+card = Card("Tunes per key", [chart, table], "The usual keys of the Tunes.")
+chart = Chart("bar", rows.Key, [{name: "Tunes", values: rows.Tunes}])
+table = Table(["Key", "Tunes"], @Each(rows, "r", [r.Key, r.Tunes]))

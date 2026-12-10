@@ -1,0 +1,6 @@
+root = Stack([title, card])
+rows = Query("dance_types", {}, [])
+title = Heading("Dance types", 1)
+card = Card("Tunes per Dance type", [chart, table], "How many Tunes there are of each Dance type.")
+chart = Chart("bar", @Each(rows, "r", r["Dance type"]), [{name: "Tunes", values: rows.Tunes}])
+table = Table(["Dance type", "Tunes"], @Each(rows, "r", [r["Dance type"], r.Tunes]))

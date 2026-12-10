@@ -50,8 +50,8 @@ public class ExploreController {
 
 	@GetMapping(value = "api/explore/dashboards/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
 	@Operation(summary = "Read a dashboard",
-			description = "The layout of the dashboard, a tree of components, with the figures it shows already in it; "
-					+ "ranked lists have at most 50 rows and rows for a tune or an artist carry the UI path to link to.",
+			description = "The dashboard with its program, in OpenUI Lang; the browser runs the queries the program names "
+					+ "through the queries endpoint, so the figures are not in it.",
 			security = @SecurityRequirement(name = "bearerAuth"))
 	@ApiResponse(responseCode = "200", description = "The dashboard")
 	@ApiResponse(responseCode = "401", description = "Not authenticated", content = @Content)

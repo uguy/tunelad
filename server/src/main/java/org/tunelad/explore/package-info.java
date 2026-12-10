@@ -1,6 +1,6 @@
 /**
- * Explore: read-only Dashboards over the statistics that Tunes, Sets and Tracks publish, each a layout of components
- * together with the figures it shows.
+ * Explore: read-only Dashboards over the statistics that Tunes, Sets and Tracks publish, each an OpenUI Lang program whose
+ * figures the browser fetches from the queries.
  */
 @org.springframework.modulith.ApplicationModule(
 		allowedDependencies = { "infrastructure", "account", "tune", "set", "track" }
