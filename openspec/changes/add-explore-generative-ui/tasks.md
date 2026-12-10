@@ -13,9 +13,9 @@
 
 ## 3. `explore` module: tools and Dashboards, no model (specs: dashboards)
 
-- [ ] 3.1 Create the `explore` module (`package-info.java` with the allowed dependencies of design D1), the `ExploreQuery` registry with typed arguments and `QueryResult`, and unit tests for argument validation and the 50-row cap with the outbound ports mocked; verify `./mvnw -o verify -pl server -DskipFrontend -Dtest='Explore*Test'` passes
-- [ ] 3.2 Implement the six Dashboards as fixed layouts over the registry, plus the layout tree types and the whole-tree validator (known components and props, refs resolved, text length); unit-test valid and malformed trees; verify the tests pass
-- [ ] 3.3 Add `GET /api/explore/dashboards` and `/{id}` with the feature flag (404 when off), authentication, and the OpenAPI update; add an `*IT` covering the flag, 401, the Dance type and pair scenarios, 404 for an unknown id, and that no private list is exposed; verify the IT passes and the OpenAPI description lists the resources. Commit as `feat(explore): serve statistics dashboards`
+- [x] 3.1 Create the `explore` module (`package-info.java` with the allowed dependencies of design D1), the `ExploreQuery` registry with typed arguments and `QueryResult`, and unit tests for argument validation and the 50-row cap with the outbound ports mocked; verify `./mvnw -o verify -pl server -DskipFrontend -Dtest='Explore*Test'` passes
+- [x] 3.2 Implement the six Dashboards as fixed layouts over the registry, plus the layout tree types and the whole-tree validator (known components and props, refs resolved, text length); unit-test valid and malformed trees; verify the tests pass
+- [x] 3.3 Add `GET /api/explore/dashboards` and `/{id}` with the feature flag (404 when off), authentication, and the OpenAPI update; add an `*IT` covering the flag, 401, the Dance type and pair scenarios, 404 for an unknown id, and that no private list is exposed; verify the IT passes and the OpenAPI description lists the resources. Commit as `feat(explore): serve statistics dashboards`
 
 ## 4. Frontend Dashboards (specs: dashboards, Explore page)
 
