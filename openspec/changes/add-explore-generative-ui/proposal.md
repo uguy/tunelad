@@ -39,6 +39,7 @@ Accounts can browse Tunes, Sets and Tracks one list at a time, but nothing answe
 
 ## Out of scope
 
+- A "Sets from my Repertoire" query: the Repertoire is defined in the glossary but not stored by any module yet.
 - Writing data: tools are read-only; the assistant cannot create or edit Sets, Tracks or Tunes.
 - Free-form SQL or any direct database access by the model.
 - Comments and private lists of other Accounts as tool inputs (Playlists and Favourites only for the calling Account).

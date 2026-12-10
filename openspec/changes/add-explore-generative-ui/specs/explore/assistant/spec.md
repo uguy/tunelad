@@ -99,7 +99,7 @@ The system SHALL run at most a configured number of Questions at once and queue 
 - **THEN** the Question is run again by another instance, or fails with a message, and never stays `answering` for good
 
 ### Requirement: Repeated Questions are answered from a cache
-The system SHALL answer a Question whose normalised text (trimmed, lower-cased, single spaces) was answered before, and whose underlying data has not changed since, from the stored answer without calling the model. A change to Tunes, Sets or Tracks SHALL make stored answers stale. A cached answer SHALL be the same for every Account only when it used no Account-specific query.
+The system SHALL answer a Question whose normalised text (trimmed, lower-cased, single spaces) was answered before, and whose underlying data has not changed since, from the stored answer without calling the model. A change to Tunes, Sets or Tracks SHALL make stored answers stale.
 
 #### Scenario: Same Question twice
 - **GIVEN** an answered Question and no data change since
@@ -110,11 +110,6 @@ The system SHALL answer a Question whose normalised text (trimmed, lower-cased, 
 - **GIVEN** an answered Question
 - **WHEN** a Set is created, through any instance, and the Question is asked again
 - **THEN** the model is called again
-
-#### Scenario: Account-specific answer
-- **GIVEN** a Question about "my Repertoire" was answered for Account A
-- **WHEN** Account B asks it
-- **THEN** it is not served from Account A's answer
 
 ### Requirement: Shared store unavailable
 The system SHALL answer `POST /api/explore/questions` with 503 while the shared store that holds Questions, the queue and the cache is unreachable, and SHALL end a Question already running as `failed` with a message. The Dashboards SHALL stay available.

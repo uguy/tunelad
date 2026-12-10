@@ -16,7 +16,7 @@ import java.util.UUID;
 @Component
 class Tunes {
 
-	private static final String COLUMNS = "id, name, aliases, author, dance_type, usual_key, source_id, reference_abc";
+	static final String COLUMNS = "id, name, aliases, author, dance_type, usual_key, source_id, reference_abc";
 
 	private final DatabaseClient client;
 
@@ -140,7 +140,7 @@ class Tunes {
 	/** A Tune and the cursor that comes right after it. */
 	record Positioned(TuneDTO tune, TuneCursor cursor) {}
 
-	private static TuneDTO map(Readable row) {
+	static TuneDTO map(Readable row) {
 		var aliases = row.get("aliases", String[].class);
 		return new TuneDTO(row.get("id", String.class), row.get("name", String.class),
 				aliases == null ? List.of() : new ArrayList<>(List.of(aliases)),

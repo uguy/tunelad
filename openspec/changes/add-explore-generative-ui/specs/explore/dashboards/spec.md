@@ -51,7 +51,7 @@ The system SHALL cap every ranked list in a Dashboard at 50 rows. Each row that 
 - **THEN** at most 50 rows are returned, most played first
 
 ### Requirement: Dashboards respect what an Account may see
-The system SHALL compute Dashboards only from data that every Account may see (Tunes, Sets, Tracks, Artists, Repertoires). A figure about the calling Account's own Playlists or Favourites SHALL count only that Account's. No Dashboard SHALL expose Comments or another Account's private lists.
+The system SHALL compute Dashboards only from data that every Account may see (Tunes, Sets, Tracks, Artists). A figure about the calling Account's own Playlists or Favourites SHALL count only that Account's. No Dashboard SHALL expose Comments or another Account's private lists.
 
 #### Scenario: Another Account's Favourites
 - **GIVEN** Account A has marked Tracks as Favourites
