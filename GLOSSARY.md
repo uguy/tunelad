@@ -109,6 +109,16 @@ _Avoid_: Incomplete track, broken track
 **Live update**:
 A notice to a connected browser that something it displays (a Track, Tune, Set, Performance, Favourite, Playlist or Comment) has changed.
 
+### Exploring
+
+**Dashboard**:
+A fixed statistics view of the catalogue, such as the Dance type distribution or the Tunes most often played together in Sets. Computed by the system from the catalogue and the same for every Account, apart from figures about the Account's own lists. It needs no model.
+_Avoid_: Report, chart page
+
+**Question**:
+A free-text request an Account makes on the Explore page, answered with a layout composed by a model from the same queries as the Dashboards. It belongs to the Account that asked it, is answered in the background (it may wait in a queue), can be cancelled, and is never kept beyond a short while. Every figure in its answer comes from a query the system ran, never from text the model wrote.
+_Avoid_: Prompt, chat, search
+
 ## Relationships
 
 - A **Track** is a recording of one **Set** and contains one **Performance** per Tune of that Set, in order.
