@@ -3,8 +3,10 @@ package org.tunelad.infrastructure.web.config;
 import org.tunelad.infrastructure.BadRequestException;
 import org.tunelad.infrastructure.ForbiddenException;
 import org.tunelad.infrastructure.NotFoundException;
+import org.tunelad.infrastructure.TooManyRequestsException;
 
 import org.springframework.core.io.buffer.DataBufferLimitException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -33,6 +35,12 @@ public class ExceptionTranslator {
 	@ExceptionHandler({ org.springframework.dao.DuplicateKeyException.class })
 	public final ResponseEntity handleConflict() {
 		return ResponseEntity.status(HttpStatus.CONFLICT).build();
+	}
+
+	@ExceptionHandler({ TooManyRequestsException.class })
+	public final ResponseEntity handleTooManyRequests(TooManyRequestsException e) {
+		return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+				.header(HttpHeaders.RETRY_AFTER, Long.toString(e.retryAfterSeconds())).build();
 	}
 
 	@ExceptionHandler({ ForbiddenException.class })

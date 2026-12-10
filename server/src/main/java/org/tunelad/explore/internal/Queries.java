@@ -30,6 +30,12 @@ final class Queries {
 	private Queries() {
 	}
 
+	/** Every query, in the order tools.json lists them. */
+	static List<ExploreQuery> all(TuneStatistics tunes, SetStatistics sets, TrackStatistics tracks, TuneCatalog catalog) {
+		return List.of(danceTypes(tunes), topTunes(sets, catalog), tunePairs(sets, catalog), topArtists(tracks),
+				tracksOverTime(tracks), keys(tunes));
+	}
+
 	private record Simple(String name, List<String> columns, List<Arg> arguments, Runner runner) implements ExploreQuery {
 
 		@Override

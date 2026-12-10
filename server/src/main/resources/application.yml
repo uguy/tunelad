@@ -152,6 +152,12 @@ tunelad:
   explore:
     # Whether the statistics dashboards exist: /api/explore answers 404 when off
     enabled: false
+    # Per-account limit on /api/explore/queries: a burst of `capacity`, then `refill-tokens` more every `refill-period`.
+    # The queries stay available when the shared store is down.
+    # query-rate-limit:
+    #   capacity: 120
+    #   refill-tokens: 60
+    #   refill-period: 1m
   enrichment:
     # What a Track lacks (an Album's release date and cover, an Artist's kind and members) is asked of these sources, in
     # this order: the first to answer for a value wins, nothing is merged. A source that fails or is slower than the

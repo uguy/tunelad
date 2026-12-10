@@ -22,6 +22,7 @@ class ExploreFlagTest {
 			.withBean(SetStatistics.class, () -> mock(SetStatistics.class))
 			.withBean(TrackStatistics.class, () -> mock(TrackStatistics.class))
 			.withBean(TuneCatalog.class, () -> mock(TuneCatalog.class))
+			.withBean(org.tunelad.infrastructure.RateLimits.class, () -> mock(org.tunelad.infrastructure.RateLimits.class))
 			.withBean(CurrentAccount.class, () -> mock(CurrentAccount.class));
 
 	@Test

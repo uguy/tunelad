@@ -1,7 +1,7 @@
 package org.tunelad.explore.internal;
 
 import org.tunelad.account.AccountRef;
-import org.tunelad.infrastructure.BadRequestException;
+import org.tunelad.infrastructure.NotFoundException;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
@@ -18,7 +18,7 @@ public class QueryRegistry {
 		this.queries = queries.stream().collect(Collectors.toUnmodifiableMap(ExploreQuery::name, Function.identity()));
 	}
 
-	/** The columns the query answers with, or a 400 for an unknown query. */
+	/** The columns the query answers with, or a 404 for an unknown query. */
 	public List<String> columns(String name) {
 		return find(name).columns();
 	}
@@ -26,6 +26,11 @@ public class QueryRegistry {
 	/** The arguments the query declares. */
 	public List<Arg> arguments(String name) {
 		return find(name).arguments();
+	}
+
+	/** Parses the raw query parameters against the declaration, then runs the query. */
+	public Mono<QueryResult> runRaw(AccountRef account, String name, Map<String, String> parameters) {
+		return Mono.defer(() -> run(account, name, Arg.parse(find(name).arguments(), parameters)));
 	}
 
 	/** Validates the arguments, then runs the query. */
@@ -39,7 +44,7 @@ public class QueryRegistry {
 
 	private ExploreQuery find(String name) {
 		var query = queries.get(name);
-		if (query == null) throw new BadRequestException("Unknown query " + name);
+		if (query == null) throw new NotFoundException("Unknown query " + name);
 		return query;
 	}
 }

@@ -11,6 +11,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -20,6 +21,7 @@ import java.util.stream.Collectors;
 class DefaultExploreService implements ExploreService {
 
 	private final QueryRegistry registry;
+	private final QueryLimiter limiter;
 
 	@Override
 	public Flux<DashboardSummary> dashboards() {
@@ -42,5 +44,19 @@ class DefaultExploreService implements ExploreService {
 							return new DashboardDTO(definition.id(), definition.title(), definition.description(),
 									LayoutResolver.resolve(definition.layout(), results));
 						}));
+	}
+
+	@Override
+	public Mono<List<Map<String, Object>>> query(AccountRef account, String name, Map<String, String> parameters) {
+		return limiter.check(account).then(registry.runRaw(account, name, parameters)).map(DefaultExploreService::objects);
+	}
+
+	private static List<Map<String, Object>> objects(QueryResult result) {
+		return result.rows().stream().map(row -> {
+			var object = new LinkedHashMap<String, Object>();
+			for (var i = 0; i < result.columns().size(); i++) object.put(result.columns().get(i), row.cells().get(i));
+			row.href().ifPresent(href -> object.put("href", href));
+			return (Map<String, Object>) object;
+		}).toList();
 	}
 }

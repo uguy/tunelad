@@ -32,18 +32,16 @@ class ExploreQueryRegistryTest {
 	private final SetStatistics sets = mock(SetStatistics.class);
 	private final TrackStatistics tracks = mock(TrackStatistics.class);
 	private final TuneCatalog catalog = mock(TuneCatalog.class);
-	private final QueryRegistry registry = new QueryRegistry(List.of(Queries.danceTypes(tunes), Queries.keys(tunes),
-			Queries.topTunes(sets, catalog), Queries.tunePairs(sets, catalog), Queries.topArtists(tracks),
-			Queries.tracksOverTime(tracks)));
+	private final QueryRegistry registry = new QueryRegistry(Queries.all(tunes, sets, tracks, catalog));
 
 	private static TuneDTO tune(String id, String name) {
 		return new TuneDTO(id, name, List.of(), null, DanceType.REEL, null, null, null);
 	}
 
 	@Test
-	void rejects_an_unknown_query() {
+	void an_unknown_query_is_not_found() {
 		assertThatThrownBy(() -> registry.run(ACCOUNT, "drop_tables", Map.of()).block())
-				.isInstanceOf(BadRequestException.class).hasMessageContaining("drop_tables");
+				.isInstanceOf(org.tunelad.infrastructure.NotFoundException.class).hasMessageContaining("drop_tables");
 	}
 
 	@Test
@@ -138,5 +136,28 @@ class ExploreQueryRegistryTest {
 				.mapToObj(i -> new org.tunelad.tune.DanceTypeCount(DanceType.JIG, i))));
 
 		assertThat(registry.run(ACCOUNT, "dance_types", Map.of()).block().rows()).hasSize(50);
+	}
+
+	@Test
+	void raw_parameters_are_read_as_declared_types() {
+		when(sets.mostPlayedTunes(3)).thenReturn(Flux.empty());
+		when(catalog.findAllById(anyCollection())).thenReturn(Flux.empty());
+		when(tunes.keysDistribution(DanceType.JIG)).thenReturn(Flux.empty());
+
+		registry.runRaw(ACCOUNT, "top_tunes", Map.of("limit", "3")).block();
+		registry.runRaw(ACCOUNT, "keys", Map.of("danceType", "jig")).block();
+
+		verify(sets).mostPlayedTunes(3);
+		verify(tunes).keysDistribution(DanceType.JIG);
+	}
+
+	@Test
+	void raw_parameters_that_do_not_parse_or_fit_are_refused() {
+		for (var bad : List.<Map<String, String>>of(Map.of("limit", "ten"), Map.of("limit", "1000"), Map.of("limit", "0"),
+				Map.of("limit", "2.5"), Map.of("colour", "red"))) {
+			assertThatThrownBy(() -> registry.runRaw(ACCOUNT, "top_tunes", bad).block()).isInstanceOf(BadRequestException.class);
+		}
+		assertThatThrownBy(() -> registry.runRaw(ACCOUNT, "keys", Map.of("danceType", "foxtrot")).block())
+				.isInstanceOf(BadRequestException.class);
 	}
 }

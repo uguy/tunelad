@@ -16,6 +16,11 @@ public record Arg(String name, int min, int max, List<String> choices) {
 		return new Arg(name, 0, 0, choices);
 	}
 
+	/** The type name tools.json uses for this argument. */
+	public String type() {
+		return isInteger() ? "int" : "choice";
+	}
+
 	private boolean isInteger() {
 		return choices.isEmpty();
 	}
@@ -38,6 +43,29 @@ public record Arg(String name, int min, int max, List<String> choices) {
 					.orElseThrow(() -> new BadRequestException("Unknown argument " + entry.getKey()))
 					.check(entry.getValue());
 		}
+	}
+
+	/**
+	 * Reads the raw query parameters into the declared types; what is not declared or does not parse is a 400, and the
+	 * bounds are left to {@link #validate}.
+	 */
+	public static Map<String, Object> parse(List<Arg> declared, Map<String, String> raw) {
+		var parsed = new java.util.LinkedHashMap<String, Object>();
+		for (var entry : raw.entrySet()) {
+			var arg = declared.stream().filter(a -> a.name.equals(entry.getKey())).findFirst()
+					.orElseThrow(() -> new BadRequestException("Unknown argument " + entry.getKey()));
+			if (!arg.isInteger()) {
+				parsed.put(arg.name, entry.getValue());
+				continue;
+			}
+			try {
+				parsed.put(arg.name, Integer.valueOf(entry.getValue()));
+			} catch (NumberFormatException e) {
+				throw new BadRequestException("Argument " + arg.name + " must be an integer from " + arg.min + " to " + arg.max);
+			}
+		}
+		validate(declared, parsed);
+		return parsed;
 	}
 
 	static int number(Map<String, Object> args, String name, int fallback) {

@@ -1,0 +1,75 @@
+[
+  {
+    "name": "dance_types",
+    "description": "How many Tunes there are of each dance type (jig, reel, ...), most numerous first, at most 50 rows. Takes no argument.",
+    "arguments": [],
+    "columns": [
+      { "name": "Dance type", "type": "string" },
+      { "name": "Tunes", "type": "number" }
+    ],
+    "linkable": false
+  },
+  {
+    "name": "top_tunes",
+    "description": "The Tunes that appear in the most Sets, most often played first, at most 50 rows. The limit argument asks for fewer rows; left out, it is 50.",
+    "arguments": [
+      { "name": "limit", "type": "int", "min": 1, "max": 50, "default": 50 }
+    ],
+    "columns": [
+      { "name": "Tune", "type": "string" },
+      { "name": "Sets", "type": "number" }
+    ],
+    "linkable": true
+  },
+  {
+    "name": "tune_pairs",
+    "description": "The pairs of Tunes that follow each other in the most Sets, most frequent pair first, at most 50 rows. The link of a row leads to the first Tune. The limit argument asks for fewer rows; left out, it is 50.",
+    "arguments": [
+      { "name": "limit", "type": "int", "min": 1, "max": 50, "default": 50 }
+    ],
+    "columns": [
+      { "name": "First tune", "type": "string" },
+      { "name": "Second tune", "type": "string" },
+      { "name": "Sets", "type": "number" }
+    ],
+    "linkable": true
+  },
+  {
+    "name": "top_artists",
+    "description": "The Artists with the most Tracks, most Tracks first, at most 50 rows. The limit argument asks for fewer rows; left out, it is 50.",
+    "arguments": [
+      { "name": "limit", "type": "int", "min": 1, "max": 50, "default": 50 }
+    ],
+    "columns": [
+      { "name": "Artist", "type": "string" },
+      { "name": "Tracks", "type": "number" }
+    ],
+    "linkable": true
+  },
+  {
+    "name": "tracks_over_time",
+    "description": "How many Tracks were added each month, oldest month first, the latest 50 months at most. Takes no argument.",
+    "arguments": [],
+    "columns": [
+      { "name": "Month", "type": "string" },
+      { "name": "Tracks", "type": "number" }
+    ],
+    "linkable": false
+  },
+  {
+    "name": "keys",
+    "description": "How many Tunes there are in each musical key, most numerous first, at most 50 rows. The danceType argument restricts the count to one dance type; left out, all Tunes count.",
+    "arguments": [
+      {
+        "name": "danceType",
+        "type": "choice",
+        "choices": ["jig", "reel", "hornpipe", "slide", "polka", "slip jig", "waltz", "barndance", "strathspey", "march", "mazurka", "three-two"]
+      }
+    ],
+    "columns": [
+      { "name": "Key", "type": "string" },
+      { "name": "Tunes", "type": "number" }
+    ],
+    "linkable": false
+  }
+]
