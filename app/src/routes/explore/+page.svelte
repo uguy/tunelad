@@ -5,6 +5,9 @@
 	import { explore, type Dashboard, type DashboardSummary } from '#lib/explore.svelte.js';
 	import { library } from '#lib/explore/openui/library.js';
 	import { Renderer, type OpenUIError } from '@openuidev/svelte-lang';
+	import { assistant } from '#lib/assistant.svelte.js';
+	import Answer from '#lib/explore/Answer.svelte';
+	import QuestionBox from '#lib/explore/QuestionBox.svelte';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -36,7 +39,7 @@
 		problems = errors;
 	}
 
-	// The assistant UI wires the follow-up Button later: a Dashboard has no assistant, so every action is ignored.
+	// A Dashboard has no assistant, so every action of its program is ignored.
 	function onAction() {}
 
 	async function loadList() {
@@ -89,6 +92,23 @@
 		})
 	);
 
+	const examples = [
+		'Which Dance type has the most Tunes?',
+		'Which Artists have the most Tracks?',
+		'What is a slip jig?'
+	];
+	let question = $state('');
+
+	function ask(text: string) {
+		question = text;
+		void assistant.ask(text);
+	}
+
+	onMount(() => {
+		void assistant.probe();
+		return () => assistant.clear();
+	});
+
 	const href = (id: string) => `${resolve('/explore')}?d=${encodeURIComponent(id)}`;
 </script>
 
@@ -98,6 +118,13 @@
 
 <section class="flex w-full flex-col gap-6">
 	<PageHeader title="Explore" />
+
+	{#if assistant.available}
+		<QuestionBox busy={assistant.busy} bind:value={question} {examples} onAsk={ask} />
+		{#if assistant.phase !== 'idle'}
+			<Answer {assistant} {toolProvider} onFollowUp={ask} />
+		{/if}
+	{/if}
 
 	{#if listStatus === 'error'}
 		<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
