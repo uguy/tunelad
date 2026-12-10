@@ -41,8 +41,12 @@ The system SHALL send the model only fixed instructions and the Account's Questi
 - **WHEN** an Account asks a Question
 - **THEN** the request to the model contains the instructions and the Question text and nothing from the catalogue
 
-### Requirement: Questions that match no query
-The system's instructions to the model SHALL tell it to answer with a short text saying what can be explored when no query fits the Question, and never to write figures itself.
+### Requirement: Plain text when text is faster
+The system's instructions to the model SHALL tell it to answer with a short plain text, and no query, chart or table, when a text answers the Question as well as or sooner than an interface: a definition or explanation, a Question that needs no figures, or a Question that no query fits (the text then says what can be explored). The model SHALL never write a figure, Tune or Artist itself.
+
+#### Scenario: Question that needs no figures
+- **WHEN** an Account asks "What is a slip jig?"
+- **THEN** the answer is a short text with follow-up buttons and no query
 
 #### Scenario: Vague Question
 - **WHEN** an Account asks "Compare jigs and reels"
