@@ -116,7 +116,7 @@ A fixed statistics view of the catalogue, such as the Dance type distribution or
 _Avoid_: Report, chart page
 
 **Question**:
-A free-text request an Account makes on the Explore page, answered with a layout composed by a model from the same queries as the Dashboards. It belongs to the Account that asked it, is answered in the background (it may wait in a queue), can be cancelled, and is never kept beyond a short while. Every figure in its answer comes from a query the system ran, never from text the model wrote.
+A free-text request an Account makes on the Explore page, answered with an OpenUI Lang program written by a model, which names queries the browser then runs: the same queries as the Dashboards. The model never receives query results. It belongs to the Account that asked it, is answered in the background (it may wait in a queue), can be cancelled, and is never kept beyond a short while. Every figure in its answer comes from a query the system ran, never from text the model wrote.
 _Avoid_: Prompt, chat, search
 
 ## Relationships

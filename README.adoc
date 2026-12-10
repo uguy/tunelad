@@ -70,6 +70,7 @@ Highlights:
 * "Search the net" on an album, artist, tune or track, which fills what is missing from MusicBrainz, thesession.org, irishtune.info and Wikipedia, and also runs when something is added; a directory import sets the artist and album per batch or per folder
 * Tunes, sets and thesession.org imports
 * Automatic identification of the tunes in a recording, and a review queue of the tracks the import could not complete
+* An Explore page with statistics Dashboards, and an opt-in assistant that answers a Question in words with a generated view, using a local model that never sees the catalogue
 * Favourites, playlists, comments, live updates, light and dark themes
 
 The full list is in link:FEATURES.adoc[FEATURES]. The designed screens for the lists, albums, artists, import and player are in link:docs/images/redesign/README.md[the redesign boards].
@@ -84,6 +85,32 @@ To run the application itself in containers, behind Traefik on http://tunelad.lo
 The application is available at http://localhost:8080. The page theme follows the operating system unless the switch in the header says otherwise:
 
 image::./docs/images/track-list-dark.png[Track list, dark theme]
+
+== Configuration
+
+The Explore page is off by default, in two steps (link:docs/adr/0013-explore-inference-placement.md[ADR 0013]). `tunelad.explore.enabled` turns on the Dashboards. `tunelad.explore.assistant.enabled` turns on Questions, which need Valkey and a model behind an OpenAI-compatible endpoint. The model only receives the Question text and a repair's errors, never catalogue data.
+
+The default model is a llama.cpp sidecar, started with `docker compose --profile llm up -d llm`: Qwen4-35B-A3B (Q4_K_M), about 33 GB of weights downloaded once into the `llm-models` volume and about 34 GB of RAM once loaded, on `127.0.0.1:8100`.
+
+[cols="2,1,3"]
+|===
+|Property |Default |Meaning
+
+|`tunelad.explore.enabled` |`false` |Dashboards; off, `/api/explore/**` answers 404
+|`tunelad.explore.query-rate-limit.capacity` / `.refill-tokens` / `.refill-period` |`120` / `60` / `1m` |Per-Account limit on the queries endpoint
+|`tunelad.explore.assistant.enabled` |`false` |Questions, on top of `tunelad.explore.enabled`
+|`tunelad.explore.assistant.endpoint` |`http://localhost:8100/v1` |OpenAI-compatible base URL, `/v1` included
+|`tunelad.explore.assistant.model` |empty |Model name sent along; blank for a server with one model
+|`tunelad.explore.assistant.max-tokens` |`2000` |Cap on one generation
+|`tunelad.explore.assistant.temperature` |`0.2` |Sampling temperature
+|`tunelad.explore.assistant.timeout` |`2m` |Cap on one generation's duration; a stuck endpoint fails the Question
+|`tunelad.explore.assistant.concurrency` |`1` |Questions answered at once across all instances
+|`tunelad.explore.assistant.rate-limit.capacity` / `.refill-tokens` / `.refill-period` |`10` / `10` / `1h` |Per-Account limit on Questions
+|`tunelad.explore.assistant.question-ttl` |`1h` |How long a Question is kept after its last change
+|`tunelad.explore.assistant.lease-ttl` |`30s` |How long a running Question holds its slot without renewing it
+|`tunelad.explore.assistant.visibility-timeout` |`30s` |Silence after which a delivery goes to another worker
+|`tunelad.explore.assistant.cache-ttl` |`24h` |How long a generated program is reused for the same Question
+|===
 
 == Developing
 
