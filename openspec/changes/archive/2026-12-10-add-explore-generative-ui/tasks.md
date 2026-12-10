@@ -61,5 +61,5 @@ Superseded in part by group 7: the JSON `Layout.svelte` renderer and its compone
 
 ## 11. Integration
 
-- [ ] 11.1 Run `./mvnw clean verify` and fix anything it finds; verify it passes
-- [ ] 11.2 Archive the change on the feature branch (`/openspec-archive-change`) so the specs land with the code, then push and open a PR titled `feat(explore): add dashboards and an opt-in generative assistant`; verify the PR body describes the flags, the sidecar and the privacy default
+- [x] 11.1 Run `./mvnw clean verify` and fix anything it finds; verify it passes
+- [x] 11.2 Archive the change on the feature branch (`/openspec-archive-change`) so the specs land with the code, then push and open a PR titled `feat(explore): add dashboards and an opt-in generative assistant`; verify the PR body describes the flags, the sidecar and the privacy default
