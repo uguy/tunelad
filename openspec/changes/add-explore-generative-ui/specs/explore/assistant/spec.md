@@ -52,8 +52,19 @@ The system's instructions to the model SHALL tell it to answer with a short plai
 - **WHEN** an Account asks "Compare jigs and reels"
 - **THEN** the answer shows figures only from queries the program names, or a short text listing what can be explored, and no figure typed by the model
 
+### Requirement: A program is judged when its stream ends
+A program SHALL be judged valid or malformed only once its stream has closed: it is valid when it has a root and no errors and no incomplete, unresolved or orphaned statements. While it streams, incomplete and unresolved statements are normal and SHALL NOT trigger a repair.
+
+#### Scenario: Partial program while streaming
+- **WHEN** the program received so far has unresolved statements and the stream is still open
+- **THEN** the UI renders what it can and asks for no repair
+
+#### Scenario: Stream closes with a gap
+- **WHEN** the stream closes and a statement is still unresolved
+- **THEN** the program is malformed and the single repair round starts
+
 ### Requirement: Malformed programs are repaired once, then fall back to text
-The UI SHALL parse the program with the component library's parser and, when it reports errors, ask for one repair round automatically, giving the parser's errors. When the repaired program still does not parse, the UI SHALL show a plain-text message, never a broken page.
+The UI SHALL parse the program with the component library's parser and, when it reports errors, ask for one repair round automatically, giving the parser's errors (code, statement, component, path, message and hint). When the repaired program still does not parse, the UI SHALL show a plain-text message, never a broken page.
 
 #### Scenario: One repair
 - **GIVEN** an answered Question whose program does not parse

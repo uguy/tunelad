@@ -94,6 +94,10 @@ Route `app/src/routes/explore` (`+page.svelte`), state in `app/src/lib/explore.s
 ### D11. Where inference runs
 Default is off. The model is a llama.cpp sidecar, `docker compose --profile llm up -d llm`: the `server-cuda` image serving `ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M` (Apache-2.0, about 33 GB in the `llm-models` volume, about 34 GB of RAM once loaded, experts on the CPU and the rest on the 4 GB GPU, vision projector disabled, one slot, 16k context), bound to `127.0.0.1:8100`, which is the default `tunelad.explore.assistant.endpoint` (`http://localhost:8100/v1`). Any OpenAI-compatible endpoint works by configuration. The model never receives catalogue data, so a hosted endpoint would see only the Question text and a repair's errors. ADR 0013 records this and the measured numbers (task 10.2).
 
+- A program is judged only after its stream ends (root present; no errors, incomplete, unresolved or orphaned statements); `isStreaming` stays true until the stream closes.
+- There is no conversation history: each Question stands alone. If follow-ups ever carry context, earlier answers go back to the model as the OpenUI Lang program that was generated, not as rendered text.
+- No third-party telemetry: `@openuidev/devtools` (loaded from a CDN), reliability monitoring and Autofix are not used, because they send data to a third party. The evaluation set (10.1) measures reliability instead.
+
 ## Risks / Trade-offs
 
 - [Local model slow or unreliable] → Dashboards carry the value without it; program cache; queue with a visible position; the evaluation set (task 10.1) measures parse validity and latency on the real sidecar before the assistant is enabled.
