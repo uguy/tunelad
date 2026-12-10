@@ -70,7 +70,7 @@ Highlights:
 * "Search the net" on an album, artist, tune or track, which fills what is missing from MusicBrainz, thesession.org, irishtune.info and Wikipedia, and also runs when something is added; a directory import sets the artist and album per batch or per folder
 * Tunes, sets and thesession.org imports
 * Automatic identification of the tunes in a recording, and a review queue of the tracks the import could not complete
-* An Explore page with statistics Dashboards, and an opt-in assistant that answers a Question in words with a generated view, using a local model that never sees the catalogue
+* An Explore page with statistics Dashboards, and an opt-in chat assistant that answers a Question in words with a generated view, using a local model that never sees the catalogue
 * Favourites, playlists, comments, live updates, light and dark themes
 
 The full list is in link:FEATURES.adoc[FEATURES]. The designed screens for the lists, albums, artists, import and player are in link:docs/images/redesign/README.md[the redesign boards].
