@@ -47,6 +47,8 @@
         <!-- Spring Boot does not manage it -->
         <!-- Spring Boot does not manage it: HTML parsing of irishtune.info pages -->
         <jsoup.version>1.24.1</jsoup.version>
+        <!-- Spring Boot does not manage it: token buckets shared through Valkey (infrastructure rate limiter) -->
+        <bucket4j.version>8.14.0</bucket4j.version>
 
         <!-- Maven plugins versions -->
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>

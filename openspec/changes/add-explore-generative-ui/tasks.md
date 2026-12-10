@@ -32,7 +32,7 @@ Superseded in part by group 7: the JSON `Layout.svelte` renderer and its compone
 
 ## 6. Shared rate limiter in `infrastructure` (design D6b)
 
-- [ ] 6.1 Add the `RateLimits` port and `LimitPolicy` record to `infrastructure`, and a Bucket4j Lettuce adapter on the shared Valkey (async API wrapped in `Mono`, own connection closed on shutdown, keys prefixed `tunelad:limit:`), with the Bucket4j dependency added to `server/pom.xml` after checking its current artifact and version; cover with a unit test of the `Decision` mapping (`retryAfter`) and an `*IT` on the shared Valkey container (burst allowed, then refused with a `retryAfter`, buckets independent per key, shared between two adapter instances); verify the tests pass and `ModularApplicationTests` still holds. Commit as `feat(api): add a shared rate limiter`
+- [x] 6.1 Add the `RateLimits` port and `LimitPolicy` record to `infrastructure`, and a Bucket4j Lettuce adapter on the shared Valkey (async API wrapped in `Mono`, own connection closed on shutdown, keys prefixed `tunelad:limit:`), with the Bucket4j dependency added to `server/pom.xml` after checking its current artifact and version; cover with a unit test of the `Decision` mapping (`retryAfter`) and an `*IT` on the shared Valkey container (burst allowed, then refused with a `retryAfter`, buckets independent per key, shared between two adapter instances); verify the tests pass and `ModularApplicationTests` still holds. Commit as `feat(api): add a shared rate limiter`
 
 ## 7. OpenUI Lang replaces the JSON layout (design D3, D4, D9, D10; specs: dashboards)
 
