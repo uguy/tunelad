@@ -19,8 +19,8 @@
 
 ## 4. Frontend Dashboards (specs: dashboards, Explore page)
 
-- [ ] 4.1 Add `app/src/lib/explore.svelte.ts` and the components `Stack`, `Grid`, `Heading`, `Text`, `StatTile`, `BarChart`, `TimeChart`, `DataTable`, `TuneList`, `SetCard` under `app/src/lib/explore/`, using theme tokens only, each chart with its table alternative and linked rows; check with `svelte-autofixer` and vitest browser tests, and verify `bun run test:unit -- --run` including `palette.test.ts`
-- [ ] 4.2 Add the `/explore` route (Dashboard list, selection, `refreshOnLive`) and the header link shown only when enabled; add a Playwright test with `page.route` mocks for opening a Dashboard, the link on a Tune row and the live refresh; verify `bun run test:e2e` passes and run `bun run format`. Commit as `feat(ui): add the explore page with dashboards`
+- [x] 4.1 Add `app/src/lib/explore.svelte.ts` and the components `Stack`, `Grid`, `Heading`, `Text`, `StatTile`, `BarChart`, `TimeChart`, `DataTable`, `TuneList`, `SetCard` under `app/src/lib/explore/`, using theme tokens only, each chart with its table alternative and linked rows; check with `svelte-autofixer` and vitest browser tests, and verify `bun run test:unit -- --run` including `palette.test.ts`
+- [x] 4.2 Add the `/explore` route (Dashboard list, selection, `refreshOnLive`) and the header link shown only when enabled; add a Playwright test with `page.route` mocks for opening a Dashboard, the link on a Tune row and the live refresh; verify `bun run test:e2e` passes and run `bun run format`. Commit as `feat(ui): add the explore page with dashboards`
 
 ## 5. Renderer spike (design D9)
 
