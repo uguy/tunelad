@@ -8,50 +8,34 @@ const SUMMARIES = [
 	{ id: 'keys', title: 'Keys', description: 'The usual keys.' }
 ];
 
-const danceTypes = (jigs) => ({
-	...SUMMARIES[0],
-	layout: {
-		type: 'Stack',
-		props: {},
-		children: [
-			{ type: 'Heading', props: { text: 'Dance type distribution', level: 1 }, children: [] },
-			{
-				type: 'BarChart',
-				props: {
-					title: 'Tunes per Dance type',
-					data: {
-						columns: ['Dance type', 'Tunes'],
-						rows: [{ cells: ['jig', jigs] }, { cells: ['reel', 1] }]
-					},
-					labelColumn: 'Dance type',
-					valueColumn: 'Tunes'
-				},
-				children: []
-			},
-			{
-				type: 'DataTable',
-				props: {
-					data: {
-						columns: ['Tune', 'Sets'],
-						rows: [{ cells: ["Cooley's", 2], href: '/tunes/tune-1' }]
-					},
-					columns: ['Tune', 'Sets']
-				},
-				children: []
-			}
-		]
-	}
-});
+const PROGRAM = `root = Stack([card, total])
+rows = Query("dance_types", {}, [])
+card = Card("Tunes per Dance type", [chart, table])
+chart = Chart("bar", @Each(rows, "r", r["Dance type"]), [{name: "Tunes", values: @Each(rows, "r", r["Tunes"])}])
+table = Table(["Dance type", "Tunes"], @Each(rows, "r", [r["Dance type"], r["Tunes"]]), "Tunes per Dance type", @Each(rows, "r", r["href"]))
+total = Text("Total: " + @Sum(@Each(rows, "r", r["Tunes"])) + " Tunes")`;
 
-async function mockApi(page, { enabled = true, jigs = () => 3 } = {}) {
-	const state = { reads: 0 };
+const danceRows = (jigs) => [
+	{ 'Dance type': 'jig', Tunes: jigs, href: '/tunes/tune-1' },
+	{ 'Dance type': 'reel', Tunes: 1, href: '/tunes/tune-2' }
+];
+
+async function mockApi(page, { enabled = true, jigs = () => 3, query } = {}) {
+	const state = { reads: 0, queries: 0 };
 	await page.route('**/api/me', (route) => route.fulfill({ json: ALICE }));
 	await page.route('**/api/explore/dashboards', (route) =>
 		enabled ? route.fulfill({ json: SUMMARIES }) : route.fulfill({ status: 404 })
 	);
 	await page.route('**/api/explore/dashboards/*', (route) => {
 		state.reads++;
-		return route.fulfill({ json: danceTypes(jigs()) });
+		const id = route.request().url().split('/').pop();
+		return id === 'dance-types'
+			? route.fulfill({ json: { ...SUMMARIES[0], program: PROGRAM } })
+			: route.fulfill({ status: 404 });
+	});
+	await page.route('**/api/explore/queries/dance_types', (route) => {
+		state.queries++;
+		return query ? query(route) : route.fulfill({ json: danceRows(jigs()) });
 	});
 	await page.route('**/api/tunes/tune-1', (route) =>
 		route.fulfill({ json: { id: 'tune-1', name: "Cooley's", aliases: [], danceType: 'reel' } })
@@ -59,7 +43,7 @@ async function mockApi(page, { enabled = true, jigs = () => 3 } = {}) {
 	return state;
 }
 
-test('open a dashboard: a chart and a table with the same counts, and a linked tune', async ({
+test('open a dashboard: a chart and a table with the same counts, a total and a linked tune', async ({
 	page
 }) => {
 	await mockApi(page);
@@ -68,14 +52,43 @@ test('open a dashboard: a chart and a table with the same counts, and a linked t
 	await page.getByRole('link', { name: 'Dance type distribution' }).click();
 	await expect(page).toHaveURL(/\/explore\?d=dance-types$/);
 
-	const chart = page.getByRole('img', { name: /Tunes per Dance type: jig 3, reel 1/ });
+	await expect(page.getByText('Total: 4 Tunes')).toBeVisible();
+	const chart = page.getByRole('img', { name: /jig 3, reel 1/ });
 	await expect(chart).toBeVisible();
 	const figures = page.getByRole('table', { name: 'Tunes per Dance type' });
 	await expect(figures.getByRole('row', { name: 'jig 3' })).toHaveCount(1);
 	await expect(figures.getByRole('row', { name: 'reel 1' })).toHaveCount(1);
+	// the chart's own hidden table holds the same figures
+	await expect(page.getByRole('row', { name: 'jig 3' })).toHaveCount(2);
 
-	await page.getByRole('link', { name: "Cooley's" }).click();
+	await page.getByRole('link', { name: 'jig' }).click();
 	await expect(page).toHaveURL(/\/tunes\/tune-1$/);
+});
+
+test('an unknown dashboard in the address shows the not-found state', async ({ page }) => {
+	await mockApi(page);
+	await page.goto('/explore?d=nope');
+	await expect(page.getByRole('alert')).toHaveText('There is no such dashboard.');
+});
+
+test('a failing query shows a message, and Retry reads it again', async ({ page }) => {
+	let failing = true;
+	const state = await mockApi(page, {
+		query: (route) =>
+			failing ? route.fulfill({ status: 500 }) : route.fulfill({ json: danceRows(3) })
+	});
+	await page.goto('/explore?d=dance-types');
+
+	const alert = page.getByRole('alert');
+	await expect(alert).toContainText('The figures could not be loaded');
+	await expect(alert).toContainText('500');
+
+	failing = false;
+	const before = state.queries;
+	await alert.getByRole('button', { name: 'Retry' }).click();
+	await expect(page.getByText('Total: 4 Tunes')).toBeVisible();
+	expect(state.queries).toBeGreaterThan(before);
+	await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('the Explore link is in the header when the feature is on', async ({ page }) => {
@@ -103,13 +116,14 @@ test('an open dashboard refreshes its figures on a live event', async ({ page })
 	const state = await mockApi(page, { jigs: () => jigs });
 	await fakeLiveStream(page);
 	await page.goto('/explore?d=dance-types');
-	await expect(page.getByRole('img', { name: /jig 3/ })).toBeVisible();
+	await expect(page.getByText('Total: 4 Tunes')).toBeVisible();
 	await expect(() => page.evaluate(() => window.__live.opened())).toPass();
 
 	jigs = 4;
-	const before = state.reads;
+	const before = state.queries;
 	await emit(page, 'set.changed', 'set-1');
 
+	await expect(page.getByText('Total: 5 Tunes')).toBeVisible();
 	await expect(page.getByRole('img', { name: /jig 4/ })).toBeVisible();
-	expect(state.reads).toBeGreaterThan(before);
+	expect(state.queries).toBeGreaterThan(before);
 });

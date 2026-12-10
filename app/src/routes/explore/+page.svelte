@@ -3,7 +3,8 @@
 	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
 	import { explore, type Dashboard, type DashboardSummary } from '#lib/explore.svelte.js';
-	import Layout from '#lib/explore/Layout.svelte';
+	import { library } from '#lib/explore/openui/library.js';
+	import { Renderer, type OpenUIError } from '@openuidev/svelte-lang';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -18,6 +19,25 @@
 	const selectedId = $derived(page.url.searchParams.get('d') ?? dashboards[0]?.id);
 
 	let loads = 0;
+
+	/** Reads through the session; the queries of the open Dashboard run again whenever the Renderer is mounted. */
+	const toolProvider = explore.toolProvider();
+
+	/** Changing it mounts a fresh Renderer, which runs the queries again: a retry and a live refresh. */
+	let run = $state(0);
+	let problems = $state<OpenUIError[]>([]);
+
+	const failures = $derived(problems.filter((e) => e.severity !== 'warning'));
+	const queryFailure = $derived(
+		failures.find((e) => e.source === 'query' || e.source === 'mutation')
+	);
+
+	function onError(errors: OpenUIError[]) {
+		problems = errors;
+	}
+
+	// The assistant UI wires the follow-up Button later: a Dashboard has no assistant, so every action is ignored.
+	function onAction() {}
 
 	async function loadList() {
 		try {
@@ -34,6 +54,8 @@
 		try {
 			const found = await explore.dashboard(id);
 			if (mine !== loads) return;
+			// the program is the same until the server changes it: keep the mounted page when it is
+			if (found?.program !== current?.program || found?.id !== current?.id) problems = [];
 			current = found;
 			status = found ? 'ready' : 'missing';
 		} catch {
@@ -59,7 +81,11 @@
 	// Tunes, Sets and Tracks change the figures; so does a connection that came back
 	onMount(() =>
 		refreshOnLive(live, ['tune.changed', 'set.changed', 'track.indexed', 'track.unindexed'], () => {
-			if (selectedId) void load(selectedId);
+			if (selectedId) {
+				run++;
+				problems = [];
+				void load(selectedId);
+			}
 		})
 	);
 
@@ -116,9 +142,37 @@
 					The dashboard could not be loaded.
 				</p>
 			{:else if current}
-				<article aria-label={current.title}>
-					<Layout node={current.layout} />
-				</article>
+				{#if failures.length > 0}
+					<div
+						role="alert"
+						class="mb-4 flex flex-wrap items-center gap-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger"
+					>
+						{#if queryFailure}
+							<span>The figures could not be loaded: {queryFailure.message}</span>
+							<button
+								type="button"
+								class="hit rounded-md bg-accent-strong px-3 py-1 font-medium text-on-accent"
+								onclick={() => (run++, (problems = []))}
+							>
+								Retry
+							</button>
+						{:else}
+							<span>This dashboard cannot be shown.</span>
+						{/if}
+					</div>
+				{/if}
+				{#key `${current.id}:${run}`}
+					<article aria-label={current.title}>
+						<Renderer
+							response={current.program}
+							{library}
+							{toolProvider}
+							isStreaming={false}
+							{onError}
+							{onAction}
+						/>
+					</article>
+				{/key}
 			{/if}
 		</div>
 	{/if}
