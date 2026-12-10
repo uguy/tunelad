@@ -6,11 +6,11 @@
 	import { library } from '#lib/explore/openui/library.js';
 	import { Renderer, type OpenUIError } from '@openuidev/svelte-lang';
 	import { assistant } from '#lib/assistant.svelte.js';
-	import Answer from '#lib/explore/Answer.svelte';
-	import QuestionBox from '#lib/explore/QuestionBox.svelte';
+	import ChatPanel from '#lib/explore/ChatPanel.svelte';
 	import { live } from '#lib/live.svelte.js';
 	import { refreshOnLive } from '#lib/liveRefresh.js';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
+	import Drawer from '#lib/ui/Drawer.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 
 	let dashboards = $state<DashboardSummary[]>([]);
@@ -97,17 +97,28 @@
 		'Which Artists have the most Tracks?',
 		'What is a slip jig?'
 	];
-	let question = $state('');
 
-	function ask(text: string) {
-		question = text;
-		void assistant.ask(text);
-	}
+	/** Wide enough to dock the panel beside the Dashboards (Tailwind's `lg`). */
+	let docked = $state(false);
+	let open = $state(false);
+	let askButton: HTMLButtonElement | undefined = $state();
 
 	onMount(() => {
 		void assistant.probe();
-		return () => assistant.clear();
+		const media = window.matchMedia('(min-width: 1024px)');
+		docked = media.matches;
+		const change = (event: MediaQueryListEvent) => (docked = event.matches);
+		media.addEventListener('change', change);
+		return () => {
+			media.removeEventListener('change', change);
+			assistant.clear();
+		};
 	});
+
+	function closeDocked() {
+		open = false;
+		askButton?.focus();
+	}
 
 	const href = (id: string) => `${resolve('/explore')}?d=${encodeURIComponent(id)}`;
 </script>
@@ -116,91 +127,121 @@
 	<title>Tune Lad - Explore</title>
 </svelte:head>
 
-<section class="flex w-full flex-col gap-6">
-	<PageHeader title="Explore" />
-
-	{#if assistant.available}
-		<QuestionBox busy={assistant.busy} bind:value={question} {examples} onAsk={ask} />
-		{#if assistant.phase !== 'idle'}
-			<Answer {assistant} {toolProvider} onFollowUp={ask} />
-		{/if}
-	{/if}
-
-	{#if listStatus === 'error'}
-		<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
-			The dashboards could not be loaded.
-		</p>
-	{:else if listStatus === 'ready' && dashboards.length === 0}
-		<EmptyState title="Nothing to explore here">
-			Explore is not available, or has no dashboard yet.
-		</EmptyState>
-	{:else if listStatus === 'ready'}
-		<nav aria-label="Dashboards">
-			<ul class="flex flex-wrap gap-2">
-				{#each dashboards as dashboard (dashboard.id)}
-					{@const selected = dashboard.id === selectedId}
-					<li>
-						<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved in href() -->
-						<a
-							href={href(dashboard.id)}
-							title={dashboard.description}
-							aria-current={selected ? 'page' : undefined}
-							class="hit rounded-full px-4 py-1.5 text-sm font-medium {selected
-								? 'bg-accent-strong text-on-accent'
-								: 'bg-chip text-ink-muted hover:text-ink'}"
-						>
-							{dashboard.title}
-						</a>
-						<!-- eslint-enable svelte/no-navigation-without-resolve -->
-					</li>
-				{/each}
-			</ul>
-		</nav>
-
-		<div aria-live="polite">
-			{#if status === 'loading'}
-				<p class="text-ink-muted">Loading the dashboard…</p>
-			{:else if status === 'missing'}
-				<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
-					There is no such dashboard.
-				</p>
-			{:else if status === 'error'}
-				<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
-					The dashboard could not be loaded.
-				</p>
-			{:else if current}
-				{#if failures.length > 0}
-					<div
-						role="alert"
-						class="mb-4 flex flex-wrap items-center gap-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger"
+<div class="flex w-full flex-col gap-6 lg:flex-row lg:items-start">
+	<section class="flex min-w-0 flex-1 flex-col gap-6">
+		<PageHeader title="Explore">
+			{#snippet actions()}
+				{#if assistant.available}
+					<button
+						type="button"
+						bind:this={askButton}
+						class="btn-accent"
+						aria-expanded={open}
+						onclick={() => (open = !open)}
 					>
-						{#if queryFailure}
-							<span>The figures could not be loaded: {queryFailure.message}</span>
-							<button
-								type="button"
-								class="hit rounded-md bg-accent-strong px-3 py-1 font-medium text-on-accent"
-								onclick={() => (run++, (problems = []))}
-							>
-								Retry
-							</button>
-						{:else}
-							<span>This dashboard cannot be shown.</span>
-						{/if}
-					</div>
+						Ask
+					</button>
 				{/if}
-				{#key `${current.id}:${run}`}
-					<article aria-label={current.title}>
-						<Renderer
-							response={current.program}
-							{library}
-							{toolProvider}
-							isStreaming={false}
-							{onError}
-							{onAction}
-						/>
-					</article>
-				{/key}
-			{/if}
-		</div>
+			{/snippet}
+		</PageHeader>
+
+		{#if listStatus === 'error'}
+			<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
+				The dashboards could not be loaded.
+			</p>
+		{:else if listStatus === 'ready' && dashboards.length === 0}
+			<EmptyState title="Nothing to explore here">
+				Explore is not available, or has no dashboard yet.
+			</EmptyState>
+		{:else if listStatus === 'ready'}
+			<nav aria-label="Dashboards">
+				<ul class="flex flex-wrap gap-2">
+					{#each dashboards as dashboard (dashboard.id)}
+						{@const selected = dashboard.id === selectedId}
+						<li>
+							<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved in href() -->
+							<a
+								href={href(dashboard.id)}
+								title={dashboard.description}
+								aria-current={selected ? 'page' : undefined}
+								class="hit rounded-full px-4 py-1.5 text-sm font-medium {selected
+									? 'bg-accent-strong text-on-accent'
+									: 'bg-chip text-ink-muted hover:text-ink'}"
+							>
+								{dashboard.title}
+							</a>
+							<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						</li>
+					{/each}
+				</ul>
+			</nav>
+
+			<div aria-live="polite">
+				{#if status === 'loading'}
+					<p class="text-ink-muted">Loading the dashboard…</p>
+				{:else if status === 'missing'}
+					<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
+						There is no such dashboard.
+					</p>
+				{:else if status === 'error'}
+					<p role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
+						The dashboard could not be loaded.
+					</p>
+				{:else if current}
+					{#if failures.length > 0}
+						<div
+							role="alert"
+							class="mb-4 flex flex-wrap items-center gap-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger"
+						>
+							{#if queryFailure}
+								<span>The figures could not be loaded: {queryFailure.message}</span>
+								<button
+									type="button"
+									class="hit rounded-md bg-accent-strong px-3 py-1 font-medium text-on-accent"
+									onclick={() => (run++, (problems = []))}
+								>
+									Retry
+								</button>
+							{:else}
+								<span>This dashboard cannot be shown.</span>
+							{/if}
+						</div>
+					{/if}
+					{#key `${current.id}:${run}`}
+						<article aria-label={current.title}>
+							<Renderer
+								response={current.program}
+								{library}
+								{toolProvider}
+								isStreaming={false}
+								{onError}
+								{onAction}
+							/>
+						</article>
+					{/key}
+				{/if}
+			</div>
+		{/if}
+	</section>
+
+	{#if assistant.available && open && docked}
+		<aside
+			aria-label="Assistant"
+			class="card flex h-[min(40rem,calc(100dvh-2rem))] w-full flex-col gap-3 p-4 lg:sticky lg:top-4 lg:w-96 lg:shrink-0"
+		>
+			<div class="flex items-center justify-between gap-3">
+				<h2 class="text-lg font-semibold">Assistant</h2>
+				<button type="button" class="btn-quiet" onclick={closeDocked}>Close</button>
+			</div>
+			<div class="min-h-0 flex-1">
+				<ChatPanel {toolProvider} {examples} />
+			</div>
+		</aside>
 	{/if}
-</section>
+</div>
+
+{#if assistant.available && !docked}
+	<Drawer bind:open title="Assistant">
+		<ChatPanel {toolProvider} {examples} />
+	</Drawer>
+{/if}

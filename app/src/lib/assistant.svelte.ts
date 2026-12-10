@@ -33,14 +33,15 @@ const RECONNECTS = 3;
 
 const FINAL = new Set<Phase>(['answered', 'fallback', 'failed', 'cancelled', 'refused', 'idle']);
 
+/** How many turns the thread keeps; the oldest is dropped beyond it. */
+export const MAX_TURNS = 20;
+
 /**
- * The assistant of the Explore page: asks a Question, follows its stream, and judges the program once the stream has
+ * One Question of the thread: asks it, follows its stream, and judges the program once the stream has
  * closed (never before: a program that is still arriving always has gaps). A program the parser rejects is asked
  * again once, with its errors; if the repair is rejected too, the phase is `fallback`.
  */
-export class AssistantState {
-	/** `undefined` until probed: true when the server takes Questions. */
-	available = $state<boolean | undefined>(undefined);
+export class Turn {
 	phase = $state<Phase>('idle');
 	/** The Question as asked, which a repair repeats. */
 	text = $state('');
@@ -71,30 +72,9 @@ export class AssistantState {
 		return this.#fetch ?? fetch;
 	}
 
-	/**
-	 * Finds out whether the assistant is on. There is no capabilities endpoint, so it posts a blank Question: the server
-	 * validates before it queues or counts anything, so a blank text is 400 when the assistant is on and 404 when it is
-	 * not (and 503 when the store is down, which is on but unavailable).
-	 */
-	async probe(): Promise<void> {
-		try {
-			const res = await api.request(this.#request, 'POST', 'explore/questions', { text: '' });
-			this.available = res.status === 400 || res.status === 503;
-		} catch {
-			// not known: the box stays hidden
-		}
-	}
-
-	/** Asks a Question; ignored while another one is under way. */
-	async ask(text: string): Promise<void> {
-		const asked = text.trim();
-		if (asked === '' || this.busy) return;
-		this.#end();
+	/** Asks the Question (already trimmed and not blank). */
+	async start(asked: string): Promise<void> {
 		this.text = asked;
-		this.program = '';
-		this.message = '';
-		this.position = 0;
-		this.repairing = false;
 		this.phase = 'queued';
 		await this.#submit({ text: asked }, false);
 	}
@@ -103,7 +83,7 @@ export class AssistantState {
 	async cancel(): Promise<void> {
 		if (!this.busy) return;
 		const id = this.#id;
-		this.#end();
+		this.end();
 		this.repairing = false;
 		this.program = '';
 		this.phase = 'cancelled';
@@ -111,17 +91,8 @@ export class AssistantState {
 		if (id) await this.#delete(id);
 	}
 
-	/** Forgets the answer shown. */
-	clear() {
-		this.#end();
-		this.phase = 'idle';
-		this.program = '';
-		this.message = '';
-		this.repairing = false;
-	}
-
 	/** Stops following whatever is under way and makes a late answer to it count for nothing. */
-	#end() {
+	end() {
 		this.#run++;
 		this.#stream?.close();
 		this.#stream = undefined;
@@ -336,5 +307,65 @@ function refusal(res: Response): string {
 	}
 }
 
+/**
+ * The assistant of the Explore page: a thread of turns, one per Question. Each Turn is asked on its own: no earlier
+ * turn reaches the server, so the thread is display only.
+ */
+export class Assistant {
+	/** `undefined` until probed: true when the server takes Questions. */
+	available = $state<boolean | undefined>(undefined);
+	turns = $state<Turn[]>([]);
+
+	/** True while the last Question is under way: one at a time. */
+	get busy(): boolean {
+		return this.turns.at(-1)?.busy ?? false;
+	}
+
+	readonly #fetch: typeof fetch | undefined;
+	readonly #open: ((url: string) => QuestionStream) | undefined;
+
+	constructor(fetchFunc?: typeof fetch, open?: (url: string) => QuestionStream) {
+		this.#fetch = fetchFunc;
+		this.#open = open;
+	}
+
+	/**
+	 * Finds out whether the assistant is on. There is no capabilities endpoint, so it posts a blank Question: the server
+	 * validates before it queues or counts anything, so a blank text is 400 when the assistant is on and 404 when it is
+	 * not (and 503 when the store is down, which is on but unavailable).
+	 */
+	async probe(): Promise<void> {
+		try {
+			const res = await api.request(this.#fetch ?? fetch, 'POST', 'explore/questions', {
+				text: ''
+			});
+			this.available = res.status === 400 || res.status === 503;
+		} catch {
+			// not known: the box stays hidden
+		}
+	}
+
+	/** Asks a Question as a new turn; ignored when blank or while the last turn is under way. */
+	async ask(text: string): Promise<void> {
+		const asked = text.trim();
+		if (asked === '' || this.busy) return;
+		this.turns.push(new Turn(this.#fetch, this.#open));
+		while (this.turns.length > MAX_TURNS) this.turns.shift()?.end();
+		// read back through the proxy so that what the turn changes is seen by whoever renders the thread
+		await this.turns[this.turns.length - 1].start(asked);
+	}
+
+	/** Stops the turn that is queued or answering. */
+	async cancel(): Promise<void> {
+		await this.turns.at(-1)?.cancel();
+	}
+
+	/** Ends every turn and forgets the thread. */
+	clear() {
+		for (const turn of this.turns) turn.end();
+		this.turns = [];
+	}
+}
+
 /** The browser's assistant. */
-export const assistant = new AssistantState();
+export const assistant = new Assistant();

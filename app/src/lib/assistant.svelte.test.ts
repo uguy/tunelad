@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AssistantState, type QuestionStream } from './assistant.svelte.js';
+import { Assistant, MAX_TURNS, Turn, type QuestionStream } from './assistant.svelte.js';
 
 const GOOD = `root = Stack([heading, note])
 heading = Heading("Jigs", 2)
@@ -38,12 +38,14 @@ function setup(posts: Response[] = []) {
 		if (init.method === 'POST') return posts.shift() ?? new Response(null, { status: 500 });
 		return new Response('{}');
 	}) as unknown as typeof fetch;
-	const state = new AssistantState(fetchFunc, (url) => {
+	const open = (url: string) => {
 		const s = new FakeStream(url);
 		streams.push(s);
 		return s;
-	});
-	return { state, calls, streams };
+	};
+	const state = new Turn(fetchFunc, open);
+	const thread = new Assistant(fetchFunc, open);
+	return { state, thread, calls, streams };
 }
 
 const created = (id: string, extra = {}) =>
@@ -52,21 +54,21 @@ const created = (id: string, extra = {}) =>
 	});
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-describe('the assistant', () => {
+describe('a turn', () => {
 	it('probes with a blank Question: 400 is on, 404 is off', async () => {
 		const on = setup([new Response(null, { status: 400 })]);
-		await on.state.probe();
-		expect(on.state.available).toBe(true);
+		await on.thread.probe();
+		expect(on.thread.available).toBe(true);
 		expect(on.calls[0].body).toEqual({ text: '' });
 
 		const off = setup([new Response(null, { status: 404 })]);
-		await off.state.probe();
-		expect(off.state.available).toBe(false);
+		await off.thread.probe();
+		expect(off.thread.available).toBe(false);
 	});
 
 	it('shows the queue position, then streams the program in chunks and judges it only when the stream closes', async () => {
 		const { state, calls, streams } = setup([created('a')]);
-		await state.ask('  What is a jig?  ');
+		await state.start('What is a jig?');
 		expect(calls[0].body).toEqual({ text: 'What is a jig?' });
 		expect(state.phase).toBe('queued');
 		expect(state.position).toBe(2);
@@ -96,7 +98,7 @@ describe('the assistant', () => {
 
 	it('repairs a malformed program once, with the parser errors, and shows the repaired one', async () => {
 		const { state, calls, streams } = setup([created('a'), created('b')]);
-		await state.ask('Q');
+		await state.start('Q');
 		streams[0].send('text', { text: BAD });
 		streams[0].send('answered', { text: BAD });
 		await tick();
@@ -121,7 +123,7 @@ describe('the assistant', () => {
 
 	it('falls back to text when the repair is malformed too, and does not repair again', async () => {
 		const { state, calls, streams } = setup([created('a'), created('b')]);
-		await state.ask('Q');
+		await state.start('Q');
 		streams[0].send('answered', { text: BAD });
 		await vi.waitFor(() => expect(streams).toHaveLength(2));
 		streams[1].send('answered', { text: BAD });
@@ -134,7 +136,7 @@ describe('the assistant', () => {
 
 	it('falls back when the repair is refused', async () => {
 		const { state, streams } = setup([created('a'), new Response(null, { status: 429 })]);
-		await state.ask('Q');
+		await state.start('Q');
 		streams[0].send('answered', { text: BAD });
 		await tick();
 		expect(state.phase).toBe('fallback');
@@ -142,14 +144,14 @@ describe('the assistant', () => {
 
 	it('takes an answer from the cache that comes with the Question', async () => {
 		const { state, streams } = setup([created('a', { state: 'answered', program: GOOD })]);
-		await state.ask('Q');
+		await state.start('Q');
 		expect(state.phase).toBe('answered');
 		expect(streams).toHaveLength(0);
 	});
 
 	it('reports a failure with its message', async () => {
 		const { state, streams } = setup([created('a')]);
-		await state.ask('Q');
+		await state.start('Q');
 		streams[0].send('failed', { text: 'The model timed out.' });
 		expect(state.phase).toBe('failed');
 		expect(state.message).toBe('The model timed out.');
@@ -157,18 +159,18 @@ describe('the assistant', () => {
 
 	it('says how long to wait on 429 and that the assistant is away on 503', async () => {
 		const limited = setup([new Response(null, { status: 429, headers: { 'Retry-After': '30' } })]);
-		await limited.state.ask('Q');
+		await limited.state.start('Q');
 		expect(limited.state.phase).toBe('refused');
 		expect(limited.state.message).toContain('30 s');
 
 		const away = setup([new Response(null, { status: 503 })]);
-		await away.state.ask('Q');
+		await away.state.start('Q');
 		expect(away.state.message).toMatch(/not available/);
 	});
 
 	it('cancels: the stream closes, the Question is deleted and a late event counts for nothing', async () => {
 		const { state, calls, streams } = setup([created('a')]);
-		await state.ask('Q');
+		await state.start('Q');
 		await state.cancel();
 		expect(state.phase).toBe('cancelled');
 		expect(streams[0].closed).toBe(true);
@@ -176,11 +178,91 @@ describe('the assistant', () => {
 		streams[0].send('answered', { text: GOOD });
 		expect(state.phase).toBe('cancelled');
 	});
+});
 
-	it('ignores a Question while another is under way', async () => {
-		const { state, calls } = setup([created('a')]);
-		await state.ask('Q');
-		await state.ask('Another');
+describe('the assistant thread', () => {
+	it('probes with a blank Question: 400 is on, 404 is off', async () => {
+		const on = setup([new Response(null, { status: 400 })]);
+		await on.thread.probe();
+		expect(on.thread.available).toBe(true);
+		expect(on.calls[0].body).toEqual({ text: '' });
+
+		const off = setup([new Response(null, { status: 404 })]);
+		await off.thread.probe();
+		expect(off.thread.available).toBe(false);
+	});
+
+	it('adds a turn for a second Question and leaves the first unchanged', async () => {
+		const { thread, streams } = setup([created('a'), created('b')]);
+		await thread.ask('First');
+		streams[0].send('answered', { text: GOOD });
+		const first = thread.turns[0];
+		expect(first.phase).toBe('answered');
+		await thread.ask('Second');
+		expect(thread.turns).toHaveLength(2);
+		expect(thread.turns[0]).toBe(first);
+		expect(first).toMatchObject({ text: 'First', phase: 'answered', program: GOOD });
+		expect(thread.turns[1]).toMatchObject({ text: 'Second', phase: 'queued' });
+		streams[1].send('answered', { text: GOOD });
+		expect(first.text).toBe('First');
+		expect(thread.busy).toBe(false);
+	});
+
+	it('ignores a blank Question and one asked while the last turn is under way', async () => {
+		const { thread, calls } = setup([created('a')]);
+		await thread.ask('   ');
+		expect(thread.turns).toHaveLength(0);
+		await thread.ask('  Q  ');
+		expect(calls[0].body).toEqual({ text: 'Q' });
+		expect(thread.busy).toBe(true);
+		await thread.ask('Another');
+		expect(thread.turns).toHaveLength(1);
 		expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+	});
+
+	it('sends only the text of each Question, and a repair its own program id and errors', async () => {
+		const { thread, calls, streams } = setup([created('a'), created('b'), created('c')]);
+		await thread.ask('First');
+		streams[0].send('answered', { text: GOOD });
+		await thread.ask('Second');
+		streams[1].send('answered', { text: BAD });
+		await tick();
+		const posts = calls.filter((c) => c.method === 'POST').map((c) => c.body);
+		expect(posts[0]).toEqual({ text: 'First' });
+		expect(posts[1]).toEqual({ text: 'Second' });
+		expect(Object.keys(posts[2]!).sort()).toEqual(['errors', 'repairOf', 'text']);
+		expect(posts[2]).toMatchObject({ text: 'Second', repairOf: 'b' });
+		expect(JSON.stringify(posts[2])).not.toContain('First');
+	});
+
+	it('cancels the busy turn only', async () => {
+		const { thread, calls } = setup([created('a')]);
+		await thread.ask('Q');
+		await thread.cancel();
+		expect(thread.turns[0].phase).toBe('cancelled');
+		expect(calls.at(-1)).toMatchObject({ method: 'DELETE', url: '/api/explore/questions/a' });
+	});
+
+	it('keeps at most MAX_TURNS turns, dropping the oldest', async () => {
+		const posts = Array.from({ length: MAX_TURNS + 1 }, (_, i) => created(`q${i}`));
+		const { thread, streams } = setup(posts);
+		for (let i = 0; i <= MAX_TURNS; i++) {
+			await thread.ask(`Q${i}`);
+			streams[i].send('answered', { text: GOOD });
+		}
+		expect(thread.turns).toHaveLength(MAX_TURNS);
+		expect(thread.turns[0].text).toBe('Q1');
+		expect(thread.turns.at(-1)?.text).toBe(`Q${MAX_TURNS}`);
+	});
+
+	it('clears the thread and ends its turns', async () => {
+		const { thread, streams } = setup([created('a')]);
+		await thread.ask('Q');
+		const turn = thread.turns[0];
+		thread.clear();
+		expect(thread.turns).toHaveLength(0);
+		expect(streams[0].closed).toBe(true);
+		streams[0].send('answered', { text: GOOD });
+		expect(turn.phase).toBe('queued');
 	});
 });
