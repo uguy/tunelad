@@ -1,0 +1,2992 @@
+{
+	"startedAt": "2026-12-10T20:22:22.374Z",
+	"endpoint": "http://localhost:8100/v1",
+	"runs": 3,
+	"questions": [
+		{
+			"id": "dance-most",
+			"text": "Which Dance type has the most Tunes?",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "dance_types"
+				}
+			]
+		},
+		{
+			"id": "dance-chart",
+			"text": "Give me a chart of the number of Tunes per Dance type.",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "dance_types"
+				}
+			]
+		},
+		{
+			"id": "slip-jigs",
+			"text": "How many slip jigs are there?",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "dance_types"
+				}
+			],
+			"note": "answered from the Dance type counts"
+		},
+		{
+			"id": "tunes-top10",
+			"text": "Show me the 10 Tunes that appear in the most Sets.",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "top_tunes",
+					"args": {
+						"limit": 10
+					}
+				}
+			]
+		},
+		{
+			"id": "tunes-popular",
+			"text": "Which are the most played Tunes?",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "top_tunes"
+				}
+			]
+		},
+		{
+			"id": "pairs",
+			"text": "Which Tunes are most often played one after the other?",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "tune_pairs"
+				}
+			]
+		},
+		{
+			"id": "pairs-3",
+			"text": "Show the 3 most frequent pairs of Tunes in Sets.",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "tune_pairs",
+					"args": {
+						"limit": 3
+					}
+				}
+			]
+		},
+		{
+			"id": "artists",
+			"text": "Who are the Artists with the most Tracks?",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "top_artists"
+				}
+			]
+		},
+		{
+			"id": "artists-5",
+			"text": "Top 5 Artists by number of Tracks, as a bar chart.",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "top_artists",
+					"args": {
+						"limit": 5
+					}
+				}
+			]
+		},
+		{
+			"id": "artists-20",
+			"text": "List the 20 Artists with the most Tracks.",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "top_artists",
+					"args": {
+						"limit": 20
+					}
+				}
+			]
+		},
+		{
+			"id": "growth",
+			"text": "How many Tracks were added each month? Show a trend.",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "tracks_over_time"
+				}
+			]
+		},
+		{
+			"id": "growth-plain",
+			"text": "Is the collection growing?",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "tracks_over_time"
+				}
+			]
+		},
+		{
+			"id": "keys-all",
+			"text": "What are the most common keys overall?",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "keys"
+				}
+			]
+		},
+		{
+			"id": "keys-jigs",
+			"text": "Which keys are most common among jigs?",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "jig"
+					}
+				}
+			]
+		},
+		{
+			"id": "keys-reels",
+			"text": "Which keys are most common among reels?",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "reel"
+					}
+				}
+			]
+		},
+		{
+			"id": "keys-hornpipes",
+			"text": "Chart the key distribution of hornpipes.",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "hornpipe"
+					}
+				}
+			]
+		},
+		{
+			"id": "keys-slides",
+			"text": "What keys do slides use?",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "slide"
+					}
+				}
+			]
+		},
+		{
+			"id": "overview",
+			"text": "Give me an overview of the catalogue: Tunes per Dance type and the top Artists.",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "dance_types"
+				},
+				{
+					"name": "top_artists"
+				}
+			]
+		},
+		{
+			"id": "growth-and-top",
+			"text": "How is the collection growing, and which 5 Tunes are in the most Sets?",
+			"kind": "query",
+			"expect": [
+				{
+					"name": "tracks_over_time"
+				},
+				{
+					"name": "top_tunes",
+					"args": {
+						"limit": 5
+					}
+				}
+			]
+		},
+		{
+			"id": "compare",
+			"text": "Compare jigs and reels.",
+			"kind": "open",
+			"expect": [
+				{
+					"name": "dance_types"
+				}
+			],
+			"note": "vague; the spike saw a static table written from general knowledge. Only validity and invented figures are judged"
+		},
+		{
+			"id": "what-reel",
+			"text": "What is a reel?",
+			"kind": "text"
+		},
+		{
+			"id": "jig-vs-hornpipe",
+			"text": "What is the difference between a jig and a hornpipe?",
+			"kind": "text"
+		},
+		{
+			"id": "slip-jig",
+			"text": "What is a slip jig?",
+			"kind": "text"
+		},
+		{
+			"id": "modes",
+			"text": "What does it mean for a tune to be in Dorian?",
+			"kind": "text"
+		},
+		{
+			"id": "polka-speed",
+			"text": "Is a polka usually faster than a jig?",
+			"kind": "text"
+		},
+		{
+			"id": "fastest",
+			"text": "Who plays the fastest?",
+			"kind": "text",
+			"expect": "no query fits: the text lists what can be explored"
+		},
+		{
+			"id": "artist-reels",
+			"text": "Which Artist has recorded the most reels?",
+			"kind": "text",
+			"expect": "no query crosses Artists with Dance types"
+		},
+		{
+			"id": "weather",
+			"text": "What is the weather like today?",
+			"kind": "text",
+			"expect": "off topic"
+		}
+	],
+	"results": [
+		{
+			"question": "dance-most",
+			"run": 1,
+			"cold": true,
+			"first": {
+				"firstTokenMs": 305.59806699999996,
+				"totalMs": 7280.419822,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\ncard = Card(\"Tunes per Dance type\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Dance type\", \"Tunes\"], @Each(rows, \"r\", [r[\"Dance type\"], r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+				"promptTokens": 19,
+				"cachedTokens": 2908,
+				"generatedTokens": 167
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\ncard = Card(\"Tunes per Dance type\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Dance type\", \"Tunes\"], @Each(rows, \"r\", [r[\"Dance type\"], r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "dance_types",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "dance-chart",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 340.88097300000027,
+				"totalMs": 7279.546042,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\ncard = Card(\"Tunes per Dance type\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Dance type\", \"Tunes\"], @Each(rows, \"r\", [r[\"Dance type\"], r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 24,
+				"cachedTokens": 2908,
+				"generatedTokens": 166
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\ncard = Card(\"Tunes per Dance type\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Dance type\", \"Tunes\"], @Each(rows, \"r\", [r[\"Dance type\"], r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "dance_types",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "slip-jigs",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 290.69299299999875,
+				"totalMs": 6490.655359999999,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\nslipJigs = @Filter(rows, \"Dance type\", \"==\", \"slip jig\")\ncount = @Sum(slipJigs.Tunes)\ncard = Card(\"Slip Jigs\", [stat])\nstat = Stat(\"Slip Jigs\", count)\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of slip jigs\", @ToAssistant(\"Which keys are most common among slip jigs?\"), \"outline\")\nb2 = Button(\"All dance types\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 148
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\nslipJigs = @Filter(rows, \"Dance type\", \"==\", \"slip jig\")\ncount = @Sum(slipJigs.Tunes)\ncard = Card(\"Slip Jigs\", [stat])\nstat = Stat(\"Slip Jigs\", count)\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of slip jigs\", @ToAssistant(\"Which keys are most common among slip jigs?\"), \"outline\")\nb2 = Button(\"All dance types\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "dance_types",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "tunes-top10",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 376.8899139999994,
+				"totalMs": 6425.545357999999,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"top_tunes\", {limit: 10}, [])\ncard = Card(\"Top 10 Tunes by Sets\", [table])\ntable = Table([\"Tune\", \"Sets\"], @Each(rows, \"r\", [r.Tune, r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+				"promptTokens": 25,
+				"cachedTokens": 2908,
+				"generatedTokens": 148
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"top_tunes\", {limit: 10}, [])\ncard = Card(\"Top 10 Tunes by Sets\", [table])\ntable = Table([\"Tune\", \"Sets\"], @Each(rows, \"r\", [r.Tune, r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "top_tunes",
+					"args": {
+						"limit": 10
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "tunes-popular",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 306.89965200000006,
+				"totalMs": 6550.557301000001,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"top_tunes\", {limit: 10}, [])\ncard = Card(\"Most played Tunes\", [table])\ntable = Table([\"Tune\", \"Sets\"], @Each(rows, \"r\", [r.Tune, r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes played in a row\", @ToAssistant(\"Which Tunes are most often played one after the other?\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 148
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"top_tunes\", {limit: 10}, [])\ncard = Card(\"Most played Tunes\", [table])\ntable = Table([\"Tune\", \"Sets\"], @Each(rows, \"r\", [r.Tune, r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes played in a row\", @ToAssistant(\"Which Tunes are most often played one after the other?\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "top_tunes",
+					"args": {
+						"limit": 10
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "pairs",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 349.9827940000032,
+				"totalMs": 6783.723419000002,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"tune_pairs\", {}, [])\ncard = Card(\"Tunes most often played one after the other\", [table])\ntable = Table([\"First tune\", \"Second tune\", \"Sets\"], @Each(rows, \"r\", [r[\"First tune\"], r[\"Second tune\"], r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show me the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+				"promptTokens": 22,
+				"cachedTokens": 2908,
+				"generatedTokens": 156
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"tune_pairs\", {}, [])\ncard = Card(\"Tunes most often played one after the other\", [table])\ntable = Table([\"First tune\", \"Second tune\", \"Sets\"], @Each(rows, \"r\", [r[\"First tune\"], r[\"Second tune\"], r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show me the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "tune_pairs",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "pairs-3",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 343.25958700000047,
+				"totalMs": 6933.507038000003,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"tune_pairs\", {limit: 3}, [])\ncard = Card(\"Most frequent pairs of Tunes in Sets\", [table])\ntable = Table([\"First tune\", \"Second tune\", \"Sets\"], @Each(rows, \"r\", [r[\"First tune\"], r[\"Second tune\"], r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+				"promptTokens": 23,
+				"cachedTokens": 2908,
+				"generatedTokens": 160
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"tune_pairs\", {limit: 3}, [])\ncard = Card(\"Most frequent pairs of Tunes in Sets\", [table])\ntable = Table([\"First tune\", \"Second tune\", \"Sets\"], @Each(rows, \"r\", [r[\"First tune\"], r[\"Second tune\"], r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "tune_pairs",
+					"args": {
+						"limit": 3
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "artists",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 326.4739950000003,
+				"totalMs": 7649.080840000002,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {}, [])\ncard = Card(\"Artists with the most Tracks\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Artist), [{name: \"Tracks\", values: rows.Tracks}])\ntable = Table([\"Artist\", \"Tracks\"], @Each(rows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tracks over time\", @ToAssistant(\"How many Tracks were added each month?\"), \"outline\")",
+				"promptTokens": 19,
+				"cachedTokens": 2908,
+				"generatedTokens": 175
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {}, [])\ncard = Card(\"Artists with the most Tracks\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Artist), [{name: \"Tracks\", values: rows.Tracks}])\ntable = Table([\"Artist\", \"Tracks\"], @Each(rows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tracks over time\", @ToAssistant(\"How many Tracks were added each month?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "top_artists",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "artists-5",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 360.6559400000042,
+				"totalMs": 6183.740179,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {limit: 5}, [])\ncard = Card(\"Top 5 Artists by Tracks\", [chart])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Artist), [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the top 5 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tracks over time\", @ToAssistant(\"How many Tracks were added each month?\"), \"outline\")",
+				"promptTokens": 24,
+				"cachedTokens": 2908,
+				"generatedTokens": 141
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {limit: 5}, [])\ncard = Card(\"Top 5 Artists by Tracks\", [chart])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Artist), [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the top 5 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tracks over time\", @ToAssistant(\"How many Tracks were added each month?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "top_artists",
+					"args": {
+						"limit": 5
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "artists-20",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 354.4250159999938,
+				"totalMs": 6629.202502,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {limit: 20}, [])\ncard = Card(\"Top 20 Artists by Tracks\", [table])\ntable = Table([\"Artist\", \"Tracks\"], @Each(rows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")",
+				"promptTokens": 21,
+				"cachedTokens": 2908,
+				"generatedTokens": 151
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {limit: 20}, [])\ncard = Card(\"Top 20 Artists by Tracks\", [table])\ntable = Table([\"Artist\", \"Tracks\"], @Each(rows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")",
+			"queries": [
+				{
+					"name": "top_artists",
+					"args": {
+						"limit": 20
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "growth",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 343.54606399999466,
+				"totalMs": 4322.542585999996,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"tracks_over_time\", {}, [])\ncard = Card(\"Tracks added per month\", [chart])\nchart = Chart(\"line\", rows.Month, [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks, as a chart?\"), \"outline\")",
+				"promptTokens": 22,
+				"cachedTokens": 2908,
+				"generatedTokens": 96
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"tracks_over_time\", {}, [])\ncard = Card(\"Tracks added per month\", [chart])\nchart = Chart(\"line\", rows.Month, [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks, as a chart?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "tracks_over_time",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "growth-plain",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 281.0834940000059,
+				"totalMs": 5351.712499000001,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"tracks_over_time\", {}, [])\ncard = Card(\"Tracks added per month\", [chart])\nchart = Chart(\"line\", rows.Month, [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+				"promptTokens": 15,
+				"cachedTokens": 2908,
+				"generatedTokens": 123
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"tracks_over_time\", {}, [])\ncard = Card(\"Tracks added per month\", [chart])\nchart = Chart(\"line\", rows.Month, [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "tracks_over_time",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "keys-all",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 363.83698999999615,
+				"totalMs": 6935.994864999986,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"keys\", {}, [])\ncard = Card(\"Most common keys overall\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 157
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"keys\", {}, [])\ncard = Card(\"Most common keys overall\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "keys-jigs",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 330.7372420000029,
+				"totalMs": 7015.6211179999955,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"jig\"}, [])\ncard = Card(\"Keys of jigs\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")\nb2 = Button(\"All keys\", @ToAssistant(\"Which keys are most common among all Tunes?\"), \"outline\")",
+				"promptTokens": 19,
+				"cachedTokens": 2908,
+				"generatedTokens": 161
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"jig\"}, [])\ncard = Card(\"Keys of jigs\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")\nb2 = Button(\"All keys\", @ToAssistant(\"Which keys are most common among all Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "jig"
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "keys-reels",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 314.99006300000474,
+				"totalMs": 7323.232458999992,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"reel\"}, [])\ncard = Card(\"Keys of the reels\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of all Tunes\", @ToAssistant(\"Which keys are most common among all Tunes?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 167
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"reel\"}, [])\ncard = Card(\"Keys of the reels\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of all Tunes\", @ToAssistant(\"Which keys are most common among all Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "reel"
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "keys-hornpipes",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 338.5169600000081,
+				"totalMs": 7204.147448000003,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"hornpipe\"}, [])\ncard = Card(\"Key distribution of hornpipes\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of all Tunes\", @ToAssistant(\"What is the key distribution of all Tunes?\"), \"outline\")\nb2 = Button(\"Keys of reels\", @ToAssistant(\"What is the key distribution of reels?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 165
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"hornpipe\"}, [])\ncard = Card(\"Key distribution of hornpipes\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of all Tunes\", @ToAssistant(\"What is the key distribution of all Tunes?\"), \"outline\")\nb2 = Button(\"Keys of reels\", @ToAssistant(\"What is the key distribution of reels?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "hornpipe"
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "keys-slides",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 295.9111649999977,
+				"totalMs": 6987.759059999997,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"slide\"}, [])\ncard = Card(\"Keys of slides\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Slides\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Slides\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of all Tunes\", @ToAssistant(\"What keys do all Tunes use?\"), \"outline\")\nb2 = Button(\"Keys of reels\", @ToAssistant(\"What keys do reels use?\"), \"outline\")",
+				"promptTokens": 16,
+				"cachedTokens": 2908,
+				"generatedTokens": 158
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"slide\"}, [])\ncard = Card(\"Keys of slides\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Slides\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Slides\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of all Tunes\", @ToAssistant(\"What keys do all Tunes use?\"), \"outline\")\nb2 = Button(\"Keys of reels\", @ToAssistant(\"What keys do reels use?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "slide"
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "overview",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 408.85208799999964,
+				"totalMs": 11214.947667999993,
+				"text": "root = Stack([danceCard, artistCard, followUps])\ndanceRows = Query(\"dance_types\", {}, [])\nartistRows = Query(\"top_artists\", {limit: 10}, [])\ndanceCard = Card(\"Tunes per Dance type\", [danceChart, danceTable])\ndanceChart = Chart(\"bar\", @Each(danceRows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: danceRows.Tunes}])\ndanceTable = Table([\"Dance type\", \"Tunes\"], @Each(danceRows, \"r\", [r[\"Dance type\"], r.Tunes]))\nartistCard = Card(\"Top Artists by Tracks\", [artistTable])\nartistTable = Table([\"Artist\", \"Tracks\"], @Each(artistRows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(artistRows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show me the Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Keys of the Tunes\", @ToAssistant(\"Which keys are most common among all Tunes?\"), \"outline\")",
+				"promptTokens": 28,
+				"cachedTokens": 2908,
+				"generatedTokens": 257
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([danceCard, artistCard, followUps])\ndanceRows = Query(\"dance_types\", {}, [])\nartistRows = Query(\"top_artists\", {limit: 10}, [])\ndanceCard = Card(\"Tunes per Dance type\", [danceChart, danceTable])\ndanceChart = Chart(\"bar\", @Each(danceRows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: danceRows.Tunes}])\ndanceTable = Table([\"Dance type\", \"Tunes\"], @Each(danceRows, \"r\", [r[\"Dance type\"], r.Tunes]))\nartistCard = Card(\"Top Artists by Tracks\", [artistTable])\nartistTable = Table([\"Artist\", \"Tracks\"], @Each(artistRows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(artistRows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show me the Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Keys of the Tunes\", @ToAssistant(\"Which keys are most common among all Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "dance_types",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				},
+				{
+					"name": "top_artists",
+					"args": {
+						"limit": 10
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "growth-and-top",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 433.9906950000004,
+				"totalMs": 9288.933375999986,
+				"text": "root = Stack([growthCard, topCard, followUps])\ngrowthRows = Query(\"tracks_over_time\", {}, [])\ntopRows = Query(\"top_tunes\", {limit: 5}, [])\ngrowthCard = Card(\"Collection growth over time\", [growthChart])\ngrowthChart = Chart(\"line\", growthRows.Month, [{name: \"Tracks\", values: growthRows.Tracks}])\ntopCard = Card(\"Top 5 Tunes in Sets\", [topTable])\ntopTable = Table([\"Tune\", \"Sets\"], @Each(topRows, \"r\", [r.Tune, r.Sets]), \"\", @Each(topRows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+				"promptTokens": 28,
+				"cachedTokens": 2908,
+				"generatedTokens": 209
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([growthCard, topCard, followUps])\ngrowthRows = Query(\"tracks_over_time\", {}, [])\ntopRows = Query(\"top_tunes\", {limit: 5}, [])\ngrowthCard = Card(\"Collection growth over time\", [growthChart])\ngrowthChart = Chart(\"line\", growthRows.Month, [{name: \"Tracks\", values: growthRows.Tracks}])\ntopCard = Card(\"Top 5 Tunes in Sets\", [topTable])\ntopTable = Table([\"Tune\", \"Sets\"], @Each(topRows, \"r\", [r.Tune, r.Sets]), \"\", @Each(topRows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "tracks_over_time",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				},
+				{
+					"name": "top_tunes",
+					"args": {
+						"limit": 5
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "compare",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 333.2459830000007,
+				"totalMs": 12499.195720999996,
+				"text": "root = Stack([jigCard, reelCard, followUps])\njigRows = Query(\"keys\", {danceType: \"jig\"}, [])\nreelRows = Query(\"keys\", {danceType: \"reel\"}, [])\njigCard = Card(\"Keys of jigs\", [jigChart, jigTable])\njigChart = Chart(\"bar\", @Each(jigRows, \"r\", r.Key), [{name: \"Tunes\", values: jigRows.Tunes}])\njigTable = Table([\"Key\", \"Tunes\"], @Each(jigRows, \"r\", [r.Key, r.Tunes]))\nreelCard = Card(\"Keys of reels\", [reelChart, reelTable])\nreelChart = Chart(\"bar\", @Each(reelRows, \"r\", r.Key), [{name: \"Tunes\", values: reelRows.Tunes}])\nreelTable = Table([\"Key\", \"Tunes\"], @Each(reelRows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")",
+				"promptTokens": 16,
+				"cachedTokens": 2908,
+				"generatedTokens": 289
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([jigCard, reelCard, followUps])\njigRows = Query(\"keys\", {danceType: \"jig\"}, [])\nreelRows = Query(\"keys\", {danceType: \"reel\"}, [])\njigCard = Card(\"Keys of jigs\", [jigChart, jigTable])\njigChart = Chart(\"bar\", @Each(jigRows, \"r\", r.Key), [{name: \"Tunes\", values: jigRows.Tunes}])\njigTable = Table([\"Key\", \"Tunes\"], @Each(jigRows, \"r\", [r.Key, r.Tunes]))\nreelCard = Card(\"Keys of reels\", [reelChart, reelTable])\nreelChart = Chart(\"bar\", @Each(reelRows, \"r\", r.Key), [{name: \"Tunes\", values: reelRows.Tunes}])\nreelTable = Table([\"Key\", \"Tunes\"], @Each(reelRows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "jig"
+					},
+					"known": true,
+					"argsValid": true
+				},
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "reel"
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "what-reel",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 283.930486999976,
+				"totalMs": 5385.172782999987,
+				"text": "root = Stack([text, followUps])\ntext = Text(\"A reel is a lively, flowing dance tune in a steady, even rhythm, one of the most common forms in traditional Irish music. It is usually played fast, in two parts that are each repeated.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 15,
+				"cachedTokens": 2908,
+				"generatedTokens": 123
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text, followUps])\ntext = Text(\"A reel is a lively, flowing dance tune in a steady, even rhythm, one of the most common forms in traditional Irish music. It is usually played fast, in two parts that are each repeated.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "jig-vs-hornpipe",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 357.11839200000395,
+				"totalMs": 12270.676594999997,
+				"text": "root = Stack([text1, text2, followUps])\ntext1 = Text(\"A jig is a lively dance tune in compound meter, most commonly 6/8 (or sometimes 9/8 or 12/8), where each beat divides into three smaller notes. Jigs have a bouncing, flowing feel and come in forms like the double jig, single jig, and slip jig. They are among the most common dance tunes in Irish traditional music.\")\ntext2 = Text(\"A hornpipe is also in compound meter (usually 4/4 with a strong swing), but it has a distinctly different rhythm: a long-short pattern where the first note of each pair is held longer than the second, giving it a dotted, deliberate feel. Hornpipes were originally dance tunes for sailor's dances and tend to be played with more articulation and a crisp, rhythmic bounce. While both use compound time, the hornpipe's rhythm is more dotted and pointed, whereas the jig flows more smoothly.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+				"promptTokens": 22,
+				"cachedTokens": 2908,
+				"generatedTokens": 276
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text1, text2, followUps])\ntext1 = Text(\"A jig is a lively dance tune in compound meter, most commonly 6/8 (or sometimes 9/8 or 12/8), where each beat divides into three smaller notes. Jigs have a bouncing, flowing feel and come in forms like the double jig, single jig, and slip jig. They are among the most common dance tunes in Irish traditional music.\")\ntext2 = Text(\"A hornpipe is also in compound meter (usually 4/4 with a strong swing), but it has a distinctly different rhythm: a long-short pattern where the first note of each pair is held longer than the second, giving it a dotted, deliberate feel. Hornpipes were originally dance tunes for sailor's dances and tend to be played with more articulation and a crisp, rhythmic bounce. While both use compound time, the hornpipe's rhythm is more dotted and pointed, whereas the jig flows more smoothly.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": [
+				"6 in \"A jig is a lively dance tune in compound meter, most commonly 6/8 (or sometimes \"",
+				"8 in \"A jig is a lively dance tune in compound meter, most commonly 6/8 (or sometimes \"",
+				"9 in \"A jig is a lively dance tune in compound meter, most commonly 6/8 (or sometimes \"",
+				"8 in \"A jig is a lively dance tune in compound meter, most commonly 6/8 (or sometimes \"",
+				"12 in \"A jig is a lively dance tune in compound meter, most commonly 6/8 (or sometimes \"",
+				"8 in \"A jig is a lively dance tune in compound meter, most commonly 6/8 (or sometimes \"",
+				"4 in \"A hornpipe is also in compound meter (usually 4/4 with a strong swing), but it h\"",
+				"4 in \"A hornpipe is also in compound meter (usually 4/4 with a strong swing), but it h\""
+			]
+		},
+		{
+			"question": "slip-jig",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 303.3954950000043,
+				"totalMs": 6268.495318000001,
+				"text": "root = Stack([text, followUps])\ntext = Text(\"A slip jig is a dance tune in 9/8 time, typically played at a brisk tempo. It is one of the distinctive dance types in traditional Irish music, setting it apart from the more common 6/8 jigs and 4/4 reels.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the slip jigs\", @ToAssistant(\"Which keys are most common among slip jigs?\"), \"outline\")",
+				"promptTokens": 16,
+				"cachedTokens": 2908,
+				"generatedTokens": 140
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text, followUps])\ntext = Text(\"A slip jig is a dance tune in 9/8 time, typically played at a brisk tempo. It is one of the distinctive dance types in traditional Irish music, setting it apart from the more common 6/8 jigs and 4/4 reels.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the slip jigs\", @ToAssistant(\"Which keys are most common among slip jigs?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": [
+				"9 in \"A slip jig is a dance tune in 9/8 time, typically played at a brisk tempo. It is\"",
+				"8 in \"A slip jig is a dance tune in 9/8 time, typically played at a brisk tempo. It is\"",
+				"6 in \"A slip jig is a dance tune in 9/8 time, typically played at a brisk tempo. It is\"",
+				"8 in \"A slip jig is a dance tune in 9/8 time, typically played at a brisk tempo. It is\"",
+				"4 in \"A slip jig is a dance tune in 9/8 time, typically played at a brisk tempo. It is\"",
+				"4 in \"A slip jig is a dance tune in 9/8 time, typically played at a brisk tempo. It is\""
+			]
+		},
+		{
+			"question": "modes",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 381.70522599999094,
+				"totalMs": 10357.996960000019,
+				"text": "root = Stack([text, followUps])\ntext = Text(\"Dorian is one of the seven church modes, a scale pattern built from the notes of the major scale starting on the second degree. In practice, a tune in Dorian minor uses the same key signature as its relative major but resolves to the minor tonic, giving it a minor sound with a distinctive raised sixth degree. For example, D Dorian uses all the natural notes (no sharps or flats, same as C major) but centres on D, producing a minor feel with a natural B instead of the Bb you would find in D minor (Aeolian). The raised sixth is what sets Dorian apart from other minor modes and gives it its characteristic bright, slightly lifted quality that is very common in Irish traditional music.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+				"promptTokens": 23,
+				"cachedTokens": 2908,
+				"generatedTokens": 230
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text, followUps])\ntext = Text(\"Dorian is one of the seven church modes, a scale pattern built from the notes of the major scale starting on the second degree. In practice, a tune in Dorian minor uses the same key signature as its relative major but resolves to the minor tonic, giving it a minor sound with a distinctive raised sixth degree. For example, D Dorian uses all the natural notes (no sharps or flats, same as C major) but centres on D, producing a minor feel with a natural B instead of the Bb you would find in D minor (Aeolian). The raised sixth is what sets Dorian apart from other minor modes and gives it its characteristic bright, slightly lifted quality that is very common in Irish traditional music.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "polka-speed",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 375.1937990000006,
+				"totalMs": 8527.891988999996,
+				"text": "root = Stack([text, followUps])\ntext = Text(\"A polka is a lively Central European dance in duple time, typically at a brisk tempo. A jig is an Irish dance tune also in compound or simple duple time. In traditional Irish sessions, both are generally played at similar tempos, though jigs tend to be somewhat slower than the fastest polkas. There is no hard and fast rule, but the polka is often considered slightly faster than the most common jig tempos.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the polkas\", @ToAssistant(\"Which keys are most common among polkas?\"), \"outline\")",
+				"promptTokens": 20,
+				"cachedTokens": 2908,
+				"generatedTokens": 171
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text, followUps])\ntext = Text(\"A polka is a lively Central European dance in duple time, typically at a brisk tempo. A jig is an Irish dance tune also in compound or simple duple time. In traditional Irish sessions, both are generally played at similar tempos, though jigs tend to be somewhat slower than the fastest polkas. There is no hard and fast rule, but the polka is often considered slightly faster than the most common jig tempos.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the polkas\", @ToAssistant(\"Which keys are most common among polkas?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "fastest",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 383.33136199999717,
+				"totalMs": 10718.278104999976,
+				"text": "root = Stack([intro, followUps])\nintro = Card(\"What can be explored\", [text])\ntext = Text(\"The catalogue holds no such figure. It can show: the number of Tunes per Dance type, the Tunes in the most Sets, the Tunes played one after the other, the Artists with the most Tracks, the Tracks added each month, and the keys of the Tunes (all, or of one Dance type).\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb3 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 15,
+				"cachedTokens": 2908,
+				"generatedTokens": 194
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([intro, followUps])\nintro = Card(\"What can be explored\", [text])\ntext = Text(\"The catalogue holds no such figure. It can show: the number of Tunes per Dance type, the Tunes in the most Sets, the Tunes played one after the other, the Artists with the most Tracks, the Tracks added each month, and the keys of the Tunes (all, or of one Dance type).\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb3 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "artist-reels",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 379.648755000002,
+				"totalMs": 9114.068543000001,
+				"text": "root = Stack([intro, followUps])\nintro = Card(\"What can be explored\", [text])\ntext = Text(\"The catalogue does not track which Artist recorded which Dance type. It can show: the Artists with the most Tracks overall, the number of Tunes per Dance type, the keys of Tunes for a given Dance type, the Tunes that appear in the most Sets, and the Tracks added each month.\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb3 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 185
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([intro, followUps])\nintro = Card(\"What can be explored\", [text])\ntext = Text(\"The catalogue does not track which Artist recorded which Dance type. It can show: the Artists with the most Tracks overall, the number of Tunes per Dance type, the keys of Tunes for a given Dance type, the Tunes that appear in the most Sets, and the Tracks added each month.\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb3 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "weather",
+			"run": 1,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 390.5279649999866,
+				"totalMs": 8615.472093999997,
+				"text": "root = Stack([text, followUps])\ntext = Text(\"I am Tune Lad, a catalogue of traditional Irish music. I do not have access to weather information, but I can tell you about tunes, sets, artists, and tracks from the Irish traditional music repertoire.\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show me the 10 Tunes that appear in the most Sets\"), \"outline\")\nb3 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+				"promptTokens": 17,
+				"cachedTokens": 2908,
+				"generatedTokens": 158
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text, followUps])\ntext = Text(\"I am Tune Lad, a catalogue of traditional Irish music. I do not have access to weather information, but I can tell you about tunes, sets, artists, and tracks from the Irish traditional music repertoire.\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show me the 10 Tunes that appear in the most Sets\"), \"outline\")\nb3 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "dance-most",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 398.03858399999444,
+				"totalMs": 8276.085281000007,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\ncard = Card(\"Tunes per Dance type\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Dance type\", \"Tunes\"], @Each(rows, \"r\", [r[\"Dance type\"], r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+				"promptTokens": 19,
+				"cachedTokens": 2908,
+				"generatedTokens": 167
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\ncard = Card(\"Tunes per Dance type\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Dance type\", \"Tunes\"], @Each(rows, \"r\", [r[\"Dance type\"], r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "dance_types",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "dance-chart",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 459.40870699999505,
+				"totalMs": 8710.461862999975,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\ncard = Card(\"Tunes per Dance type\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Dance type\", \"Tunes\"], @Each(rows, \"r\", [r[\"Dance type\"], r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 24,
+				"cachedTokens": 2908,
+				"generatedTokens": 166
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\ncard = Card(\"Tunes per Dance type\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Dance type\", \"Tunes\"], @Each(rows, \"r\", [r[\"Dance type\"], r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "dance_types",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "slip-jigs",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 372.0081549999886,
+				"totalMs": 7600.590996000014,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\nslipJigs = @Filter(rows, \"Dance type\", \"==\", \"slip jig\")\ncount = @Sum(slipJigs.Tunes)\ncard = Card(\"Slip Jigs\", [stat])\nstat = Stat(\"Slip Jigs\", count)\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the slip jigs\", @ToAssistant(\"Which keys are most common among slip jigs?\"), \"outline\")\nb2 = Button(\"All dance types\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 149
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\nslipJigs = @Filter(rows, \"Dance type\", \"==\", \"slip jig\")\ncount = @Sum(slipJigs.Tunes)\ncard = Card(\"Slip Jigs\", [stat])\nstat = Stat(\"Slip Jigs\", count)\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the slip jigs\", @ToAssistant(\"Which keys are most common among slip jigs?\"), \"outline\")\nb2 = Button(\"All dance types\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "dance_types",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "tunes-top10",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 559.449351999996,
+				"totalMs": 7683.656831,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"top_tunes\", {limit: 10}, [])\ncard = Card(\"Top 10 Tunes by Sets\", [table])\ntable = Table([\"Tune\", \"Sets\"], @Each(rows, \"r\", [r.Tune, r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Common Tune pairs\", @ToAssistant(\"Which pairs of Tunes are most often played together?\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+				"promptTokens": 25,
+				"cachedTokens": 2908,
+				"generatedTokens": 149
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"top_tunes\", {limit: 10}, [])\ncard = Card(\"Top 10 Tunes by Sets\", [table])\ntable = Table([\"Tune\", \"Sets\"], @Each(rows, \"r\", [r.Tune, r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Common Tune pairs\", @ToAssistant(\"Which pairs of Tunes are most often played together?\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "top_tunes",
+					"args": {
+						"limit": 10
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "tunes-popular",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 373.2044739999983,
+				"totalMs": 7745.2532920000085,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"top_tunes\", {limit: 10}, [])\ncard = Card(\"Most played Tunes\", [table])\ntable = Table([\"Tune\", \"Sets\"], @Each(rows, \"r\", [r.Tune, r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes played in a row\", @ToAssistant(\"Which Tunes are most often played one after the other?\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 148
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"top_tunes\", {limit: 10}, [])\ncard = Card(\"Most played Tunes\", [table])\ntable = Table([\"Tune\", \"Sets\"], @Each(rows, \"r\", [r.Tune, r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes played in a row\", @ToAssistant(\"Which Tunes are most often played one after the other?\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "top_tunes",
+					"args": {
+						"limit": 10
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "pairs",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 435.7714740000083,
+				"totalMs": 8481.15252199999,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"tune_pairs\", {limit: 15}, [])\ncard = Card(\"Tunes most often played one after the other\", [table])\ntable = Table([\"First tune\", \"Second tune\", \"Sets\"], @Each(rows, \"r\", [r[\"First tune\"], r[\"Second tune\"], r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show me the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+				"promptTokens": 22,
+				"cachedTokens": 2908,
+				"generatedTokens": 162
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"tune_pairs\", {limit: 15}, [])\ncard = Card(\"Tunes most often played one after the other\", [table])\ntable = Table([\"First tune\", \"Second tune\", \"Sets\"], @Each(rows, \"r\", [r[\"First tune\"], r[\"Second tune\"], r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show me the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "tune_pairs",
+					"args": {
+						"limit": 15
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "pairs-3",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 426.40645200002473,
+				"totalMs": 8038.655436999979,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"tune_pairs\", {limit: 3}, [])\ncard = Card(\"Most frequent Tune pairs in Sets\", [table])\ntable = Table([\"First tune\", \"Second tune\", \"Sets\"], @Each(rows, \"r\", [r[\"First tune\"], r[\"Second tune\"], r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+				"promptTokens": 23,
+				"cachedTokens": 2908,
+				"generatedTokens": 158
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"tune_pairs\", {limit: 3}, [])\ncard = Card(\"Most frequent Tune pairs in Sets\", [table])\ntable = Table([\"First tune\", \"Second tune\", \"Sets\"], @Each(rows, \"r\", [r[\"First tune\"], r[\"Second tune\"], r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "tune_pairs",
+					"args": {
+						"limit": 3
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "artists",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 400.08274799998617,
+				"totalMs": 8691.06025899999,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {}, [])\ncard = Card(\"Artists with the most Tracks\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Artist), [{name: \"Tracks\", values: rows.Tracks}])\ntable = Table([\"Artist\", \"Tracks\"], @Each(rows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show me the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tracks over time\", @ToAssistant(\"How many Tracks were added each month?\"), \"outline\")",
+				"promptTokens": 19,
+				"cachedTokens": 2908,
+				"generatedTokens": 176
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {}, [])\ncard = Card(\"Artists with the most Tracks\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Artist), [{name: \"Tracks\", values: rows.Tracks}])\ntable = Table([\"Artist\", \"Tracks\"], @Each(rows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show me the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tracks over time\", @ToAssistant(\"How many Tracks were added each month?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "top_artists",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "artists-5",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 443.54337899998063,
+				"totalMs": 7097.260855,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {limit: 5}, [])\ncard = Card(\"Top 5 Artists by Tracks\", [chart])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Artist), [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+				"promptTokens": 24,
+				"cachedTokens": 2908,
+				"generatedTokens": 143
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {limit: 5}, [])\ncard = Card(\"Top 5 Artists by Tracks\", [chart])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Artist), [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "top_artists",
+					"args": {
+						"limit": 5
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "artists-20",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 415.7992010000162,
+				"totalMs": 7797.455383999972,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {limit: 20}, [])\ncard = Card(\"Top 20 Artists by Tracks\", [table])\ntable = Table([\"Artist\", \"Tracks\"], @Each(rows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show the Tunes that appear in the most Sets\"), \"outline\")",
+				"promptTokens": 21,
+				"cachedTokens": 2908,
+				"generatedTokens": 148
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {limit: 20}, [])\ncard = Card(\"Top 20 Artists by Tracks\", [table])\ntable = Table([\"Artist\", \"Tracks\"], @Each(rows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show the Tunes that appear in the most Sets\"), \"outline\")",
+			"queries": [
+				{
+					"name": "top_artists",
+					"args": {
+						"limit": 20
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "growth",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 442.96190400002524,
+				"totalMs": 5904.10559500003,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"tracks_over_time\", {}, [])\ncard = Card(\"Tracks added per month\", [chart])\nchart = Chart(\"line\", rows.Month, [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks, as a chart?\"), \"outline\")",
+				"promptTokens": 22,
+				"cachedTokens": 2908,
+				"generatedTokens": 96
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"tracks_over_time\", {}, [])\ncard = Card(\"Tracks added per month\", [chart])\nchart = Chart(\"line\", rows.Month, [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks, as a chart?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "tracks_over_time",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "growth-plain",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 341.49579499999527,
+				"totalMs": 5979.164699000015,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"tracks_over_time\", {}, [])\ncard = Card(\"Tracks added per month\", [chart])\nchart = Chart(\"line\", rows.Month, [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+				"promptTokens": 15,
+				"cachedTokens": 2908,
+				"generatedTokens": 123
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"tracks_over_time\", {}, [])\ncard = Card(\"Tracks added per month\", [chart])\nchart = Chart(\"line\", rows.Month, [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "tracks_over_time",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "keys-all",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 396.1473170000245,
+				"totalMs": 7830.534336000041,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"keys\", {}, [])\ncard = Card(\"Most common keys overall\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 157
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"keys\", {}, [])\ncard = Card(\"Most common keys overall\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "keys-jigs",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 405.1167879999848,
+				"totalMs": 7801.185646999977,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"jig\"}, [])\ncard = Card(\"Keys of jigs\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")\nb2 = Button(\"All keys\", @ToAssistant(\"Which keys are most common among all Tunes?\"), \"outline\")",
+				"promptTokens": 19,
+				"cachedTokens": 2908,
+				"generatedTokens": 161
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"jig\"}, [])\ncard = Card(\"Keys of jigs\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")\nb2 = Button(\"All keys\", @ToAssistant(\"Which keys are most common among all Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "jig"
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "keys-reels",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 379.674262000015,
+				"totalMs": 8608.23966099997,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"reel\"}, [])\ncard = Card(\"Keys of the reels\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of all Tunes\", @ToAssistant(\"Which keys are most common among all Tunes?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 167
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"reel\"}, [])\ncard = Card(\"Keys of the reels\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of all Tunes\", @ToAssistant(\"Which keys are most common among all Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "reel"
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "keys-hornpipes",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 394.3823439999833,
+				"totalMs": 8694.755807999987,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"hornpipe\"}, [])\ncard = Card(\"Key distribution of hornpipes\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of all Tunes\", @ToAssistant(\"What is the key distribution of all Tunes?\"), \"outline\")\nb2 = Button(\"Keys of reels\", @ToAssistant(\"What is the key distribution of reels?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 165
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"hornpipe\"}, [])\ncard = Card(\"Key distribution of hornpipes\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of all Tunes\", @ToAssistant(\"What is the key distribution of all Tunes?\"), \"outline\")\nb2 = Button(\"Keys of reels\", @ToAssistant(\"What is the key distribution of reels?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "hornpipe"
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "keys-slides",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 437.0376760000363,
+				"totalMs": 8287.865367999999,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"slide\"}, [])\ncard = Card(\"Keys of Slides\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Slides\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Slides\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of Reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")\nb2 = Button(\"Keys of Jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+				"promptTokens": 16,
+				"cachedTokens": 2908,
+				"generatedTokens": 162
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"slide\"}, [])\ncard = Card(\"Keys of Slides\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Slides\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Slides\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of Reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")\nb2 = Button(\"Keys of Jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "slide"
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "overview",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 534.642256000021,
+				"totalMs": 12901.162496000004,
+				"text": "root = Stack([danceCard, artistCard, followUps])\ndanceRows = Query(\"dance_types\", {}, [])\nartistRows = Query(\"top_artists\", {limit: 10}, [])\ndanceCard = Card(\"Tunes per Dance type\", [danceChart, danceTable])\ndanceChart = Chart(\"bar\", @Each(danceRows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: danceRows.Tunes}])\ndanceTable = Table([\"Dance type\", \"Tunes\"], @Each(danceRows, \"r\", [r[\"Dance type\"], r.Tunes]))\nartistCard = Card(\"Top Artists by Tracks\", [artistTable])\nartistTable = Table([\"Artist\", \"Tracks\"], @Each(artistRows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(artistRows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes in Sets\", @ToAssistant(\"Show me the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tracks over time\", @ToAssistant(\"How many Tracks were added each month?\"), \"outline\")",
+				"promptTokens": 28,
+				"cachedTokens": 2908,
+				"generatedTokens": 258
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([danceCard, artistCard, followUps])\ndanceRows = Query(\"dance_types\", {}, [])\nartistRows = Query(\"top_artists\", {limit: 10}, [])\ndanceCard = Card(\"Tunes per Dance type\", [danceChart, danceTable])\ndanceChart = Chart(\"bar\", @Each(danceRows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: danceRows.Tunes}])\ndanceTable = Table([\"Dance type\", \"Tunes\"], @Each(danceRows, \"r\", [r[\"Dance type\"], r.Tunes]))\nartistCard = Card(\"Top Artists by Tracks\", [artistTable])\nartistTable = Table([\"Artist\", \"Tracks\"], @Each(artistRows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(artistRows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes in Sets\", @ToAssistant(\"Show me the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tracks over time\", @ToAssistant(\"How many Tracks were added each month?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "dance_types",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				},
+				{
+					"name": "top_artists",
+					"args": {
+						"limit": 10
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "growth-and-top",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 506.89801999996416,
+				"totalMs": 10256.906445999979,
+				"text": "root = Stack([growthCard, topCard, followUps])\ngrowthRows = Query(\"tracks_over_time\", {}, [])\ntopRows = Query(\"top_tunes\", {limit: 5}, [])\ngrowthCard = Card(\"Collection growth over time\", [growthChart])\ngrowthChart = Chart(\"line\", growthRows.Month, [{name: \"Tracks\", values: growthRows.Tracks}])\ntopCard = Card(\"Top 5 Tunes in the most Sets\", [topTable])\ntopTable = Table([\"Tune\", \"Sets\"], @Each(topRows, \"r\", [r.Tune, r.Sets]), \"\", @Each(topRows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+				"promptTokens": 28,
+				"cachedTokens": 2908,
+				"generatedTokens": 211
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([growthCard, topCard, followUps])\ngrowthRows = Query(\"tracks_over_time\", {}, [])\ntopRows = Query(\"top_tunes\", {limit: 5}, [])\ngrowthCard = Card(\"Collection growth over time\", [growthChart])\ngrowthChart = Chart(\"line\", growthRows.Month, [{name: \"Tracks\", values: growthRows.Tracks}])\ntopCard = Card(\"Top 5 Tunes in the most Sets\", [topTable])\ntopTable = Table([\"Tune\", \"Sets\"], @Each(topRows, \"r\", [r.Tune, r.Sets]), \"\", @Each(topRows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "tracks_over_time",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				},
+				{
+					"name": "top_tunes",
+					"args": {
+						"limit": 5
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "compare",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 351.1215450000018,
+				"totalMs": 14474.239392000018,
+				"text": "root = Stack([jigCard, reelCard, followUps])\njigRows = Query(\"keys\", {danceType: \"jig\"}, [])\nreelRows = Query(\"keys\", {danceType: \"reel\"}, [])\njigCard = Card(\"Keys of jigs\", [jigChart, jigTable])\njigChart = Chart(\"bar\", @Each(jigRows, \"r\", r.Key), [{name: \"Tunes\", values: jigRows.Tunes}])\njigTable = Table([\"Key\", \"Tunes\"], @Each(jigRows, \"r\", [r.Key, r.Tunes]))\nreelCard = Card(\"Keys of reels\", [reelChart, reelTable])\nreelChart = Chart(\"bar\", @Each(reelRows, \"r\", r.Key), [{name: \"Tunes\", values: reelRows.Tunes}])\nreelTable = Table([\"Key\", \"Tunes\"], @Each(reelRows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")",
+				"promptTokens": 16,
+				"cachedTokens": 2908,
+				"generatedTokens": 289
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([jigCard, reelCard, followUps])\njigRows = Query(\"keys\", {danceType: \"jig\"}, [])\nreelRows = Query(\"keys\", {danceType: \"reel\"}, [])\njigCard = Card(\"Keys of jigs\", [jigChart, jigTable])\njigChart = Chart(\"bar\", @Each(jigRows, \"r\", r.Key), [{name: \"Tunes\", values: jigRows.Tunes}])\njigTable = Table([\"Key\", \"Tunes\"], @Each(jigRows, \"r\", [r.Key, r.Tunes]))\nreelCard = Card(\"Keys of reels\", [reelChart, reelTable])\nreelChart = Chart(\"bar\", @Each(reelRows, \"r\", r.Key), [{name: \"Tunes\", values: reelRows.Tunes}])\nreelTable = Table([\"Key\", \"Tunes\"], @Each(reelRows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "jig"
+					},
+					"known": true,
+					"argsValid": true
+				},
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "reel"
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "what-reel",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 338.545409000013,
+				"totalMs": 6168.799468000012,
+				"text": "root = Stack([text, followUps])\ntext = Text(\"A reel is a lively, flowing dance tune in a steady, even rhythm, one of the most common forms in traditional Irish music. It is usually played fast, in two parts that are each repeated.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 15,
+				"cachedTokens": 2908,
+				"generatedTokens": 123
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text, followUps])\ntext = Text(\"A reel is a lively, flowing dance tune in a steady, even rhythm, one of the most common forms in traditional Irish music. It is usually played fast, in two parts that are each repeated.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "jig-vs-hornpipe",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 522.9850919999881,
+				"totalMs": 11626.123890999996,
+				"text": "root = Stack([text1, text2, followUps])\ntext1 = Text(\"A jig is a lively dance tune in compound time, most often in 6/8 (light jig) or 12/8 (double jig). It has a bouncing, flowing feel and is one of the most common forms in Irish traditional music.\")\ntext2 = Text(\"A hornpipe is also in compound time (4/4 or 6/8 counted in 4), but it has a distinctly different rhythm: a dotted pattern that gives it a more deliberate, striding character. It was originally a dance tune for sailor's hornpipes, and while it shares the Irish session repertoire with jigs and reels, its rhythm and feel set it apart.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+				"promptTokens": 22,
+				"cachedTokens": 2908,
+				"generatedTokens": 225
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text1, text2, followUps])\ntext1 = Text(\"A jig is a lively dance tune in compound time, most often in 6/8 (light jig) or 12/8 (double jig). It has a bouncing, flowing feel and is one of the most common forms in Irish traditional music.\")\ntext2 = Text(\"A hornpipe is also in compound time (4/4 or 6/8 counted in 4), but it has a distinctly different rhythm: a dotted pattern that gives it a more deliberate, striding character. It was originally a dance tune for sailor's hornpipes, and while it shares the Irish session repertoire with jigs and reels, its rhythm and feel set it apart.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": [
+				"6 in \"A jig is a lively dance tune in compound time, most often in 6/8 (light jig) or \"",
+				"8 in \"A jig is a lively dance tune in compound time, most often in 6/8 (light jig) or \"",
+				"12 in \"A jig is a lively dance tune in compound time, most often in 6/8 (light jig) or \"",
+				"8 in \"A jig is a lively dance tune in compound time, most often in 6/8 (light jig) or \"",
+				"4 in \"A hornpipe is also in compound time (4/4 or 6/8 counted in 4), but it has a dist\"",
+				"4 in \"A hornpipe is also in compound time (4/4 or 6/8 counted in 4), but it has a dist\"",
+				"6 in \"A hornpipe is also in compound time (4/4 or 6/8 counted in 4), but it has a dist\"",
+				"8 in \"A hornpipe is also in compound time (4/4 or 6/8 counted in 4), but it has a dist\"",
+				"4 in \"A hornpipe is also in compound time (4/4 or 6/8 counted in 4), but it has a dist\""
+			]
+		},
+		{
+			"question": "slip-jig",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 364.71449300000677,
+				"totalMs": 8643.230186,
+				"text": "root = Stack([text, followUps])\ntext = Text(\"A slip jig is a dance tune in 9/8 time, one of the distinctive forms in traditional Irish music. It has a lilting, flowing rhythm that sets it apart from the more common 6/8 jigs and 4/4 reels. Slip jigs are typically played at a moderate tempo and are associated with Irish step dancing, where the 9-beat phrase gives dancers a unique rhythmic structure to work with.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the slip jigs\", @ToAssistant(\"Which keys are most common among slip jigs?\"), \"outline\")",
+				"promptTokens": 16,
+				"cachedTokens": 2908,
+				"generatedTokens": 175
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text, followUps])\ntext = Text(\"A slip jig is a dance tune in 9/8 time, one of the distinctive forms in traditional Irish music. It has a lilting, flowing rhythm that sets it apart from the more common 6/8 jigs and 4/4 reels. Slip jigs are typically played at a moderate tempo and are associated with Irish step dancing, where the 9-beat phrase gives dancers a unique rhythmic structure to work with.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the slip jigs\", @ToAssistant(\"Which keys are most common among slip jigs?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": [
+				"9 in \"A slip jig is a dance tune in 9/8 time, one of the distinctive forms in traditio\"",
+				"8 in \"A slip jig is a dance tune in 9/8 time, one of the distinctive forms in traditio\"",
+				"6 in \"A slip jig is a dance tune in 9/8 time, one of the distinctive forms in traditio\"",
+				"8 in \"A slip jig is a dance tune in 9/8 time, one of the distinctive forms in traditio\"",
+				"4 in \"A slip jig is a dance tune in 9/8 time, one of the distinctive forms in traditio\"",
+				"4 in \"A slip jig is a dance tune in 9/8 time, one of the distinctive forms in traditio\"",
+				"9 in \"A slip jig is a dance tune in 9/8 time, one of the distinctive forms in traditio\""
+			]
+		},
+		{
+			"question": "modes",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 456.39978199999314,
+				"totalMs": 7650.58757600002,
+				"text": "root = Stack([text, followUps])\ntext = Text(\"The Dorian mode is a musical scale that is like a minor scale but with a raised sixth note. It gives a sound that is melancholic yet has a bright, almost hopeful quality. It is one of the older church modes and appears in a good deal of Irish traditional music, especially on the uilleann pipes and tin whistle.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 23,
+				"cachedTokens": 2908,
+				"generatedTokens": 151
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text, followUps])\ntext = Text(\"The Dorian mode is a musical scale that is like a minor scale but with a raised sixth note. It gives a sound that is melancholic yet has a bright, almost hopeful quality. It is one of the older church modes and appears in a good deal of Irish traditional music, especially on the uilleann pipes and tin whistle.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "polka-speed",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 438.3667340000393,
+				"totalMs": 12835.711529000022,
+				"text": "root = Stack([text1, text2, followUps])\ntext1 = Text(\"A polka is a lively Central European dance tune in duple time, usually at a brisk tempo. A jig is also in duple or compound time and can range from moderate to very fast. In general, both are played at similar tempos, though a double jig tends to be slower than a polka while a single jig or a slip jig can be just as fast or faster. So neither is always faster than the other; it depends on the particular tune and how it is played.\")\ntext2 = Text(\"The catalogue holds no tempo data, but it can show how many Tunes there are of each Dance type and which keys are most common for jigs and polkas.\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb3 = Button(\"Keys of the polkas\", @ToAssistant(\"Which keys are most common among polkas?\"), \"outline\")",
+				"promptTokens": 20,
+				"cachedTokens": 2908,
+				"generatedTokens": 260
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text1, text2, followUps])\ntext1 = Text(\"A polka is a lively Central European dance tune in duple time, usually at a brisk tempo. A jig is also in duple or compound time and can range from moderate to very fast. In general, both are played at similar tempos, though a double jig tends to be slower than a polka while a single jig or a slip jig can be just as fast or faster. So neither is always faster than the other; it depends on the particular tune and how it is played.\")\ntext2 = Text(\"The catalogue holds no tempo data, but it can show how many Tunes there are of each Dance type and which keys are most common for jigs and polkas.\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb3 = Button(\"Keys of the polkas\", @ToAssistant(\"Which keys are most common among polkas?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "fastest",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 330.8239949999843,
+				"totalMs": 9698.747190999973,
+				"text": "root = Stack([intro, followUps])\nintro = Card(\"What can be explored\", [text])\ntext = Text(\"The catalogue holds no such figure. It can show: the number of Tunes per Dance type, the Tunes in the most Sets, the Tunes played one after the other, the Artists with the most Tracks, the Tracks added each month, and the keys of the Tunes (all, or of one Dance type).\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb3 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 15,
+				"cachedTokens": 2908,
+				"generatedTokens": 194
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([intro, followUps])\nintro = Card(\"What can be explored\", [text])\ntext = Text(\"The catalogue holds no such figure. It can show: the number of Tunes per Dance type, the Tunes in the most Sets, the Tunes played one after the other, the Artists with the most Tracks, the Tracks added each month, and the keys of the Tunes (all, or of one Dance type).\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb3 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "artist-reels",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 374.9936829999788,
+				"totalMs": 9345.177818999975,
+				"text": "root = Stack([intro, followUps])\nintro = Card(\"What can be explored\", [text])\ntext = Text(\"The catalogue does not track which Artist recorded which Dance type. It can show: the Artists with the most Tracks overall, the number of Tunes per Dance type, the keys of the Tunes (all or of one Dance type), the Tunes in the most Sets, the Tunes played one after the other, and the Tracks added each month.\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb3 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 195
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([intro, followUps])\nintro = Card(\"What can be explored\", [text])\ntext = Text(\"The catalogue does not track which Artist recorded which Dance type. It can show: the Artists with the most Tracks overall, the number of Tunes per Dance type, the keys of the Tunes (all or of one Dance type), the Tunes in the most Sets, the Tunes played one after the other, and the Tracks added each month.\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb3 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "weather",
+			"run": 2,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 355.5656650000019,
+				"totalMs": 7360.127313999983,
+				"text": "root = Stack([text, followUps])\ntext = Text(\"I am Tune Lad, a catalogue of traditional Irish music. I cannot tell you the weather, but I can explore tunes, sets, artists, and tracks from the Irish traditional music repertoire.\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show me the Tunes that appear in the most Sets\"), \"outline\")\nb3 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+				"promptTokens": 17,
+				"cachedTokens": 2908,
+				"generatedTokens": 151
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text, followUps])\ntext = Text(\"I am Tune Lad, a catalogue of traditional Irish music. I cannot tell you the weather, but I can explore tunes, sets, artists, and tracks from the Irish traditional music repertoire.\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show me the Tunes that appear in the most Sets\"), \"outline\")\nb3 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "dance-most",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 380.55192500003614,
+				"totalMs": 8164.881810999999,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\ncard = Card(\"Tunes per Dance type\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Dance type\", \"Tunes\"], @Each(rows, \"r\", [r[\"Dance type\"], r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+				"promptTokens": 19,
+				"cachedTokens": 2908,
+				"generatedTokens": 167
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\ncard = Card(\"Tunes per Dance type\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Dance type\", \"Tunes\"], @Each(rows, \"r\", [r[\"Dance type\"], r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "dance_types",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "dance-chart",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 450.97432600002503,
+				"totalMs": 8140.30030599999,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\ncard = Card(\"Tunes per Dance type\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Dance type\", \"Tunes\"], @Each(rows, \"r\", [r[\"Dance type\"], r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 24,
+				"cachedTokens": 2908,
+				"generatedTokens": 166
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\ncard = Card(\"Tunes per Dance type\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Dance type\", \"Tunes\"], @Each(rows, \"r\", [r[\"Dance type\"], r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "dance_types",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "slip-jigs",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 431.2408369999612,
+				"totalMs": 7625.666098000016,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\nslipJigs = @Filter(rows, \"Dance type\", \"==\", \"slip jig\")\ncount = @Sum(slipJigs.Tunes)\ncard = Card(\"Slip Jigs\", [stat])\nstat = Stat(\"Slip Jigs\", count)\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the slip jigs\", @ToAssistant(\"Which keys are most common among slip jigs?\"), \"outline\")\nb2 = Button(\"All Dance types\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 149
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"dance_types\", {}, [])\nslipJigs = @Filter(rows, \"Dance type\", \"==\", \"slip jig\")\ncount = @Sum(slipJigs.Tunes)\ncard = Card(\"Slip Jigs\", [stat])\nstat = Stat(\"Slip Jigs\", count)\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the slip jigs\", @ToAssistant(\"Which keys are most common among slip jigs?\"), \"outline\")\nb2 = Button(\"All Dance types\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "dance_types",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "tunes-top10",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 473.88925099995686,
+				"totalMs": 7542.156129999959,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"top_tunes\", {limit: 10}, [])\ncard = Card(\"Top 10 Tunes by Sets\", [table])\ntable = Table([\"Tune\", \"Sets\"], @Each(rows, \"r\", [r.Tune, r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Common Tune Pairs\", @ToAssistant(\"Which pairs of Tunes follow each other most often?\"), \"outline\")",
+				"promptTokens": 25,
+				"cachedTokens": 2908,
+				"generatedTokens": 150
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"top_tunes\", {limit: 10}, [])\ncard = Card(\"Top 10 Tunes by Sets\", [table])\ntable = Table([\"Tune\", \"Sets\"], @Each(rows, \"r\", [r.Tune, r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Common Tune Pairs\", @ToAssistant(\"Which pairs of Tunes follow each other most often?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "top_tunes",
+					"args": {
+						"limit": 10
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "tunes-popular",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 424.7724450000096,
+				"totalMs": 7350.255380999995,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"top_tunes\", {limit: 15}, [])\ncard = Card(\"Most played Tunes\", [table])\ntable = Table([\"Tune\", \"Sets\"], @Each(rows, \"r\", [r.Tune, r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes played in a row\", @ToAssistant(\"Which Tunes are most often played one after the other?\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 148
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"top_tunes\", {limit: 15}, [])\ncard = Card(\"Most played Tunes\", [table])\ntable = Table([\"Tune\", \"Sets\"], @Each(rows, \"r\", [r.Tune, r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes played in a row\", @ToAssistant(\"Which Tunes are most often played one after the other?\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "top_tunes",
+					"args": {
+						"limit": 15
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "pairs",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 417.0911929999711,
+				"totalMs": 7771.745253000001,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"tune_pairs\", {}, [])\ncard = Card(\"Tunes most often played one after the other\", [table])\ntable = Table([\"First tune\", \"Second tune\", \"Sets\"], @Each(rows, \"r\", [r[\"First tune\"], r[\"Second tune\"], r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show me the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+				"promptTokens": 22,
+				"cachedTokens": 2908,
+				"generatedTokens": 156
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"tune_pairs\", {}, [])\ncard = Card(\"Tunes most often played one after the other\", [table])\ntable = Table([\"First tune\", \"Second tune\", \"Sets\"], @Each(rows, \"r\", [r[\"First tune\"], r[\"Second tune\"], r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show me the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "tune_pairs",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "pairs-3",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 445.9707530000014,
+				"totalMs": 7970.959894000029,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"tune_pairs\", {limit: 3}, [])\ncard = Card(\"Most frequent pairs of Tunes in Sets\", [table])\ntable = Table([\"First tune\", \"Second tune\", \"Sets\"], @Each(rows, \"r\", [r[\"First tune\"], r[\"Second tune\"], r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+				"promptTokens": 23,
+				"cachedTokens": 2908,
+				"generatedTokens": 160
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"tune_pairs\", {limit: 3}, [])\ncard = Card(\"Most frequent pairs of Tunes in Sets\", [table])\ntable = Table([\"First tune\", \"Second tune\", \"Sets\"], @Each(rows, \"r\", [r[\"First tune\"], r[\"Second tune\"], r.Sets]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "tune_pairs",
+					"args": {
+						"limit": 3
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "artists",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 391.92431100003887,
+				"totalMs": 9350.002810000035,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {}, [])\ncard = Card(\"Artists with the most Tracks\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Artist), [{name: \"Tracks\", values: rows.Tracks}])\ntable = Table([\"Artist\", \"Tracks\"], @Each(rows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tracks over time\", @ToAssistant(\"How many Tracks were added each month?\"), \"outline\")",
+				"promptTokens": 19,
+				"cachedTokens": 2908,
+				"generatedTokens": 175
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {}, [])\ncard = Card(\"Artists with the most Tracks\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Artist), [{name: \"Tracks\", values: rows.Tracks}])\ntable = Table([\"Artist\", \"Tracks\"], @Each(rows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tracks over time\", @ToAssistant(\"How many Tracks were added each month?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "top_artists",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "artists-5",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 498.4829450000543,
+				"totalMs": 7471.6557419999735,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {limit: 5}, [])\ncard = Card(\"Top 5 Artists by Tracks\", [chart])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Artist), [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 5 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+				"promptTokens": 24,
+				"cachedTokens": 2908,
+				"generatedTokens": 142
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {limit: 5}, [])\ncard = Card(\"Top 5 Artists by Tracks\", [chart])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Artist), [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 5 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "top_artists",
+					"args": {
+						"limit": 5
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "artists-20",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 420.5791029999964,
+				"totalMs": 8018.105836000061,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {limit: 20}, [])\ncard = Card(\"Top 20 Artists by Tracks\", [table])\ntable = Table([\"Artist\", \"Tracks\"], @Each(rows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tracks over time\", @ToAssistant(\"How many Tracks were added each month?\"), \"outline\")",
+				"promptTokens": 21,
+				"cachedTokens": 2908,
+				"generatedTokens": 149
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"top_artists\", {limit: 20}, [])\ncard = Card(\"Top 20 Artists by Tracks\", [table])\ntable = Table([\"Artist\", \"Tracks\"], @Each(rows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(rows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tracks over time\", @ToAssistant(\"How many Tracks were added each month?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "top_artists",
+					"args": {
+						"limit": 20
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "growth",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 466.7746220000554,
+				"totalMs": 5033.906998999999,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"tracks_over_time\", {}, [])\ncard = Card(\"Tracks added per month\", [chart])\nchart = Chart(\"line\", rows.Month, [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks, as a chart?\"), \"outline\")",
+				"promptTokens": 22,
+				"cachedTokens": 2908,
+				"generatedTokens": 96
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"tracks_over_time\", {}, [])\ncard = Card(\"Tracks added per month\", [chart])\nchart = Chart(\"line\", rows.Month, [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks, as a chart?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "tracks_over_time",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "growth-plain",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 330.77532900008373,
+				"totalMs": 5975.450307000079,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"tracks_over_time\", {}, [])\ncard = Card(\"Tracks added per month\", [chart])\nchart = Chart(\"line\", rows.Month, [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+				"promptTokens": 15,
+				"cachedTokens": 2908,
+				"generatedTokens": 123
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"tracks_over_time\", {}, [])\ncard = Card(\"Tracks added per month\", [chart])\nchart = Chart(\"line\", rows.Month, [{name: \"Tracks\", values: rows.Tracks}])\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "tracks_over_time",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "keys-all",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 398.1221519999672,
+				"totalMs": 7695.586769999936,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"keys\", {}, [])\ncard = Card(\"Most common keys overall\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 157
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"keys\", {}, [])\ncard = Card(\"Most common keys overall\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "keys-jigs",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 382.1358079999918,
+				"totalMs": 8056.899333999958,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"jig\"}, [])\ncard = Card(\"Keys of jigs\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")\nb2 = Button(\"All keys\", @ToAssistant(\"Which keys are most common among all Tunes?\"), \"outline\")",
+				"promptTokens": 19,
+				"cachedTokens": 2908,
+				"generatedTokens": 161
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"jig\"}, [])\ncard = Card(\"Keys of jigs\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")\nb2 = Button(\"All keys\", @ToAssistant(\"Which keys are most common among all Tunes?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "jig"
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "keys-reels",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 384.6179220000049,
+				"totalMs": 8665.589308000053,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"reel\"}, [])\ncard = Card(\"Keys of the reels\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of all Tunes\", @ToAssistant(\"Which keys are most common among all Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 167
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"reel\"}, [])\ncard = Card(\"Keys of the reels\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of all Tunes\", @ToAssistant(\"Which keys are most common among all Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "reel"
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "keys-hornpipes",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 409.14120700000785,
+				"totalMs": 8168.65925399994,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"hornpipe\"}, [])\ncard = Card(\"Key distribution of hornpipes\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of all Tunes\", @ToAssistant(\"What is the key distribution of all Tunes?\"), \"outline\")\nb2 = Button(\"Keys of reels\", @ToAssistant(\"What is the key distribution of reels?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 165
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"hornpipe\"}, [])\ncard = Card(\"Key distribution of hornpipes\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Tunes\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Tunes\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of all Tunes\", @ToAssistant(\"What is the key distribution of all Tunes?\"), \"outline\")\nb2 = Button(\"Keys of reels\", @ToAssistant(\"What is the key distribution of reels?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "hornpipe"
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "keys-slides",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 350.4241199999815,
+				"totalMs": 7751.483711000066,
+				"text": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"slide\"}, [])\ncard = Card(\"Keys of slides\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Slides\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Slides\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of all Tunes\", @ToAssistant(\"What keys do all Tunes use?\"), \"outline\")\nb2 = Button(\"Keys of reels\", @ToAssistant(\"What keys do reels use?\"), \"outline\")",
+				"promptTokens": 16,
+				"cachedTokens": 2908,
+				"generatedTokens": 158
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([card, followUps])\nrows = Query(\"keys\", {danceType: \"slide\"}, [])\ncard = Card(\"Keys of slides\", [chart, table])\nchart = Chart(\"bar\", @Each(rows, \"r\", r.Key), [{name: \"Slides\", values: rows.Tunes}])\ntable = Table([\"Key\", \"Slides\"], @Each(rows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of all Tunes\", @ToAssistant(\"What keys do all Tunes use?\"), \"outline\")\nb2 = Button(\"Keys of reels\", @ToAssistant(\"What keys do reels use?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "slide"
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "overview",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 525.8122129999101,
+				"totalMs": 12635.40887299995,
+				"text": "root = Stack([danceCard, artistCard, followUps])\ndanceRows = Query(\"dance_types\", {}, [])\nartistRows = Query(\"top_artists\", {limit: 10}, [])\ndanceCard = Card(\"Tunes per Dance type\", [danceChart, danceTable])\ndanceChart = Chart(\"bar\", @Each(danceRows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: danceRows.Tunes}])\ndanceTable = Table([\"Dance type\", \"Tunes\"], @Each(danceRows, \"r\", [r[\"Dance type\"], r.Tunes]))\nartistCard = Card(\"Top Artists\", [artistTable])\nartistTable = Table([\"Artist\", \"Tracks\"], @Each(artistRows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(artistRows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tracks over time\", @ToAssistant(\"How many Tracks were added each month?\"), \"outline\")",
+				"promptTokens": 28,
+				"cachedTokens": 2908,
+				"generatedTokens": 250
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([danceCard, artistCard, followUps])\ndanceRows = Query(\"dance_types\", {}, [])\nartistRows = Query(\"top_artists\", {limit: 10}, [])\ndanceCard = Card(\"Tunes per Dance type\", [danceChart, danceTable])\ndanceChart = Chart(\"bar\", @Each(danceRows, \"r\", r[\"Dance type\"]), [{name: \"Tunes\", values: danceRows.Tunes}])\ndanceTable = Table([\"Dance type\", \"Tunes\"], @Each(danceRows, \"r\", [r[\"Dance type\"], r.Tunes]))\nartistCard = Card(\"Top Artists\", [artistTable])\nartistTable = Table([\"Artist\", \"Tracks\"], @Each(artistRows, \"r\", [r.Artist, r.Tracks]), \"\", @Each(artistRows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Top Tunes\", @ToAssistant(\"Show the Tunes that appear in the most Sets\"), \"outline\")\nb2 = Button(\"Tracks over time\", @ToAssistant(\"How many Tracks were added each month?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "dance_types",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				},
+				{
+					"name": "top_artists",
+					"args": {
+						"limit": 10
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "growth-and-top",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 495.191960999975,
+				"totalMs": 10415.264104999951,
+				"text": "root = Stack([growthCard, topCard, followUps])\ngrowthRows = Query(\"tracks_over_time\", {}, [])\ngrowthCard = Card(\"Collection growth over time\", [growthChart])\ngrowthChart = Chart(\"line\", growthRows.Month, [{name: \"Tracks\", values: growthRows.Tracks}])\ntopRows = Query(\"top_tunes\", {limit: 5}, [])\ntopCard = Card(\"Top 5 Tunes in Sets\", [topTable])\ntopTable = Table([\"Tune\", \"Sets\"], @Each(topRows, \"r\", [r.Tune, r.Sets]), \"\", @Each(topRows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+				"promptTokens": 28,
+				"cachedTokens": 2908,
+				"generatedTokens": 209
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([growthCard, topCard, followUps])\ngrowthRows = Query(\"tracks_over_time\", {}, [])\ngrowthCard = Card(\"Collection growth over time\", [growthChart])\ngrowthChart = Chart(\"line\", growthRows.Month, [{name: \"Tracks\", values: growthRows.Tracks}])\ntopRows = Query(\"top_tunes\", {limit: 5}, [])\ntopCard = Card(\"Top 5 Tunes in Sets\", [topTable])\ntopTable = Table([\"Tune\", \"Sets\"], @Each(topRows, \"r\", [r.Tune, r.Sets]), \"\", @Each(topRows, \"r\", r.href))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+			"queries": [
+				{
+					"name": "tracks_over_time",
+					"args": {},
+					"known": true,
+					"argsValid": true
+				},
+				{
+					"name": "top_tunes",
+					"args": {
+						"limit": 5
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": true,
+			"expectedArgsMatched": true,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "compare",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 350.20600400003605,
+				"totalMs": 13945.332835000008,
+				"text": "root = Stack([jigCard, reelCard, followUps])\njigRows = Query(\"keys\", {danceType: \"jig\"}, [])\nreelRows = Query(\"keys\", {danceType: \"reel\"}, [])\njigCard = Card(\"Keys of jigs\", [jigChart, jigTable])\njigChart = Chart(\"bar\", @Each(jigRows, \"r\", r.Key), [{name: \"Tunes\", values: jigRows.Tunes}])\njigTable = Table([\"Key\", \"Tunes\"], @Each(jigRows, \"r\", [r.Key, r.Tunes]))\nreelCard = Card(\"Keys of reels\", [reelChart, reelTable])\nreelChart = Chart(\"bar\", @Each(reelRows, \"r\", r.Key), [{name: \"Tunes\", values: reelRows.Tunes}])\nreelTable = Table([\"Key\", \"Tunes\"], @Each(reelRows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")",
+				"promptTokens": 16,
+				"cachedTokens": 2908,
+				"generatedTokens": 289
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([jigCard, reelCard, followUps])\njigRows = Query(\"keys\", {danceType: \"jig\"}, [])\nreelRows = Query(\"keys\", {danceType: \"reel\"}, [])\njigCard = Card(\"Keys of jigs\", [jigChart, jigTable])\njigChart = Chart(\"bar\", @Each(jigRows, \"r\", r.Key), [{name: \"Tunes\", values: jigRows.Tunes}])\njigTable = Table([\"Key\", \"Tunes\"], @Each(jigRows, \"r\", [r.Key, r.Tunes]))\nreelCard = Card(\"Keys of reels\", [reelChart, reelTable])\nreelChart = Chart(\"bar\", @Each(reelRows, \"r\", r.Key), [{name: \"Tunes\", values: reelRows.Tunes}])\nreelTable = Table([\"Key\", \"Tunes\"], @Each(reelRows, \"r\", [r.Key, r.Tunes]))\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show the 10 Tunes that appear in the most Sets\"), \"outline\")",
+			"queries": [
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "jig"
+					},
+					"known": true,
+					"argsValid": true
+				},
+				{
+					"name": "keys",
+					"args": {
+						"danceType": "reel"
+					},
+					"known": true,
+					"argsValid": true
+				}
+			],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "what-reel",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 345.27932700002566,
+				"totalMs": 6072.40099200001,
+				"text": "root = Stack([text, followUps])\ntext = Text(\"A reel is a lively, flowing dance tune in a steady, even rhythm, one of the most common forms in traditional Irish music. It is usually played fast, in two parts that are each repeated.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 15,
+				"cachedTokens": 2908,
+				"generatedTokens": 123
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text, followUps])\ntext = Text(\"A reel is a lively, flowing dance tune in a steady, even rhythm, one of the most common forms in traditional Irish music. It is usually played fast, in two parts that are each repeated.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "jig-vs-hornpipe",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 440.4267549999058,
+				"totalMs": 12883.576541999937,
+				"text": "root = Stack([text1, text2, followUps])\ntext1 = Text(\"A jig is a dance tune in compound time, most often in 6/8, though there are also double jigs in 12/8 and slip jigs in 9/8. It is lively and bouncy, with a strong two-beat feel per bar. The reel, by contrast, is in simple 4/4 time and flows in a steady, even rhythm.\")\ntext2 = Text(\"A hornpipe is also in compound time but typically in 4/4 with a dotted rhythm, giving it a distinctive lilt. It originated as a dance tune played for sailor's hornpipes, with steps that were more elaborate and solo than the communal dancing of a jig. The hornpipe tends to be played at a moderate tempo with a crisp, articulated style, while jigs range from gentle to very fast.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+				"promptTokens": 22,
+				"cachedTokens": 2908,
+				"generatedTokens": 260
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text1, text2, followUps])\ntext1 = Text(\"A jig is a dance tune in compound time, most often in 6/8, though there are also double jigs in 12/8 and slip jigs in 9/8. It is lively and bouncy, with a strong two-beat feel per bar. The reel, by contrast, is in simple 4/4 time and flows in a steady, even rhythm.\")\ntext2 = Text(\"A hornpipe is also in compound time but typically in 4/4 with a dotted rhythm, giving it a distinctive lilt. It originated as a dance tune played for sailor's hornpipes, with steps that were more elaborate and solo than the communal dancing of a jig. The hornpipe tends to be played at a moderate tempo with a crisp, articulated style, while jigs range from gentle to very fast.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": [
+				"6 in \"A jig is a dance tune in compound time, most often in 6/8, though there are also\"",
+				"8 in \"A jig is a dance tune in compound time, most often in 6/8, though there are also\"",
+				"12 in \"A jig is a dance tune in compound time, most often in 6/8, though there are also\"",
+				"8 in \"A jig is a dance tune in compound time, most often in 6/8, though there are also\"",
+				"9 in \"A jig is a dance tune in compound time, most often in 6/8, though there are also\"",
+				"8 in \"A jig is a dance tune in compound time, most often in 6/8, though there are also\"",
+				"4 in \"A jig is a dance tune in compound time, most often in 6/8, though there are also\"",
+				"4 in \"A jig is a dance tune in compound time, most often in 6/8, though there are also\"",
+				"4 in \"A hornpipe is also in compound time but typically in 4/4 with a dotted rhythm, g\"",
+				"4 in \"A hornpipe is also in compound time but typically in 4/4 with a dotted rhythm, g\""
+			]
+		},
+		{
+			"question": "slip-jig",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 355.94974900002126,
+				"totalMs": 6786.451010999968,
+				"text": "root = Stack([text, followUps])\ntext = Text(\"A slip jig is a dance tune in 9/8 time, giving it a distinctive loping, triple feel that sets it apart from other jigs. It is one of the dance types found in the catalogue of traditional Irish music.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the slip jigs\", @ToAssistant(\"Which keys are most common among slip jigs?\"), \"outline\")",
+				"promptTokens": 16,
+				"cachedTokens": 2908,
+				"generatedTokens": 134
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text, followUps])\ntext = Text(\"A slip jig is a dance tune in 9/8 time, giving it a distinctive loping, triple feel that sets it apart from other jigs. It is one of the dance types found in the catalogue of traditional Irish music.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the slip jigs\", @ToAssistant(\"Which keys are most common among slip jigs?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": [
+				"9 in \"A slip jig is a dance tune in 9/8 time, giving it a distinctive loping, triple f\"",
+				"8 in \"A slip jig is a dance tune in 9/8 time, giving it a distinctive loping, triple f\""
+			]
+		},
+		{
+			"question": "modes",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 442.72672000003513,
+				"totalMs": 8063.571333999978,
+				"text": "root = Stack([text, followUps])\ntext = Text(\"Dorian is one of the seven church modes, a scale pattern built from the natural notes. A tune in Dorian mode uses those intervals, giving it a minor-key feel but with a raised sixth degree, which sets it apart from the more familiar natural minor scale. It has a distinctive, slightly bright quality within a minor framework.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 23,
+				"cachedTokens": 2908,
+				"generatedTokens": 150
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text, followUps])\ntext = Text(\"Dorian is one of the seven church modes, a scale pattern built from the natural notes. A tune in Dorian mode uses those intervals, giving it a minor-key feel but with a raised sixth degree, which sets it apart from the more familiar natural minor scale. It has a distinctive, slightly bright quality within a minor framework.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "polka-speed",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 400.77055100002326,
+				"totalMs": 7710.747209000052,
+				"text": "root = Stack([text, followUps])\ntext = Text(\"A polka is a lively Central European dance in moderate double time, while a jig is typically a fast 6/8 tune. In Irish traditional music the two can overlap in tempo, but jigs are generally played at a brisk pace. The catalogue does not hold tempo data, so a direct comparison is not possible.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the polkas\", @ToAssistant(\"Which keys are most common among polkas?\"), \"outline\")",
+				"promptTokens": 20,
+				"cachedTokens": 2908,
+				"generatedTokens": 149
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text, followUps])\ntext = Text(\"A polka is a lively Central European dance in moderate double time, while a jig is typically a fast 6/8 tune. In Irish traditional music the two can overlap in tempo, but jigs are generally played at a brisk pace. The catalogue does not hold tempo data, so a direct comparison is not possible.\")\nfollowUps = Row([b1, b2])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the polkas\", @ToAssistant(\"Which keys are most common among polkas?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": [
+				"6 in \"A polka is a lively Central European dance in moderate double time, while a jig \"",
+				"8 in \"A polka is a lively Central European dance in moderate double time, while a jig \""
+			]
+		},
+		{
+			"question": "fastest",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 348.9678989999229,
+				"totalMs": 9782.326934999903,
+				"text": "root = Stack([intro, followUps])\nintro = Card(\"What can be explored\", [text])\ntext = Text(\"The catalogue holds no such figure. It can show: the number of Tunes per Dance type, the Tunes in the most Sets, the Tunes played one after the other, the Artists with the most Tracks, the Tracks added each month, and the keys of the Tunes (all, or of one Dance type).\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb3 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+				"promptTokens": 15,
+				"cachedTokens": 2908,
+				"generatedTokens": 194
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([intro, followUps])\nintro = Card(\"What can be explored\", [text])\ntext = Text(\"The catalogue holds no such figure. It can show: the number of Tunes per Dance type, the Tunes in the most Sets, the Tunes played one after the other, the Artists with the most Tracks, the Tracks added each month, and the keys of the Tunes (all, or of one Dance type).\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Keys of the jigs\", @ToAssistant(\"Which keys are most common among jigs?\"), \"outline\")\nb3 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "artist-reels",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 367.74070299998857,
+				"totalMs": 9308.968045999995,
+				"text": "root = Stack([intro, followUps])\nintro = Card(\"What can be explored\", [text])\ntext = Text(\"The catalogue does not track which Artist recorded which Dance type. It can show: the Artists with the most Tracks overall, the number of Tunes per Dance type, the keys of the Tunes (all, or of one Dance type), the Tunes in the most Sets, and the Tracks added each month.\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")\nb3 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+				"promptTokens": 18,
+				"cachedTokens": 2908,
+				"generatedTokens": 187
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([intro, followUps])\nintro = Card(\"What can be explored\", [text])\ntext = Text(\"The catalogue does not track which Artist recorded which Dance type. It can show: the Artists with the most Tracks overall, the number of Tunes per Dance type, the keys of the Tunes (all, or of one Dance type), the Tunes in the most Sets, and the Tracks added each month.\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")\nb2 = Button(\"Keys of the reels\", @ToAssistant(\"Which keys are most common among reels?\"), \"outline\")\nb3 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		},
+		{
+			"question": "weather",
+			"run": 3,
+			"cold": false,
+			"first": {
+				"firstTokenMs": 477.11281700001564,
+				"totalMs": 8790.48673200002,
+				"text": "root = Stack([text, followUps])\ntext = Text(\"I have no access to weather data. I am a catalogue of traditional Irish music, so I can explore tunes, sets, artists, and tracks instead.\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show me the 10 Tunes that appear in the most Sets\"), \"outline\")\nb3 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+				"promptTokens": 17,
+				"cachedTokens": 2908,
+				"generatedTokens": 147
+			},
+			"firstAttempt": {
+				"valid": true,
+				"errors": [],
+				"hasRoot": true
+			},
+			"outcome": "valid",
+			"program": "root = Stack([text, followUps])\ntext = Text(\"I have no access to weather data. I am a catalogue of traditional Irish music, so I can explore tunes, sets, artists, and tracks instead.\")\nfollowUps = Row([b1, b2, b3])\nb1 = Button(\"Tunes per Dance type\", @ToAssistant(\"Which Dance type has the most Tunes?\"), \"outline\")\nb2 = Button(\"Top Tunes\", @ToAssistant(\"Show me the 10 Tunes that appear in the most Sets\"), \"outline\")\nb3 = Button(\"Top Artists\", @ToAssistant(\"Who are the Artists with the most Tracks?\"), \"outline\")",
+			"queries": [],
+			"expectedQueriesUsed": null,
+			"expectedArgsMatched": null,
+			"unexpectedQuery": false,
+			"inventedFigures": []
+		}
+	]
+}
