@@ -26,6 +26,15 @@ class ExploreDashboardsIT extends AbstractApiTest {
 	}
 
 	@Test
+	void questions_do_not_exist_while_the_assistant_is_off() {
+		client.post().uri("/api/explore/questions").headers(h -> h.setBearerAuth(BOB_TOKEN))
+				.contentType(org.springframework.http.MediaType.APPLICATION_JSON).bodyValue(Map.of("text", "Top tunes?"))
+				.exchange().expectStatus().isNotFound();
+		client.get().uri("/api/explore/questions/nope").headers(h -> h.setBearerAuth(BOB_TOKEN)).exchange()
+				.expectStatus().isNotFound();
+	}
+
+	@Test
 	void anonymous_request_is_refused() {
 		client.get().uri("/api/explore/dashboards").exchange().expectStatus().isUnauthorized();
 		client.get().uri("/api/explore/dashboards/keys").exchange().expectStatus().isUnauthorized();
