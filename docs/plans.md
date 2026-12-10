@@ -55,3 +55,33 @@ The original step 7, aligning the Maven CI profile with the workflow, is complet
 5. **Review remaining large fixture uploads.** The default fixture is small and media processors are stubbed for ordinary API tests, but some tests still use the 2.4 MB `Mossy Banks` fixture. Replace it only where tests do not depend on distinct audio bytes or real media processing.
 6. **Benchmark optional Docker cache mounts.** Sidecar image builds already use Buildx layer caching and the Dockerfile separates dependency and source layers. Test explicit Cargo cache mounts only if image-build timings show a remaining bottleneck.
 7. **Refresh this baseline after meaningful CI changes.** Include a PR run that exercises frontend E2E and sidecar jobs; report both total wall time and the critical-path job durations.
+
+## Explore assistant evaluation (2026-12-10)
+
+Measured for task 10.1 of `add-explore-generative-ui`, next to the spike's numbers in design D9 (about 22 tokens/s generation, about 245 tokens/s cold prompt processing, first token about 0.5 s warm, 6 to 20 s per warm answer; 9 of 12 spike runs parsed cleanly). The spike ran six Questions on fixtures; this run uses the committed prompt (`server/src/main/resources/explore/prompt.txt`, about 10.7k characters) and the real parser.
+
+**Setup.** `cd app && bun run eval:explore` (`app/scripts/explore-eval/run.ts`, Questions in `questions.json`, 28 Questions: 19 that expect queries from `tools.json`, 1 open, 8 text-only) sends each Question 3 times (84 runs) to the llama.cpp sidecar (Qwen4-35B-A3B Q4_K_M, one slot, 16k context) exactly as `OpenAiModelClient` does (streamed, thinking off, `max_tokens` 2000, temperature 0.2, system prompt then the Question). Each program is judged with the app's own `judge` (`answer.ts`, the real `createParser` and library); on errors one repair round with the `ModelMessages` repair turn runs. The full report is `app/scripts/explore-eval/results/results.md` (raw runs in `results.json`).
+
+| Measure | Result |
+| --- | --- |
+| Parse-valid at the first attempt | 100% (84/84) |
+| Needed a repair round / repaired | 0 / 0 (the repair path was not exercised) |
+| Full failures, partial renders, blank, transport errors | 0, 0, 0, 0 |
+| Parse errors | none |
+| Expected queries used / expected arguments matched (57 query runs) | 100% / 100% |
+| Unknown query names, invalid arguments (69 queries) | 0, 0 |
+| Text-only Questions that wrote a Query (24 runs) | 0 |
+| Runs with a figure the model wrote itself | 8% (7/84), all in text-only definitions (below) |
+| First token, warm (83 runs) | median 0.4 s, p90 0.5 s, max 0.6 s |
+| Total, warm (83 runs) | median 7.8 s, p90 11.6 s, max 14.5 s (median 161 generated tokens, max 289) |
+| First token and total, "cold" (1 run) | 0.3 s and 7.3 s |
+
+The "cold" run is not a cold start: the sidecar had already served the same prompt prefix a few minutes earlier (a smoke run), so its cache was warm. The spike's cold figure (about 22 s for the prompt alone, 245 tokens/s) still stands and was not re-measured; a cold measurement needs a sidecar restart, which this task did not do.
+
+**Findings.**
+- Catalogue answers are solid: every query Question used the expected queries with the expected arguments (limits 3, 5, 10 and 20, `danceType` for jigs, reels, hornpipes and slides), none with an invented name or argument, and none wrote a literal figure into Text or Stat. The vague "Compare jigs and reels" now gets a valid Dashboard (3/3), where the spike saw a static table written from general knowledge.
+- The "no figure in text" rule leaks on definitions: 7 of 15 runs of the definition Questions ("What is a slip jig?", "difference between a jig and a hornpipe", "Is a polka faster than a jig?") wrote time signatures (6/8, 9/8, 4/4) and similar digits, against the prompt rule "without digits". They are music facts, not catalogue figures, but they break the rule as written and the checker cannot tell the two apart. Either relax the rule to catalogue figures only, or reinforce it; not tuned here.
+- Off-topic and no-query Questions ("Who plays the fastest?", "Which Artist has recorded the most reels?", the weather) answered with a text, no query and no digits in 3/3 runs each.
+- The repair round and the judging of partial programs were never triggered by the model on these 84 runs, so their cost (one more generation, about 8 s) is estimated, not measured; the unit tests in `answer.test.ts` remain the coverage for those paths.
+- Time: a warm answer takes about 8 s and up to 15 s (two-query overviews and "Compare" take 10 to 14 s), consistent with the spike. At concurrency 1 a Question waits behind the others: 50 to 100 Accounts asking in the same minute will queue for minutes.
+- Limits of the measure: one deployment and one temperature (0.2), 3 runs per Question, English Questions only, the invented-figure check looks at literal numbers in Text, Stat and Heading only, and the Dashboards were not evaluated with real catalogue data.

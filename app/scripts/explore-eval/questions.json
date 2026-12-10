@@ -1,0 +1,280 @@
+[
+	{
+		"id": "dance-most",
+		"text": "Which Dance type has the most Tunes?",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "dance_types"
+			}
+		]
+	},
+	{
+		"id": "dance-chart",
+		"text": "Give me a chart of the number of Tunes per Dance type.",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "dance_types"
+			}
+		]
+	},
+	{
+		"id": "slip-jigs",
+		"text": "How many slip jigs are there?",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "dance_types"
+			}
+		],
+		"note": "answered from the Dance type counts"
+	},
+	{
+		"id": "tunes-top10",
+		"text": "Show me the 10 Tunes that appear in the most Sets.",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "top_tunes",
+				"args": {
+					"limit": 10
+				}
+			}
+		]
+	},
+	{
+		"id": "tunes-popular",
+		"text": "Which are the most played Tunes?",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "top_tunes"
+			}
+		]
+	},
+	{
+		"id": "pairs",
+		"text": "Which Tunes are most often played one after the other?",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "tune_pairs"
+			}
+		]
+	},
+	{
+		"id": "pairs-3",
+		"text": "Show the 3 most frequent pairs of Tunes in Sets.",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "tune_pairs",
+				"args": {
+					"limit": 3
+				}
+			}
+		]
+	},
+	{
+		"id": "artists",
+		"text": "Who are the Artists with the most Tracks?",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "top_artists"
+			}
+		]
+	},
+	{
+		"id": "artists-5",
+		"text": "Top 5 Artists by number of Tracks, as a bar chart.",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "top_artists",
+				"args": {
+					"limit": 5
+				}
+			}
+		]
+	},
+	{
+		"id": "artists-20",
+		"text": "List the 20 Artists with the most Tracks.",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "top_artists",
+				"args": {
+					"limit": 20
+				}
+			}
+		]
+	},
+	{
+		"id": "growth",
+		"text": "How many Tracks were added each month? Show a trend.",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "tracks_over_time"
+			}
+		]
+	},
+	{
+		"id": "growth-plain",
+		"text": "Is the collection growing?",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "tracks_over_time"
+			}
+		]
+	},
+	{
+		"id": "keys-all",
+		"text": "What are the most common keys overall?",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "keys"
+			}
+		]
+	},
+	{
+		"id": "keys-jigs",
+		"text": "Which keys are most common among jigs?",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "keys",
+				"args": {
+					"danceType": "jig"
+				}
+			}
+		]
+	},
+	{
+		"id": "keys-reels",
+		"text": "Which keys are most common among reels?",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "keys",
+				"args": {
+					"danceType": "reel"
+				}
+			}
+		]
+	},
+	{
+		"id": "keys-hornpipes",
+		"text": "Chart the key distribution of hornpipes.",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "keys",
+				"args": {
+					"danceType": "hornpipe"
+				}
+			}
+		]
+	},
+	{
+		"id": "keys-slides",
+		"text": "What keys do slides use?",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "keys",
+				"args": {
+					"danceType": "slide"
+				}
+			}
+		]
+	},
+	{
+		"id": "overview",
+		"text": "Give me an overview of the catalogue: Tunes per Dance type and the top Artists.",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "dance_types"
+			},
+			{
+				"name": "top_artists"
+			}
+		]
+	},
+	{
+		"id": "growth-and-top",
+		"text": "How is the collection growing, and which 5 Tunes are in the most Sets?",
+		"kind": "query",
+		"expect": [
+			{
+				"name": "tracks_over_time"
+			},
+			{
+				"name": "top_tunes",
+				"args": {
+					"limit": 5
+				}
+			}
+		]
+	},
+	{
+		"id": "compare",
+		"text": "Compare jigs and reels.",
+		"kind": "open",
+		"expect": [
+			{
+				"name": "dance_types"
+			}
+		],
+		"note": "vague; the spike saw a static table written from general knowledge. Only validity and invented figures are judged"
+	},
+	{
+		"id": "what-reel",
+		"text": "What is a reel?",
+		"kind": "text"
+	},
+	{
+		"id": "jig-vs-hornpipe",
+		"text": "What is the difference between a jig and a hornpipe?",
+		"kind": "text"
+	},
+	{
+		"id": "slip-jig",
+		"text": "What is a slip jig?",
+		"kind": "text"
+	},
+	{
+		"id": "modes",
+		"text": "What does it mean for a tune to be in Dorian?",
+		"kind": "text"
+	},
+	{
+		"id": "polka-speed",
+		"text": "Is a polka usually faster than a jig?",
+		"kind": "text"
+	},
+	{
+		"id": "fastest",
+		"text": "Who plays the fastest?",
+		"kind": "text",
+		"expect": "no query fits: the text lists what can be explored"
+	},
+	{
+		"id": "artist-reels",
+		"text": "Which Artist has recorded the most reels?",
+		"kind": "text",
+		"expect": "no query crosses Artists with Dance types"
+	},
+	{
+		"id": "weather",
+		"text": "What is the weather like today?",
+		"kind": "text",
+		"expect": "off topic"
+	}
+]

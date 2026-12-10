@@ -6,6 +6,7 @@
 	import Icon from '#lib/Icon.svelte';
 	import ThemeSwitch from '#lib/ThemeSwitch.svelte';
 	import { session } from '#lib/session.svelte.js';
+	import { explore } from '#lib/explore.svelte.js';
 	import { trackSearch } from '#lib/trackSearch.svelte.js';
 	import { pageSearch, searchTarget } from '#lib/pageSearch.svelte.js';
 	import { goto } from '$app/navigation';
@@ -15,13 +16,25 @@
 		session.load();
 	});
 
-	const links = [
+	// Explore is opt-in: its link shows once the server has said it is on for this account
+	$effect(() => {
+		if (!session.loaded) return;
+		if (session.account) void explore.check();
+		else untrack(() => explore.clear());
+	});
+
+	const mainLinks = [
 		{ path: '/tracks', label: 'Tracks' },
 		{ path: '/tunes', label: 'Tunes' },
 		{ path: '/albums', label: 'Albums' },
 		{ path: '/sets', label: 'Sets' },
 		{ path: '/artists', label: 'Artists' }
 	] as const;
+	const links = $derived(
+		explore.available
+			? ([...mainLinks, { path: '/explore', label: 'Explore' }] as const)
+			: mainLinks
+	);
 
 	/** The Tracks link also stands for the pages of the collections below it. */
 	function isCurrent(path: string) {

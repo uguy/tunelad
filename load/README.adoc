@@ -27,6 +27,7 @@ Reads are anonymous. For authenticated calls, `KeycloakToken` gets a password-gr
 `SmokeSimulation`:: one user reads `GET /api/tracks` anonymously, then calls `GET /api/me` as alice. Proves the setup; fails unless every request succeeds.
 `SeedSimulation`:: fills the stack with data, see <<Seeding>>.
 `BrowseSimulation`:: anonymous reads on a seeded stack, see <<Browsing>>.
+`ExploreSimulation`:: Dashboard reads and their queries as alice, see <<Exploring>>.
 
 == Seeding
 
@@ -86,6 +87,27 @@ Users arrive on an open profile: the rate ramps from 1 to the peak, holds, then 
 Every request is named (`Track list, first page`, `Tune tracks`, ...) and checks its status and a few fields. A failed check shows as KO in the report, but no assertion fails the run: read the numbers, they are informational for now.
 
 To read the report, open `load/target/gatling/browsesimulation-<timestamp>/index.html` (see <<Reading the report>>). Under *Details*, each request name has its own row with its count, requests per second and response time percentiles; the *Responses per second* chart shows throughput over the ramp. The seeded data set is small and stays in the caches, so the latencies flatter the server.
+
+== Exploring
+
+`ExploreSimulation` needs the backend started with Explore on (`TUNELAD_EXPLORE_ENABLED=true ./mvnw spring-boot:run -pl server`; the assistant stays off). Each visit, as alice, lists the Dashboards, reads one at random and runs the queries its program names (`GET /api/explore/queries/<name>`), as the browser does. Seeding first gives the queries rows to return, but empty results also count as success.
+
+[source,bash]
+----
+./mvnw -Pload -pl load gatling:test -Dgatling.simulationClass=org.tunelad.load.ExploreSimulation
+----
+
+Queries are limited per Account (by default a burst of 120, then 60 a minute) and every simulated user is alice, so the open profile is a constant, low rate. Settings (system property `tunelad.explore.<name>`, then environment variable `TUNELAD_EXPLORE_<NAME>`, then default):
+
+[cols="1,1,3"]
+|===
+|Name |Default |Meaning
+
+|`rate` |1 |New visits per second
+|`seconds` |30 |Length of the run
+|===
+
+The run asserts that every request succeeds, so a `429 Too Many Requests` from a higher rate fails it: raise `tunelad.explore.queryRateLimit` in the backend before raising the rate. Against the local stack the default run sends 90 requests, all OK, with a 99th percentile under 50 ms.
 
 == Reading the report
 

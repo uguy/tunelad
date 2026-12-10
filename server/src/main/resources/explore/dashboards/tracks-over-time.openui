@@ -1,0 +1,6 @@
+root = Stack([title, card])
+rows = Query("tracks_over_time", {}, [])
+title = Heading("Tracks added over time", 1)
+card = Card("Tracks added per month", [chart, table], "How many Tracks were added each month.")
+chart = Chart("line", rows.Month, [{name: "Tracks", values: rows.Tracks}])
+table = Table(["Month", "Tracks"], @Each(rows, "r", [r.Month, r.Tracks]))

@@ -1,0 +1,6 @@
+root = Stack([title, card])
+rows = Query("top_tunes", {}, [])
+title = Heading("Most played Tunes", 1)
+card = Card("Sets per Tune", [chart, table], "The Tunes that appear in the most Sets.")
+chart = Chart("bar", rows.Tune, [{name: "Sets", values: rows.Sets}])
+table = Table(["Tune", "Sets"], @Each(rows, "r", [r.Tune, r.Sets]), "", @Each(rows, "r", r.href))

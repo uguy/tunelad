@@ -50,6 +50,52 @@ services:
     ports:
       - '8090-8099:8090'
 
+  # The model behind the Explore assistant (opt-in: `docker compose --profile llm up -d llm`), llama.cpp's OpenAI-compatible
+  # server on http://localhost:8100/v1 (ADR 0013). The weights (about 33 GB for Q4_K_M) are downloaded once into the llm-models volume.
+  # A mixture-of-experts model: the experts stay in RAM (--n-cpu-moe), attention and the dense layers go to a small GPU.
+  # Without an NVIDIA GPU, use the `server` image and drop the `deploy` block and the -ngl and --n-cpu-moe options.
+  # One request at a time (--parallel 1): the application queues the Questions, so the model is never shared.
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    profiles: [llm]
+    command:
+      - --hf-repo
+      - ggml-org/Qwen4-35B-A3B-GGUF:Q4_K_M
+      - --host
+      - 0.0.0.0
+      - --port
+      - '8080'
+      - --jinja
+      - --ctx-size
+      - '16384'
+      - --parallel
+      - '1'
+      - -ngl
+      - '99'
+      - --n-cpu-moe
+      - '99'
+      # The model ships a vision projector that llama.cpp loads by default; it does not fit the 4 GB GPU next to the
+      # layers, and Explore only needs text.
+      - --no-mmproj
+    environment:
+      LLAMA_CACHE: /models
+    volumes:
+      - llm-models:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -sf http://localhost:8080/health || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 180
+    ports:
+      - '127.0.0.1:8100:8080'
+
   # Web UI for PostgreSQL: server postgres, user/password/database tunelad
   adminer:
     container_name: adminer
@@ -229,3 +275,4 @@ services:
 
 volumes:
   identification-data:
+  llm-models:
