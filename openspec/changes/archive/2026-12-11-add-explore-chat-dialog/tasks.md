@@ -14,4 +14,4 @@
 ## 4. Finish
 
 - [x] 4.1 Update the README features line and `app/README.md` if the Explore page is described there; run `./mvnw clean verify`; verify it passes. Commit as `feat(ui): ask in a chat dialog on the explore page`
-- [ ] 4.2 Archive the change on the feature branch (`/openspec-archive-change`), then push and open a PR titled `feat(ui): ask in a chat dialog on the explore page`; verify the PR body says the thread is display only (no earlier turn reaches the model) and is not stored
+- [x] 4.2 Archive the change on the feature branch (`/openspec-archive-change`), then push and open a PR titled `feat(ui): ask in a chat dialog on the explore page`; verify the PR body says the thread is display only (no earlier turn reaches the model) and is not stored
